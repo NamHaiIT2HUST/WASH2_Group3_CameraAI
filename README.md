@@ -8,27 +8,40 @@ MoodLens ghi **60 giây video** trong lúc người dùng trả lời bảng h�
 
 **Demo giao diện:** https://claude.ai/artifact/KaByzS6Nh8DRbWbLjVZ4EL
 
-![Slide tổng quan](A0_Nhom3_TongQuan.png)
+![Slide tổng quan](docs/slides/A0_Nhom3_TongQuan.png)
 
 ---
 
-## Nội dung repo
+## Cấu trúc thư mục
 
-| Đường dẫn | Nội dung |
-|---|---|
-| [`01_bang_so_sanh.md`](01_bang_so_sanh.md) | So sánh 11 giải pháp, bài báo, sản phẩm và công cụ mã nguồn mở, có link nguồn |
-| [`02_problem_user_kpi.md`](02_problem_user_kpi.md) | Phát biểu vấn đề, 3 persona, 5 KPI đo được |
-| [`03_demo/index.html`](03_demo/index.html) | Bản demo giao diện (dữ liệu mô phỏng) |
-| [`03_demo/so_do_luong_du_lieu.md`](03_demo/so_do_luong_du_lieu.md) | Sơ đồ luồng dữ liệu, pipeline huấn luyện, hành trình người dùng (Mermaid) |
-| [`03_demo/screenshots/`](03_demo/screenshots) | Ảnh chụp demo và sơ đồ |
-| [`04_datasets.md`](04_datasets.md) | Danh mục 9 dataset: cách truy cập, nhãn, mức ưu tiên |
-| [`prompts.md`](prompts.md) | Thư viện prompt kèm mục đích và bài học |
-| `A0_Nhom3_TongQuan.pdf` / `.png` | Slide tổng quan bài A0 |
-| `requirements.txt` | Thư viện Python cho các buổi Lab tiếp theo |
+```
+WASH2_Group3_CameraAI/
+├── README.md                     # Giới thiệu dự án & hướng dẫn cài đặt
+├── requirements.txt              # Thư viện Python
+├── .gitignore
+├── docs/                         # Toàn bộ tài liệu Bài A0 (mục lục: docs/README.md)
+│   ├── research/
+│   │   ├── solution-comparison.md    # So sánh 11 giải pháp / bài báo / công cụ
+│   │   └── datasets.md               # Danh mục 9 dataset
+│   ├── product/
+│   │   └── problem-user-kpi.md       # Problem – User – KPI
+│   ├── design/
+│   │   ├── data-flow.md              # Sơ đồ Mermaid
+│   │   └── screenshots/              # Ảnh chụp demo & sơ đồ
+│   ├── prompts/
+│   │   └── prompts.md                # Thư viện prompt
+│   └── slides/
+│       └── A0_Nhom3_TongQuan.png     # Slide tổng quan
+├── demo/
+│   └── index.html                # Bản demo giao diện (dữ liệu mô phỏng)
+├── src/                          # Mã nguồn (các buổi Lab tiếp theo)
+├── notebooks/                    # Notebook thử nghiệm
+└── data/                         # Dataset đặt cục bộ – KHÔNG commit (đã có trong .gitignore)
+```
 
 ## Tóm tắt
 
-**Vấn đề:** 42,6% học sinh THPT và 20,2% người cao tuổi ở Việt Nam có triệu chứng trầm cảm. Hiện nay việc sàng lọc chủ yếu dựa vào bảng hỏi tự khai, nên dễ bị trả lời qua loa hoặc giấu triệu chứng.
+**Vấn đề:** 42,6% học sinh THPT và 20,2% người cao tuổi ở Việt Nam có triệu chứng trầm cảm. Việc sàng lọc hiện chủ yếu dựa vào bảng hỏi tự khai, nên dễ bị trả lời qua loa hoặc giấu triệu chứng.
 
 **Người dùng:**
 - Bác sĩ phòng khám tuyến quận
@@ -45,13 +58,13 @@ MoodLens ghi **60 giây video** trong lúc người dùng trả lời bảng h�
 | Thời gian một lượt sàng lọc | ≤ 3 phút |
 | Tỷ lệ hoàn thành / điểm SUS | ≥ 85% / ≥ 70 |
 
-**Kiến trúc dự kiến:** Camera → MediaPipe Face Landmarker (chạy trên thiết bị) → chuỗi AU/blendshape → mô hình chuỗi thời gian (BiLSTM/Transformer) → điểm nguy cơ, kết hợp PHQ-9 → chuyên viên xác nhận.
+**Kiến trúc dự kiến:** Camera → MediaPipe Face Landmarker (chạy trên thiết bị) → chuỗi AU/blendshape → mô hình chuỗi thời gian (BiLSTM/Transformer) → điểm nguy cơ, kết hợp PHQ-9 → chuyên viên xác nhận. Xem sơ đồ tại [docs/design/data-flow.md](docs/design/data-flow.md).
 
-**Dataset chính:** DAIC-WOZ / E-DAIC, LMVD, MPDD, CMDC, AVEC 2013/2014, D-Vlog. Chi tiết xem [`04_datasets.md`](04_datasets.md).
+**Dataset chính:** DAIC-WOZ / E-DAIC, LMVD, MPDD, CMDC, AVEC 2013/2014, D-Vlog. Chi tiết xem [docs/research/datasets.md](docs/research/datasets.md).
 
 ---
 
-## Cài đặt môi trường trên VS Code
+## Cài đặt môi trường (VS Code + venv)
 
 ### 1. Chuẩn bị
 - [Python 3.10 – 3.13](https://www.python.org/downloads/). Khi cài trên Windows, nhớ tích ô **"Add python.exe to PATH"**.
@@ -71,13 +84,7 @@ code .
 
 ### 3. Tạo môi trường ảo `.venv`
 
-**Cách A – Dùng giao diện VS Code (khuyên dùng)**
-1. Nhấn `Ctrl + Shift + P` → chọn **Python: Create Environment**.
-2. Chọn **Venv**, rồi chọn phiên bản Python đã cài.
-3. Khi được hỏi, tích **`requirements.txt`** để VS Code tự cài thư viện.
-4. VS Code tạo thư mục `.venv/` và tự chọn nó làm interpreter.
-
-**Cách B – Dùng Terminal** (`` Ctrl + ` `` để mở terminal trong VS Code)
+Mở terminal trong VS Code bằng `` Ctrl + ` ``, đứng ở thư mục gốc của repo.
 
 ```bash
 python -m venv .venv
@@ -92,40 +99,46 @@ Kích hoạt môi trường. Chọn lệnh theo loại terminal bạn đang dùn
 | Git Bash | `source .venv/Scripts/activate` |
 | macOS / Linux | `source .venv/bin/activate` |
 
-Kích hoạt thành công thì đầu dòng lệnh sẽ có chữ `(.venv)`. Sau đó cài thư viện:
+Kích hoạt thành công thì đầu dòng lệnh sẽ có chữ `(.venv)`.
+
+> Cách khác: `Ctrl + Shift + P` → **Python: Create Environment** → **Venv** → chọn Python → tích `requirements.txt`. VS Code sẽ tự tạo `.venv` và cài thư viện, nên bạn bỏ qua được bước 4.
+
+### 4. Cài thư viện
 
 ```bash
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Cuối cùng chọn interpreter: `Ctrl + Shift + P` → **Python: Select Interpreter** → chọn `.\.venv\Scripts\python.exe`.
+### 5. Chọn interpreter và kiểm tra
 
-### 4. Kiểm tra cài đặt
+`Ctrl + Shift + P` → **Python: Select Interpreter** → chọn `.\.venv\Scripts\python.exe`.
 
 ```bash
-python -c "import cv2, mediapipe, sklearn; print('OK', cv2.__version__, mediapipe.__version__, sklearn.__version__)"
+python -c "import cv2, mediapipe, sklearn, pandas; print('OK')"
 ```
 
-### 5. Lỗi thường gặp
+Lệnh in ra `OK` là môi trường đã sẵn sàng.
+
+### 6. Lỗi thường gặp
 
 | Lỗi | Cách xử lý |
 |---|---|
-| PowerShell báo `running scripts is disabled on this system` | Chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` một lần rồi kích hoạt lại |
-| `python` không được nhận diện | Cài lại Python và tích "Add to PATH", hoặc dùng lệnh `py -m venv .venv` |
+| PowerShell báo `running scripts is disabled on this system` | Chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` một lần, rồi kích hoạt lại |
+| `python` không được nhận diện | Cài lại Python và tích "Add to PATH", hoặc dùng `py -m venv .venv` |
 | VS Code không thấy `.venv` | `Ctrl + Shift + P` → **Developer: Reload Window**, rồi chọn lại interpreter |
 | Notebook không nhận kernel | Góc phải notebook → **Select Kernel** → chọn `.venv` |
 
-Thư mục `.venv/` đã nằm trong `.gitignore`, nên **không commit môi trường ảo** lên GitHub. Khi thêm thư viện mới, cập nhật lại `requirements.txt` để cả nhóm dùng chung.
+Thư mục `.venv/` đã nằm trong `.gitignore`, nên **không commit môi trường ảo**. Khi thêm thư viện mới, cập nhật lại `requirements.txt` để cả nhóm dùng chung.
 
 ---
 
 ## Xem demo và sơ đồ
-- **Demo:** mở link Artifact ở đầu trang, hoặc mở trực tiếp file `03_demo/index.html` bằng trình duyệt. Mọi dữ liệu trong demo đều là mô phỏng.
-- **Sơ đồ Mermaid:** mở `03_demo/so_do_luong_du_lieu.md` → nhấn `Ctrl + Shift + V` để xem Preview. GitHub cũng tự hiển thị sơ đồ.
+- **Demo:** mở link Artifact ở đầu trang, hoặc mở trực tiếp file `demo/index.html` bằng trình duyệt. Mọi dữ liệu trong demo đều là mô phỏng.
+- **Sơ đồ Mermaid:** mở `docs/design/data-flow.md` → nhấn `Ctrl + Shift + V` để xem Preview. GitHub cũng tự hiển thị sơ đồ.
 
 ## Dữ liệu & đạo đức
-- Dataset **không được đưa lên repo**: hãy đặt vào thư mục `data/` (đã có trong `.gitignore`). Mọi bộ dữ liệu đều có EULA và cấm phân phối lại.
+- Dataset đặt trong thư mục `data/` (đã có trong `.gitignore`) và **không được đưa lên repo**. Mọi bộ dữ liệu đều có EULA và cấm phân phối lại.
 - Dữ liệu khuôn mặt và sức khỏe tâm thần là **dữ liệu cá nhân nhạy cảm** theo Nghị định 13/2023/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15. Bắt buộc phải có sự đồng ý rõ ràng của người dùng, đồng thời đảm bảo quyền xóa dữ liệu.
 - Nếu câu 9 của PHQ-9 (ý nghĩ tự hại) có điểm > 0, phải chuyển ngay cho người thật; không chờ kết quả AI.
 

@@ -40,7 +40,7 @@ Tên | Loại | Đầu vào | Số liệu chính | Điểm mạnh | Hạn chế 
 Cột "Bài học cho nhóm" phải là một quyết định thiết kế cụ thể (VD: "xử lý trên thiết bị"),
 không phải nhận xét chung chung. Cuối bảng rút ra 3–4 kết luận cho kiến trúc.
 ```
-**Kết quả:** File `01_bang_so_sanh.md`.
+**Kết quả:** `docs/research/solution-comparison.md`.
 **Bài học:** Yêu cầu cột "bài học" ép Claude nối nghiên cứu → thiết kế; đó là điều mentor chấm ở tiêu chí "có nguồn, đã kiểm chứng".
 
 ---
@@ -79,7 +79,7 @@ Vẽ Mermaid flowchart LR cho luồng: đồng ý → camera → MediaPipe tríc
 Dùng subgraph tách "Thiết bị" và "Máy chủ". Thể hiện khung hình thô bị hủy.
 Kiểm tra cú pháp chạy được trên mermaid.live.
 ```
-**Kết quả:** `03_demo/so_do_luong_du_lieu.md` (3 sơ đồ).
+**Kết quả:** `docs/design/data-flow.md` (3 sơ đồ).
 **Bài học:** Phải dán thử vào mermaid.live; ký tự đặc biệt (`"`, `()` trong nhãn) hay làm lỗi → bọc nhãn trong `[...]`.
 
 ---
@@ -92,7 +92,7 @@ Tạo một trang HTML một file, giao diện tiếng Việt, mô phỏng 3 mà
 theo mức nguy cơ và giải thích AU đóng góp. Dùng dữ liệu giả, ghi rõ "DỮ LIỆU MÔ PHỎNG".
 Có nút chuyển giữa các màn hình. Không gửi dữ liệu ra ngoài.
 ```
-**Kết quả:** `03_demo/index.html`.
+**Kết quả:** `demo/index.html`.
 **Bài học:** Yêu cầu nhãn "DỮ LIỆU MÔ PHỎNG" để không ai nhầm demo là kết quả thật.
 
 ---
@@ -117,7 +117,7 @@ người châu Á và công bố từ 2022 trở đi. Với mỗi bộ, ghi: s�
 (video thô hay chỉ đặc trưng), nhãn (PHQ/BDI/thủ công), CÁCH TRUY CẬP CỤ THỂ (EULA, email trường,
 tải trực tiếp), link gốc. Đánh dấu bộ nào tải được ngay hôm nay để chạy Lab B1.
 ```
-**Kết quả:** Thêm LMVD (1.823 mẫu, tải trực tiếp), MPDD Elderly/Young (ACM MM 2025), CMDC, AVEC 2013/14; bổ trợ FER-2013, DISFA, bộ biểu cảm người Việt → `04_datasets.md`.
+**Kết quả:** Thêm LMVD (1.823 mẫu, tải trực tiếp), MPDD Elderly/Young (ACM MM 2025), CMDC, AVEC 2013/14; bổ trợ FER-2013, DISFA, bộ biểu cảm người Việt → `docs/research/datasets.md`.
 **Bài học:** Hỏi riêng về "cách truy cập" giúp lên kế hoạch thực tế: DAIC-WOZ phải chờ duyệt, còn LMVD có thể dùng ngay. Nhãn vlog không phải chẩn đoán lâm sàng nên phải báo cáo kết quả tách riêng.
 
 ---

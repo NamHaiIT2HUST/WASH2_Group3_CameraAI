@@ -1,6 +1,6 @@
 # 03 · Sơ đồ luồng dữ liệu (Mermaid)
 
-> Render: dán từng khối vào https://mermaid.live → Actions → PNG, lưu vào `screenshots/`. GitHub cũng tự render khối `mermaid`.
+> Render: dán từng khối vào https://mermaid.live → Actions → PNG, lưu vào `docs/design/screenshots/`. GitHub cũng tự render khối `mermaid`.
 
 ## 1. Luồng dữ liệu khi sàng lọc (runtime)
 
