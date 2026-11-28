@@ -3,3 +3,8 @@ data/
 __pycache__/
 .DS_Store
 Thumbs.db
+
+# Python virtual environment
+.venv/
+.ipynb_checkpoints/
+.env

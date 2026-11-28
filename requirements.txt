@@ -1,0 +1,12 @@
+# Xử lý dữ liệu & mô hình baseline
+numpy>=1.26
+pandas>=2.2
+scikit-learn>=1.5
+matplotlib>=3.8
+
+# Trích đặc trưng khuôn mặt (landmark, blendshape) từ video
+opencv-python>=4.10
+mediapipe>=0.10
+
+# Notebook thử nghiệm
+jupyter>=1.0
