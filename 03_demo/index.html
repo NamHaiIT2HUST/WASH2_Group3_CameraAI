@@ -1,0 +1,353 @@
+<title>MoodLens sàng lọc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#F3F6F5; --surface:#FFFFFF; --ink:#18282C; --muted:#5A6B6E; --line:#D9E2E0;
+  --accent:#0E6E6B; --accent-soft:#DCEEEC; --on-accent:#FFFFFF;
+  --low:#2F7D4E; --low-bg:#E2F1E7; --mid:#A86B0C; --mid-bg:#FBEFD9; --high:#B3362B; --high-bg:#F8E1DE;
+  --sim:#6B5B95;
+  --sans:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#101819; --surface:#172224; --ink:#E4ECEB; --muted:#9AAEB0; --line:#2A3A3C;
+    --accent:#4FB8B2; --accent-soft:#163A39; --on-accent:#0B1617;
+    --low:#6CC08C; --low-bg:#183327; --mid:#E3A748; --mid-bg:#3A2D14; --high:#F07A6E; --high-bg:#3D1E1B;
+    --sim:#B3A4E0;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#101819; --surface:#172224; --ink:#E4ECEB; --muted:#9AAEB0; --line:#2A3A3C;
+  --accent:#4FB8B2; --accent-soft:#163A39; --on-accent:#0B1617;
+  --low:#6CC08C; --low-bg:#183327; --mid:#E3A748; --mid-bg:#3A2D14; --high:#F07A6E; --high-bg:#3D1E1B;
+  --sim:#B3A4E0;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 16px 48px}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;margin-bottom:18px}
+.brand{font-weight:700;font-size:22px;letter-spacing:-.01em}
+.brand span{color:var(--accent)}
+.tag{font-family:var(--mono);font-size:12px;color:var(--sim);border:1px dashed var(--sim);padding:3px 8px;border-radius:4px;letter-spacing:.04em}
+.lede{color:var(--muted);max-width:65ch;margin:0 0 18px}
+nav.steps{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:24px;overflow-x:auto}
+nav.steps button{font:inherit;font-weight:500;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:10px 14px;cursor:pointer;white-space:nowrap}
+nav.steps button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.steps button:focus-visible,button:focus-visible,input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+nav.steps small{font-family:var(--mono);color:var(--muted);margin-right:6px}
+h2{font-size:20px;margin:0 0 6px;text-wrap:balance}
+h3{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:600}
+p{margin:0 0 12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:10px 18px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+/* consent */
+.consent ul{padding-left:18px;margin:0 0 14px}
+.consent li{margin-bottom:6px}
+.check{display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer}
+.check input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px}
+.legal{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+.datalist{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14px}
+.datalist dt{font-family:var(--mono);font-size:12px;color:var(--muted);padding-top:2px}
+.datalist dd{margin:0}
+.no{color:var(--high);font-weight:600}.yes{color:var(--low);font-weight:600}
+/* capture */
+.cam{position:relative;aspect-ratio:4/3;max-width:100%;background:var(--ink);border-radius:10px;overflow:hidden}
+.cam canvas{width:100%;height:100%;display:block}
+.cam .badge{position:absolute;top:10px;left:10px;font-family:var(--mono);font-size:11px;background:rgba(0,0,0,.55);color:#fff;padding:4px 8px;border-radius:4px}
+.cam .rec{position:absolute;top:10px;right:10px;font-family:var(--mono);font-size:12px;background:rgba(0,0,0,.55);color:#fff;padding:4px 8px;border-radius:4px}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:12px 0 4px}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s linear}
+.bars{display:grid;gap:6px;margin-top:14px}
+.bar{display:grid;grid-template-columns:150px 1fr 42px;gap:8px;align-items:center;font-size:12.5px}
+.bar code{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.bar .track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent);width:0;transition:width .25s}
+.bar .v{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;font-size:12px}
+.privacy-note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.phq{counter-reset:q;display:grid;gap:12px;max-height:520px;overflow:auto;padding-right:4px}
+.q{border-bottom:1px solid var(--line);padding-bottom:10px}
+.q p{margin:0 0 6px;font-size:14px}
+.q p::before{counter-increment:q;content:counter(q) ". ";font-family:var(--mono);color:var(--muted)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts label{cursor:pointer}
+.opts input{position:absolute;opacity:0}
+.opts span{display:inline-block;font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.opts input:checked+span{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:600}
+.score{font-family:var(--mono);font-variant-numeric:tabular-nums}
+/* dashboard */
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+@media (max-width:640px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted);font-size:12.5px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+tr.sel td{background:var(--accent-soft)}
+tbody tr{cursor:pointer}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.pill.low{background:var(--low-bg);color:var(--low)}.pill.mid{background:var(--mid-bg);color:var(--mid)}.pill.high{background:var(--high-bg);color:var(--high)}
+.pill.urgent{background:var(--high);color:#fff}
+.detail{margin-top:18px}
+.explain{display:grid;gap:8px;margin:10px 0 14px}
+.explain .bar{grid-template-columns:200px 1fr 54px}
+.explain .fill.up{background:var(--high)} .explain .fill.down{background:var(--accent)}
+.warn{border-left:3px solid var(--high);background:var(--high-bg);padding:10px 12px;border-radius:0 6px 6px 0;font-size:14px;margin-bottom:12px}
+.toast{font-size:13px;color:var(--low);font-weight:600;min-height:1.2em}
+.flow{overflow-x:auto}
+footer{margin-top:28px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Mood<span>Lens</span> · hỗ trợ sàng lọc trầm cảm</div>
+    <div class="tag">DỮ LIỆU MÔ PHỎNG · KHÔNG DÙNG CHẨN ĐOÁN</div>
+  </header>
+  <p class="lede">Bản demo giao diện Bài A0 của Nhóm 3. Ghi 60 giây biểu cảm trong lúc trả lời PHQ-9, trích đặc trưng ngay trên máy, rồi chuyển cho chuyên viên xem xét. Camera trong bản demo được mô phỏng.</p>
+
+  <nav class="steps" role="tablist" aria-label="Các màn hình">
+    <button role="tab" id="tab-consent" aria-selected="true" data-view="consent"><small>1</small>Đồng ý</button>
+    <button role="tab" id="tab-capture" aria-selected="false" data-view="capture"><small>2</small>Ghi hình + PHQ-9</button>
+    <button role="tab" id="tab-dash" aria-selected="false" data-view="dash"><small>3</small>Bảng chuyên viên</button>
+    <button role="tab" id="tab-flow" aria-selected="false" data-view="flow"><small>4</small>Luồng dữ liệu</button>
+  </nav>
+
+  <!-- 1. CONSENT -->
+  <section id="view-consent" class="grid2">
+    <div class="panel consent">
+      <h2>Trước khi bắt đầu</h2>
+      <p>MoodLens giúp chuyên viên y tế phát hiện sớm dấu hiệu trầm cảm. Kết quả <strong>không phải chẩn đoán</strong>; chuyên viên sẽ trao đổi trực tiếp với bạn.</p>
+      <ul>
+        <li>Camera ghi 60 giây khi bạn trả lời 9 câu hỏi.</li>
+        <li>Hình ảnh được xử lý ngay trên máy này và <strong>xóa sau mỗi khung hình</strong>.</li>
+        <li>Chỉ các chỉ số chuyển động cơ mặt (dạng số) và điểm PHQ-9 được gửi đi.</li>
+        <li>Bạn có thể dừng bất cứ lúc nào và yêu cầu xóa dữ liệu.</li>
+      </ul>
+      <label class="check"><input type="checkbox" id="c1"><span>Tôi đã hiểu đây là dữ liệu sức khỏe và sinh trắc học nhạy cảm, và đồng ý cho xử lý với mục đích sàng lọc.</span></label>
+      <label class="check"><input type="checkbox" id="c2"><span>Tôi đồng ý để chuyên viên phòng khám xem kết quả và liên hệ tôi nếu cần.</span></label>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="startBtn" disabled>Bắt đầu sàng lọc</button>
+        <button class="btn ghost" id="declineBtn">Chỉ làm PHQ-9, không bật camera</button>
+      </div>
+      <p class="legal">Căn cứ: Nghị định 13/2023/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực 01/01/2026).</p>
+    </div>
+    <div class="panel">
+      <h3>Dữ liệu nào đi đâu</h3>
+      <dl class="datalist">
+        <dt>Khung hình video</dt><dd><span class="no">Không rời thiết bị</span>. Hủy sau khi trích đặc trưng.</dd>
+        <dt>52 blendshape / AU</dt><dd><span class="yes">Gửi đi</span>, dạng chuỗi số, mã hóa TLS.</dd>
+        <dt>Hướng nhìn, tư thế đầu</dt><dd><span class="yes">Gửi đi</span>, dạng góc yaw/pitch.</dd>
+        <dt>Câu trả lời PHQ-9</dt><dd><span class="yes">Gửi đi</span>, lưu trong hồ sơ phòng khám.</dd>
+        <dt>Họ tên, SĐT</dt><dd>Chỉ lưu ở hệ thống phòng khám, tách khỏi dữ liệu mô hình.</dd>
+        <dt>Thời gian lưu</dt><dd>Điểm số 12 tháng; chuỗi đặc trưng 30 ngày rồi xóa.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 2. CAPTURE -->
+  <section id="view-capture" class="grid2" hidden>
+    <div class="panel">
+      <h3>Camera · mô phỏng</h3>
+      <div class="cam">
+        <canvas id="cam" width="640" height="480" aria-label="Mô phỏng lưới điểm khuôn mặt"></canvas>
+        <span class="badge">MediaPipe Face Landmarker · trên thiết bị</span>
+        <span class="rec" id="rec">● 00:00 / 01:00</span>
+      </div>
+      <div class="progress"><i id="prog"></i></div>
+      <div class="row" style="justify-content:space-between">
+        <button class="btn" id="recBtn">Bắt đầu ghi</button>
+        <span class="privacy-note">Khung hình đã hủy: <span class="score" id="dropped">0</span> · Ảnh đã lưu: <span class="score">0</span></span>
+      </div>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="panel">
+      <h3>PHQ-9 · Trong 2 tuần qua, bạn có thường bị…</h3>
+      <div class="phq" id="phq"></div>
+      <div class="row" style="justify-content:space-between;margin-top:14px">
+        <span>Tổng điểm: <b class="score" id="phqScore">0</b>/27 · <span id="answered">0</span>/9 câu</span>
+        <button class="btn" id="submitBtn" disabled>Gửi cho chuyên viên</button>
+      </div>
+      <p class="toast" id="submitToast"></p>
+    </div>
+  </section>
+
+  <!-- 3. DASHBOARD -->
+  <section id="view-dash" hidden>
+    <div class="summary">
+      <div class="stat"><b id="sTotal">0</b><small>Lượt sàng lọc hôm nay</small></div>
+      <div class="stat"><b id="sUrgent" style="color:var(--high)">0</b><small>Cần liên hệ ngay</small></div>
+      <div class="stat"><b id="sReview">0</b><small>Chờ chuyên viên xác nhận</small></div>
+      <div class="stat"><b>2:41</b><small>Thời gian trung vị / lượt (KPI ≤ 3:00)</small></div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Mã ca</th><th>Tuổi · Giới</th><th>Mức ưu tiên</th><th>Điểm AI</th><th>PHQ-9</th><th>Tín hiệu nổi bật</th><th>Trạng thái</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="panel detail" id="detail"></div>
+  </section>
+
+  <!-- 4. FLOW -->
+  <section id="view-flow" hidden>
+    <div class="panel flow">
+      <h2>Luồng dữ liệu khi sàng lọc</h2>
+      <p class="lede">Video thô chỉ tồn tại trong bộ nhớ thiết bị; máy chủ chỉ nhận chuỗi số và điểm PHQ-9.</p>
+<pre class="mermaid">
+flowchart LR
+    subgraph DEVICE["Thiết bị người dùng"]
+        A[Màn hình đồng ý] -->|Đồng ý| B[Camera 60s]
+        B --> C[MediaPipe Face Landmarker<br/>478 điểm + 52 blendshape]
+        C --> D[Chuỗi đặc trưng<br/>AU, gaze, head pose]
+        B -.->|hủy khung hình| X((Xóa))
+        Q[PHQ-9 tiếng Việt] --> E
+        D --> E[Gói dữ liệu ẩn danh]
+    end
+    subgraph SERVER["Máy chủ phòng khám"]
+        E -->|HTTPS| F[Mô hình thời gian<br/>BiLSTM]
+        F --> G[Điểm nguy cơ 0-100<br/>+ giải thích]
+        G --> H{AI + PHQ-9}
+    end
+    H -->|Thấp| I[Tự chăm sóc + hẹn lại]
+    H -->|Trung bình / cao| J[Chuyên viên xác nhận]
+    H -->|Câu 9 lớn hơn 0| K[Cảnh báo khẩn]
+</pre>
+    </div>
+  </section>
+
+  <footer>Nhóm 3 · WASH 2 · Bài A0 · Toàn bộ ca bệnh, điểm số và tín hiệu trên trang là dữ liệu mô phỏng để minh họa giao diện.</footer>
+</div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const views = ["consent","capture","dash","flow"];
+  function show(v){
+    views.forEach(x=>{
+      $("#view-"+x).hidden = x!==v;
+      document.querySelector('[data-view="'+x+'"]').setAttribute("aria-selected", x===v);
+    });
+    if(v!=="capture") stopRec();
+  }
+  document.querySelectorAll("nav.steps button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
+
+  // consent
+  const c1=$("#c1"), c2=$("#c2"), startBtn=$("#startBtn");
+  const sync=()=>startBtn.disabled=!(c1.checked&&c2.checked);
+  c1.addEventListener("change",sync); c2.addEventListener("change",sync);
+  startBtn.addEventListener("click",()=>show("capture"));
+  $("#declineBtn").addEventListener("click",()=>{show("capture"); $("#recBtn").disabled=true; $("#recBtn").textContent="Camera đã tắt";});
+
+  // PHQ-9
+  const Q=["Ít hứng thú hoặc không thấy vui khi làm việc gì","Cảm thấy buồn, chán nản hoặc tuyệt vọng","Khó ngủ, ngủ không yên giấc hoặc ngủ quá nhiều","Cảm thấy mệt mỏi hoặc thiếu năng lượng","Ăn không ngon miệng hoặc ăn quá nhiều","Cảm thấy tệ về bản thân, thấy mình thất bại hoặc làm gia đình thất vọng","Khó tập trung, ví dụ khi đọc báo hoặc xem TV","Nói/cử động chậm đến mức người khác nhận thấy, hoặc ngược lại bồn chồn không yên","Có ý nghĩ rằng mình chết đi thì hơn, hoặc muốn làm hại bản thân"];
+  const O=["Không ngày nào","Vài ngày","Hơn nửa số ngày","Gần như mỗi ngày"];
+  const phq=$("#phq"); const ans=new Array(9).fill(null);
+  Q.forEach((q,i)=>{
+    const d=document.createElement("div"); d.className="q";
+    d.innerHTML="<p>"+q+"</p><div class='opts'>"+O.map((o,k)=>"<label><input type='radio' id='q"+i+"_"+k+"' name='q"+i+"' value='"+k+"'><span>"+o+" ("+k+")</span></label>").join("")+"</div>";
+    phq.appendChild(d);
+  });
+  // sample prefill so the screen opens in a realistic state
+  [1,2,2,1,0,1,1,0,0].forEach((v,i)=>{ if(i<7){ document.getElementById("q"+i+"_"+v).checked=true; ans[i]=v; } });
+  function upd(){
+    const done=ans.filter(a=>a!==null).length;
+    $("#phqScore").textContent=ans.reduce((s,a)=>s+(a||0),0);
+    $("#answered").textContent=done;
+    $("#submitBtn").disabled=done<9;
+  }
+  phq.addEventListener("change",e=>{const m=e.target.name.match(/q(\d)/); ans[+m[1]]=+e.target.value; upd();});
+  upd();
+  $("#submitBtn").addEventListener("click",()=>{
+    const s=ans.reduce((a,b)=>a+b,0);
+    const ai=Math.round(Math.min(95, 20+s*2.6+Math.random()*8));
+    cases.unshift({id:"MS-"+(1043+cases.length),age:"21 · Nam",ai,phq:s,q9:ans[8],sig:["AU4 cau mày ↑","Nhìn xuống ↑"],status:"Mới"});
+    $("#submitToast").textContent="Đã gửi. Ca mới xuất hiện ở Bảng chuyên viên.";
+    renderDash(); selected=0; renderDetail();
+  });
+
+  // simulated camera
+  const cv=$("#cam"), ctx=cv.getContext("2d");
+  const pts=[]; for(let i=0;i<160;i++){const a=Math.random()*Math.PI*2, r=Math.sqrt(Math.random()); pts.push([Math.cos(a)*r*110, Math.sin(a)*r*140]);}
+  const shapes=[["browDownLeft","AU4 · cau mày"],["mouthSmileLeft","AU12 · kéo khóe miệng"],["mouthFrownLeft","AU15 · trễ khóe miệng"],["eyeLookDownLeft","Nhìn xuống"],["jawOpen","AU26 · há miệng"],["eyeBlinkLeft","AU45 · chớp mắt"]];
+  const vals=shapes.map(()=>Math.random()*.3);
+  $("#bars").innerHTML=shapes.map((s,i)=>"<div class='bar'><span>"+s[1]+"<br><code>"+s[0]+"</code></span><div class='track'><div class='fill' id='b"+i+"'></div></div><span class='v' id='v"+i+"'>0.00</span></div>").join("");
+  let t=0, recOn=false, timer=null, sec=0, dropped=0;
+  function draw(){
+    const css=getComputedStyle(document.documentElement);
+    ctx.fillStyle="#1d2b2e"; ctx.fillRect(0,0,640,480);
+    const cx=320+Math.sin(t/40)*6, cy=240+Math.cos(t/55)*4;
+    ctx.strokeStyle="rgba(79,184,178,.35)"; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.ellipse(cx,cy,120,150,0,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle="#4FB8B2";
+    pts.forEach(p=>{ctx.beginPath();ctx.arc(cx+p[0],cy+p[1]+Math.sin(t/20+p[0])*.8,1.6,0,7);ctx.fill();});
+    ctx.fillStyle="#E4ECEB"; ctx.font="13px 'IBM Plex Mono',monospace";
+    ctx.fillText("yaw "+(Math.sin(t/40)*6).toFixed(1)+"°  pitch "+(-8+Math.cos(t/55)*3).toFixed(1)+"°", 16, 464);
+    t++;
+  }
+  function tick(){
+    vals.forEach((v,i)=>{ vals[i]=Math.max(0,Math.min(1,v+(Math.random()-.5)*.12 + (i===0?.01:0) - (i===1?.01:0))); document.getElementById("b"+i).style.width=(vals[i]*100)+"%"; document.getElementById("v"+i).textContent=vals[i].toFixed(2); });
+  }
+  let raf; (function loop(){draw(); if(recOn){dropped++; if(dropped%2===0) $("#dropped").textContent=dropped;} raf=requestAnimationFrame(loop);})();
+  function stopRec(){ recOn=false; clearInterval(timer); }
+  $("#recBtn").addEventListener("click",()=>{
+    if(recOn){stopRec(); $("#recBtn").textContent="Tiếp tục ghi"; return;}
+    recOn=true; $("#recBtn").textContent="Tạm dừng";
+    timer=setInterval(()=>{ sec++; tick(); $("#rec").textContent="● 00:"+String(Math.min(sec,60)).padStart(2,"0")+" / 01:00"; $("#prog").style.width=Math.min(100,sec/60*100)+"%"; if(sec>=60){stopRec(); $("#recBtn").textContent="Đã ghi xong"; $("#recBtn").disabled=true;} },1000);
+  });
+  tick();
+
+  // dashboard
+  const cases=[
+    {id:"MS-1042",age:"17 · Nữ",ai:84,phq:19,q9:1,sig:["AU12 cười ↓","Nhìn xuống ↑","Ít cử động đầu"],status:"Chờ xác nhận"},
+    {id:"MS-1041",age:"34 · Nam",ai:71,phq:13,q9:0,sig:["AU4 cau mày ↑","AU15 trễ miệng ↑"],status:"Chờ xác nhận"},
+    {id:"MS-1040",age:"68 · Nữ",ai:63,phq:11,q9:0,sig:["Ít biểu cảm","Chớp mắt ↓"],status:"Chờ xác nhận"},
+    {id:"MS-1039",age:"22 · Nữ",ai:48,phq:8,q9:0,sig:["AU4 cau mày ↑"],status:"Đã hẹn tư vấn"},
+    {id:"MS-1038",age:"45 · Nam",ai:22,phq:3,q9:0,sig:["Không nổi bật"],status:"Đã xác nhận"},
+    {id:"MS-1037",age:"19 · Nam",ai:31,phq:6,q9:0,sig:["Nhìn xuống ↑"],status:"Đã xác nhận"}
+  ];
+  function level(c){ if(c.q9>0) return ["urgent","Khẩn · câu 9"]; const s=c.ai*0.5+c.phq/27*100*0.5; return s>=60?["high","Cao"]:s>=35?["mid","Trung bình"]:["low","Thấp"]; }
+  let selected=0;
+  function renderDash(){
+    const order={urgent:0,high:1,mid:2,low:3};
+    cases.sort((a,b)=>order[level(a)[0]]-order[level(b)[0]]||b.ai-a.ai);
+    $("#rows").innerHTML=cases.map((c,i)=>{const l=level(c); return "<tr data-i='"+i+"' class='"+(i===selected?"sel":"")+"' tabindex='0'><td class='num'>"+c.id+"</td><td>"+c.age+"</td><td><span class='pill "+l[0]+"'>"+l[1]+"</span></td><td class='num'>"+c.ai+"</td><td class='num'>"+c.phq+"/27</td><td>"+c.sig.join(" · ")+"</td><td>"+c.status+"</td></tr>";}).join("");
+    $("#sTotal").textContent=cases.length;
+    $("#sUrgent").textContent=cases.filter(c=>c.q9>0).length;
+    $("#sReview").textContent=cases.filter(c=>c.status==="Chờ xác nhận"||c.status==="Mới").length;
+  }
+  function renderDetail(){
+    const c=cases[selected], l=level(c);
+    const contrib=[["AU12 · kéo khóe miệng (cười)",-.31],["Hướng nhìn xuống dưới",.27],["AU4 · cau mày",.22],["Biên độ cử động đầu",-.14],["AU45 · tần suất chớp mắt",.06]];
+    $("#detail").innerHTML=
+      (c.q9>0?"<div class='warn'><strong>Câu 9 PHQ-9 > 0:</strong> có ý nghĩ tự hại. Liên hệ trực tiếp người này ngay hôm nay theo quy trình khẩn của phòng khám; không chờ kết quả AI.</div>":"")+
+      "<div class='row' style='justify-content:space-between'><h2>"+c.id+" · "+c.age+"</h2><span class='pill "+l[0]+"'>"+l[1]+"</span></div>"+
+      "<p style='color:var(--muted)'>Điểm AI <span class='score'>"+c.ai+"/100</span> · PHQ-9 <span class='score'>"+c.phq+"/27</span>. Điểm AI là tín hiệu bổ sung; quyết định thuộc về chuyên viên.</p>"+
+      "<h3>Đặc trưng ảnh hưởng nhiều nhất (mô phỏng SHAP)</h3><div class='explain'>"+
+      contrib.map(x=>"<div class='bar'><span>"+x[0]+"</span><div class='track'><div class='fill "+(x[1]>0?"up":"down")+"' style='width:"+Math.abs(x[1])*250+"%'></div></div><span class='v'>"+(x[1]>0?"+":"")+x[1].toFixed(2)+"</span></div>").join("")+
+      "</div><div class='row'><button class='btn' id='okBtn'>Xác nhận cần chuyển khám</button><button class='btn ghost' id='apptBtn'>Hẹn tư vấn</button><button class='btn ghost' id='fpBtn'>Đánh dấu AI sai</button><span class='toast' id='dToast'></span></div>";
+    $("#okBtn").onclick=()=>act("Đã xác nhận","Đã ghi nhận: cần chuyển khám chuyên khoa.");
+    $("#apptBtn").onclick=()=>act("Đã hẹn tư vấn","Đã tạo lịch hẹn tư vấn.");
+    $("#fpBtn").onclick=()=>act("AI sai · đã ghi nhận","Đã lưu phản hồi để đánh giá lại mô hình.");
+  }
+  function act(st,msg){ cases[selected].status=st; const id=cases[selected].id; renderDash(); selected=cases.findIndex(c=>c.id===id); renderDash(); renderDetail(); $("#dToast").textContent=msg; }
+  $("#rows").addEventListener("click",e=>{const tr=e.target.closest("tr"); if(!tr) return; selected=+tr.dataset.i; renderDash(); renderDetail();});
+  $("#rows").addEventListener("keydown",e=>{if(e.key==="Enter"){const tr=e.target.closest("tr"); if(tr){selected=+tr.dataset.i; renderDash(); renderDetail();}}});
+  renderDash(); renderDetail();
+  const hash=(location.hash||"").slice(1); if(views.includes(hash)) show(hash);
+})();
+</script>
