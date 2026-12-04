@@ -143,4 +143,8 @@ Thư mục `.venv/` đã nằm trong `.gitignore`, nên **không commit môi tr�
 - Nếu câu 9 của PHQ-9 (ý nghĩ tự hại) có điểm > 0, phải chuyển ngay cho người thật; không chờ kết quả AI.
 
 ## Nhóm thực hiện
-WASH 2 · Nhóm 3 – Camera AI. Mọi thay đổi đi qua Pull Request có review, xem quy ước tại [CONTRIBUTING.md](CONTRIBUTING.md).
+WASH 2 · Nhóm 3 – Camera AI
+
+- Vai trò và trách nhiệm: [docs/TEAM.md](docs/TEAM.md)
+- Bảng công việc: [Kanban](https://github.com/users/NamHaiIT2HUST/projects/1)
+- Quy trình đóng góp: mọi thay đổi đi qua Pull Request có review, xem quy ước tại [CONTRIBUTING.md](CONTRIBUTING.md)
