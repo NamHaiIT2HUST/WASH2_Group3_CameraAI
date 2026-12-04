@@ -1,10 +1,60 @@
+# Dữ liệu: dataset có EULA, cấm phân phối lại, không commit
 data/
 *.zip
+*.tar.gz
+
+# Video / âm thanh khuôn mặt (dữ liệu cá nhân nhạy cảm)
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+*.wav
+
+# Trọng số mô hình và kết quả huấn luyện
+models/
+checkpoints/
+runs/
+outputs/
+mlruns/
+wandb/
+*.pt
+*.pth
+*.onnx
+*.h5
+*.ckpt
+*.tflite
+
+# Python
 __pycache__/
-.DS_Store
-Thumbs.db
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 
 # Python virtual environment
 .venv/
+venv/
+env/
+
+# Jupyter
 .ipynb_checkpoints/
+
+# Bí mật / cấu hình cục bộ
 .env
+.env.*
+!.env.example
+
+# IDE / hệ điều hành
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Log
+*.log
