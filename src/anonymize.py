@@ -205,11 +205,14 @@ def anonymize_dicom_file(src: Path, dst: Path, salt: bytes, clean_pixels: bool =
 # ---------------------------------------------------------- khung hình
 
 
-def find_fov_mask(img: np.ndarray, threshold: int = 20, text_kernel: int = 15) -> np.ndarray:
+def find_fov_mask(img: np.ndarray, threshold: int = 40, text_kernel: int = 15) -> np.ndarray:
     """Trả về mask bool của vùng ống soi (vùng sáng lớn nhất, đã lấp kín).
 
     Chữ in đè là nét mảnh trên viền đen: phép mở hình thái học với kernel lớn
     hơn độ dày nét chữ sẽ loại chúng, chỉ giữ khối sáng lớn của vùng ống soi.
+    Ngưỡng 40 (không phải 20) vì nhiều máy nội soi có thanh trạng thái màu xám
+    tối (độ sáng ~30–40) dính liền vùng ống soi; ngưỡng thấp khiến thanh này và
+    chữ trên đó bị giữ lại (phát hiện trên 100 ảnh PolypDB-Việt Nam, 05/12/2026).
     """
     gray = img.max(axis=2) if img.ndim == 3 else img
     gray = cv2.GaussianBlur(gray.astype(np.uint8), (5, 5), 0)

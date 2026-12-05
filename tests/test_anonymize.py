@@ -216,6 +216,21 @@ def test_burned_in_text_removed_and_fov_preserved():
     assert (detected & fov).sum() / fov.sum() > 0.98
 
 
+def test_text_on_dim_status_bar_touching_fov_removed():
+    """Hồi quy: thanh trạng thái xám tối dính vào vùng ống soi không được giữ lại."""
+    frame, fov = make_endoscopy_frame(h=240, w=320, text=False)
+    frame[205:, :] = 35  # thanh trạng thái xám tối chạm mép dưới vùng ống soi
+    cv2.putText(frame, "BN-2026-0001  05/12/2026", (6, 228), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1)
+    out = an.mask_outside_fov(frame)
+    bar = np.zeros(fov.shape, bool)
+    bar[205:, :] = True
+    text = bar & ~fov & (frame.max(axis=2) > 200)
+    assert text.sum() > 50
+    assert out[text].max() == 0
+    inner = cv2.erode(fov.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    assert np.array_equal(out[inner & ~bar], frame[inner & ~bar])
+
+
 def test_exif_and_gps_removed(tmp_path):
     frame, _ = make_endoscopy_frame()
     exif = Image.Exif()
