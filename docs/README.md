@@ -31,6 +31,16 @@ Mục lục tài liệu, sắp theo từng bài tập của khóa.
 | Data policy theo Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP | [data_policy.md](data_policy.md) | Phân loại dữ liệu, lưu trữ, quyền truy cập, thời hạn xóa, đồng ý, sự cố 72 giờ, bảng căn cứ pháp lý |
 | Intended use "không chẩn đoán" | [../README.md](../README.md) · [dataset_card.md](dataset_card.md) · [data_policy.md](data_policy.md) | Ghi ở đầu cả ba tài liệu |
 
+## Buổi 3 · A2 – Kiến trúc, BOM & bộ nhãn chất lượng
+
+| Tiêu chí | Tài liệu | Nội dung |
+|---|---|---|
+| Kiến trúc đủ luồng dữ liệu, chỉ ra điểm nhạy cảm | [architecture.md](architecture.md) | 4 sơ đồ (phần cứng, thời gian thực, ngoại tuyến); bảng 8 điểm dữ liệu nhạy cảm S1–S8 kèm biện pháp; ngân sách độ trễ; xử lý lỗi |
+| BOM khả thi, có chi phí và nguồn | [architecture.md#9-bom-danh-sách-linh-kiện](architecture.md#9-bom-danh-sách-linh-kiện) | 10 linh kiện, giá và link cửa hàng Việt Nam, cột "Lab có sẵn?", 3 phương án chi phí (0 đ / 1,44 tr / 11,19 tr) |
+| Labeling guide rõ ràng có ví dụ | [labeling_guide.md](labeling_guide.md) | 9 quy tắc, 6 ví dụ đúng/sai minh họa, cờ trường hợp khó, quy trình |
+| Nhãn đúng định dạng, ≥ 100 ảnh | `../labels/polypdb-vn-v1/` · [../src/labels.py](../src/labels.py) | Export YOLO-seg + manifest (đang gán nhãn) |
+| Đo và thảo luận đồng thuận | `../labels/polypdb-vn-v1/REPORT.md` | IoU/Dice người gán ↔ chuyên gia và giữa 2 lần gán (đang làm) |
+
 ## Kế hoạch
 
 - [ROADMAP.md](ROADMAP.md): lộ trình theo các buổi và KPI nghiệm thu.
