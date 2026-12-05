@@ -1,6 +1,6 @@
 # Hướng dẫn gán nhãn polyp – EndoLens Edge
 
-> Phiên bản 1.0 · 05/12/2026 · Áp dụng cho tập nhãn `polypdb-vn-v1` và mọi lần gán nhãn sau.
+> Phiên bản 1.1 · 05/12/2026 · Áp dụng cho tập nhãn `polypdb-vn-v1` và mọi lần gán nhãn sau.
 > Nhãn phục vụ **nghiên cứu/giáo dục**, không phải chẩn đoán. Người gán không cần là bác sĩ nhưng phải đọc hết tài liệu này trước khi bắt đầu.
 
 ## 1. Bài toán & lớp nhãn
@@ -59,13 +59,17 @@ Trong labelme, mỗi ảnh có thể gắn cờ:
 ## 5. Quy trình
 
 1. **Chuẩn bị:** chạy `src/anonymize.py` trên ảnh gốc → dùng ảnh trong `data/anon/` để gán nhãn.
-2. **Mở labelme:**
+2. **Mở labelme (lần 1):**
    ```bash
-   labelme data/anon/polypdb-vn-v1/images --output data/labels/polypdb-vn-v1/pass1 --labels polyp --flags difficult,unsure,bad_image --nodata --autosave
+   labelme data/anon/polypdb-vn-v1/images --output data/labels/polypdb-vn-v1/pass1 --labels polyp --flags difficult,unsure,bad_image --validate-label exact
    ```
-   `--nodata` để file JSON **không nhúng ảnh** (chỉ có toạ độ).
-3. **Gán nhãn:** phím `Ctrl + N` tạo polygon → click quanh viền → click điểm đầu để đóng → chọn nhãn `polyp`. Phím `D` sang ảnh tiếp theo.
-4. **Không dùng công cụ tự động** (SAM, AI gợi ý) cho tập đo đồng thuận – nhãn phải là phán đoán của người gán.
+   labelme 7 mặc định tự lưu và **không nhúng ảnh** vào file JSON (chỉ có toạ độ).
+3. **Gán nhãn lần 1 – AI gợi ý, người duyệt:**
+   - Menu **Edit → Create AI-Polygon** (mô hình SAM2 chạy cục bộ, không gửi ảnh ra ngoài): click vào giữa polyp để AI đề xuất viền, chọn nhãn `polyp`.
+   - **Bắt buộc duyệt từng polygon** theo R1–R9: chuyển sang chế độ sửa (`Ctrl + J`), kéo điểm cho sát mép, xóa phần AI vẽ lan sang niêm mạc hoặc dụng cụ, thêm polygon cho polyp AI bỏ sót.
+   - AI vẽ sai nhiều thì xóa đi và vẽ tay bằng **Create Polygon** (`Ctrl + N`).
+   - Phím `D` sang ảnh tiếp theo.
+4. **Gán nhãn lần 2 – vẽ tay hoàn toàn** (30 ảnh, sau ≥ 2 ngày): chỉ dùng **Create Polygon**, không dùng AI-Polygon. Nhờ vậy phép so sánh lần 1 ↔ lần 2 vừa đo độ ổn định của người gán, vừa cho thấy AI gợi ý có làm lệch biên so với phán đoán thuần của người hay không.
 5. **Không mở mask chuyên gia** của ảnh đang gán (tránh bị ảnh hưởng).
 6. **Tự kiểm tra** sau mỗi 25 ảnh: phóng to kiểm tra viền, đối chiếu quy tắc R1–R9.
 7. **Export YOLO:**
@@ -78,7 +82,9 @@ Trong labelme, mỗi ảnh có thể gắn cờ:
 | Phép đo | So sánh | Số ảnh | Mục đích |
 |---|---|---|---|
 | **Đồng thuận người gán – chuyên gia** | Nhãn lần 1 của người gán ↔ mask do bác sĩ tiêu hóa của PolypDB vẽ | Toàn bộ ≥ 100 ảnh | Đo người gán có hiểu đúng "polyp" và vẽ đúng biên không |
-| **Độ ổn định của người gán** | Lần 1 ↔ lần 2 của cùng người, cách nhau **≥ 2 ngày**, thứ tự ảnh xáo trộn | 30 ảnh chọn ngẫu nhiên (seed cố định) | Đo quy tắc có đủ rõ để gán lặp lại nhất quán không |
+| **Độ ổn định của người gán** | Lần 1 (AI gợi ý + người duyệt) ↔ lần 2 (vẽ tay) của cùng người, cách nhau **≥ 2 ngày**, thứ tự ảnh xáo trộn | 30 ảnh chọn ngẫu nhiên (seed cố định) | Đo quy tắc có đủ rõ để gán lặp lại nhất quán không, và ảnh hưởng của AI gợi ý lên biên polygon |
+
+> **Minh bạch:** nhãn lần 1 được tạo với **AI gợi ý (SAM2) và người duyệt, sửa từng polygon**. Điều này được ghi rõ trong báo cáo đồng thuận; không trình bày nhãn lần 1 là vẽ tay.
 
 **Chỉ số:** IoU = |A ∩ B| / |A ∪ B| và Dice = 2|A ∩ B| / (|A| + |B|) trên mask nhị phân, tính cho từng ảnh rồi lấy trung bình, trung vị, độ lệch chuẩn.
 
@@ -102,3 +108,4 @@ Mọi ảnh có IoU < 0,5 được xem lại và phân loại nguyên nhân (bi�
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
 | 1.0 | 05/12/2026 | Bản đầu tiên |
+| 1.1 | 05/12/2026 | Lần 1 dùng AI-Polygon (SAM2 cục bộ) + người duyệt; lần 2 vẽ tay; cập nhật lệnh cho labelme 7 |
