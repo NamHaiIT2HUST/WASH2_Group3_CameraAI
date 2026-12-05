@@ -23,11 +23,13 @@ Mục lục tài liệu, sắp theo từng bài tập của khóa.
 
 ## Buổi 3 · A1 – Data card, data policy & pipeline ẩn danh
 
-| Yêu cầu | Tài liệu |
-|---|---|
-| Data card | `dataset_card.md` (đang làm) |
-| Data policy | `data_policy.md` (đang làm) |
-| Pipeline ẩn danh + test | `../src/anonymize.py`, `../tests/` (đang làm) |
+| Tiêu chí | Tài liệu | Nội dung |
+|---|---|---|
+| Licence dataset đúng, trích dẫn đầy đủ | [dataset_card.md](dataset_card.md) | 4 dataset: licence trích nguyên văn + nguồn kiểm chứng, trích dẫn có DOI, rủi ro định danh, chồng lấn |
+| Ẩn danh bao phủ tag định danh chính | [../src/anonymize.py](../src/anonymize.py) | 58 tag DICOM theo PS3.15 Annex E (cả trong sequence), private tag, chữ in đè trên khung hình, EXIF/GPS |
+| Test tự động chứng minh ẩn danh | [../tests/test_anonymize.py](../tests/test_anonymize.py) · [CI](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/actions/workflows/tests.yml) | 63 test, chạy trên Python 3.11–3.13; CI là điều kiện bắt buộc để merge vào `main` |
+| Data policy theo Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP | [data_policy.md](data_policy.md) | Phân loại dữ liệu, lưu trữ, quyền truy cập, thời hạn xóa, đồng ý, sự cố 72 giờ, bảng căn cứ pháp lý |
+| Intended use "không chẩn đoán" | [../README.md](../README.md) · [dataset_card.md](dataset_card.md) · [data_policy.md](data_policy.md) | Ghi ở đầu cả ba tài liệu |
 
 ## Kế hoạch
 
