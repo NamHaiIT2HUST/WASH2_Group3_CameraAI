@@ -1,0 +1,10 @@
+# Ảnh ví dụ thật (PolypDB – Việt Nam), viền xanh = mask chuyên gia
+# Ảnh nằm ở data/anon/polypdb-vn-examples/ (cục bộ, không commit). Không trùng với 100 ảnh cần gán.
+
+ex-bli-2351e9a0	Nhiều polyp trong một ảnh
+ex-wli-ca4665e4	Polyp chạm mép vùng ống soi
+ex-bli-49bb5e4b	Polyp rất nhỏ (< 1% ảnh)
+ex-wli-3ad37d13	Polyp lớn (> 15% ảnh)
+ex-bli-eebb2e71	Chế độ ánh sáng BLI
+ex-fice-2cc9fd2a	Chế độ ánh sáng FICE
+ex-lci-dfc25f42	Chế độ ánh sáng LCI
