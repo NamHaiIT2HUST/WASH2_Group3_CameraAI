@@ -1,14 +1,28 @@
-# Tài liệu dự án MoodLens
+# Tài liệu dự án EndoLens Edge
 
-Mục lục tài liệu Bài tập A0, sắp theo 4 tiêu chí chấm.
+Mục lục tài liệu, sắp theo từng bài tập của khóa.
 
-| Tiêu chí A0 | Tài liệu | Nội dung |
-|---|---|---|
-| Nghiên cứu có nguồn, đã kiểm chứng | [research/solution-comparison.md](research/solution-comparison.md) | So sánh 11 giải pháp, bài báo, sản phẩm và công cụ mã nguồn mở |
-| | [research/datasets.md](research/datasets.md) | Danh mục 9 dataset: quy mô, nhãn, cách truy cập, mức ưu tiên |
-| Problem – User – KPI | [product/problem-user-kpi.md](product/problem-user-kpi.md) | Phát biểu vấn đề, 3 persona, 5 KPI đo được |
-| Bản demo & sơ đồ | [design/data-flow.md](design/data-flow.md) | 3 sơ đồ Mermaid: luồng dữ liệu, pipeline huấn luyện, hành trình người dùng |
-| | [design/screenshots/](design/screenshots) | Ảnh chụp demo và sơ đồ |
-| | [../demo/index.html](../demo/index.html) | Bản demo giao diện (dữ liệu mô phỏng) |
-| Thư viện prompt | [prompts/prompts.md](prompts/prompts.md) | 9 prompt kèm mục đích và bài học |
-| Tổng quan | [slides/A0_Nhom3_TongQuan.png](slides/A0_Nhom3_TongQuan.png) | Slide tổng quan một trang |
+## Buổi 2 · A1 – Repo, quy trình Git & Kanban
+
+| Yêu cầu | Tài liệu |
+|---|---|
+| README, LICENSE, .gitignore | [../README.md](../README.md) · [../LICENSE](../LICENSE) · [../.gitignore](../.gitignore) |
+| Vai trò | [TEAM.md](TEAM.md) |
+| Quy trình Git | [../CONTRIBUTING.md](../CONTRIBUTING.md) · [mẫu PR](../.github/pull_request_template.md) |
+| Kanban | [GitHub Project](https://github.com/users/NamHaiIT2HUST/projects/1) |
+
+## Buổi 3 · A1 – Data card, data policy & pipeline ẩn danh
+
+| Yêu cầu | Tài liệu |
+|---|---|
+| Data card | `dataset_card.md` (đang làm) |
+| Data policy | `data_policy.md` (đang làm) |
+| Pipeline ẩn danh + test | `../src/anonymize.py`, `../tests/` (đang làm) |
+
+## Kế hoạch
+
+- [ROADMAP.md](ROADMAP.md): lộ trình theo các buổi và KPI nghiệm thu.
+
+## Lưu trữ
+
+- [archive/moodlens-a0/](archive/moodlens-a0/README.md): đề tài cũ **MoodLens** (sàng lọc trầm cảm qua khuôn mặt) đã nộp ở bài A0. Nhóm chuyển sang EndoLens Edge ngày 05/12/2026 để bám sát khung DA3 (phân vùng ảnh y khoa, Dice/mAP, chạy trên thiết bị biên) và có dữ liệu mở với licence rõ ràng.
