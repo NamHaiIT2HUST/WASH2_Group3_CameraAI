@@ -78,6 +78,25 @@ pip install -r requirements.txt
 
 > PowerShell báo `running scripts is disabled`: chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` một lần rồi kích hoạt lại.
 
+## Ẩn danh dữ liệu
+
+`src/anonymize.py` xử lý ba nguồn định danh: header DICOM (theo DICOM PS3.15 Annex E), chữ in đè ngoài vùng ống soi, và metadata EXIF/PNG. Mã giả được sinh bằng HMAC-SHA256 với salt bí mật trong biến môi trường `ANON_SALT` (không bao giờ commit salt).
+
+```bash
+export ANON_SALT="<chuỗi bí mật của bạn>"     # PowerShell: $env:ANON_SALT="<chuỗi bí mật>"
+python -m src.anonymize data/raw/kvasir-seg data/anon/kvasir-seg
+```
+
+Kết quả nằm trong thư mục đầu ra, kèm file log kiểm toán `anonymize_log.csv`. File DICOM khai báo `BurnedInAnnotation=YES` bị từ chối để người kiểm tra thủ công.
+
+Chạy test:
+
+```bash
+pytest -v
+```
+
+Test cũng tự chạy trên GitHub Actions ở mỗi Pull Request.
+
 ## Dữ liệu & đạo đức
 
 - Mọi dataset đều là dữ liệu **đã ẩn danh** do tác giả công bố; dự án **cấm mọi hành vi tái nhận dạng** người bệnh.
