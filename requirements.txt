@@ -1,12 +1,10 @@
-# Xử lý dữ liệu & mô hình baseline
-numpy>=1.26
-pandas>=2.2
-scikit-learn>=1.5
-matplotlib>=3.8
+# Xử lý ảnh & dữ liệu
+numpy>=1.26,<3
+pillow>=11
+opencv-python-headless>=4.10
 
-# Trích đặc trưng khuôn mặt (landmark, blendshape) từ video
-opencv-python>=4.10
-mediapipe>=0.10
+# DICOM
+pydicom==3.0.2
 
-# Notebook thử nghiệm
-jupyter>=1.0
+# Kiểm thử
+pytest>=8
