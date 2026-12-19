@@ -1,7 +1,8 @@
 # Lõi: luật an toàn, quyền riêng tư, xử lý ảnh (đủ để chạy test / CI)
 numpy>=1.26,<3
 pillow>=11
-opencv-python-headless>=4.10
+# Bản có giao diện (cv2.imshow); Ultralytics cũng dùng bản này – không cài thêm bản -headless
+opencv-python>=4.10
 pyyaml>=6
 
 # Kiểm thử

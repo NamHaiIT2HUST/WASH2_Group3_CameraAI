@@ -329,8 +329,8 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 > `project` phải là đường dẫn tuyệt đối: Ultralytics 8.4 đặt `project` tương đối vào bên trong `runs_dir/<task>` (lần chạy đầu ra `runs/detect/runs/train/...`).
 
 - [x] Huấn luyện xong cả hai (100 epoch, tốt nhất ở epoch 90): **n** mAP@0.5 = 0,762 trên val (24 phút); **s** mAP@0.5 = 0,815 (37 phút) – chi tiết ở [experiments/a3-prototype.md](experiments/a3-prototype.md) mục 3 – 4
-- [ ] Chép trọng số vào `models/` (lệnh ở mục 1.5)
-- [ ] Chạy `yolo val` để lấy AP theo từng lớp (mục 1.5)
+- [x] Chép trọng số vào `models/v0.1-n.pt`, `models/v0.1-s.pt`
+- [x] `yolo val` lấy AP theo từng lớp: lớp `no_*` recall thấp (n: 0,26 – 0,66), `no_goggle` yếu nhất; s hơn n rõ nhất ở lớp yếu → demo A3 dùng s (mục 4.2 báo cáo)
 
 ### 1.5 Đánh giá & phân tích lỗi 🧑‍💻 viết · 🙋 chạy (D3)
 

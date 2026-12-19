@@ -36,6 +36,18 @@ def open_source(source: str) -> cv2.VideoCapture:
     return cap
 
 
+def check_display() -> None:
+    """Báo lỗi rõ ràng nếu OpenCV đang cài là bản không có giao diện (opencv-python-headless)."""
+    try:
+        cv2.namedWindow("SafeSight Edge", cv2.WINDOW_NORMAL)
+    except cv2.error as e:
+        raise RuntimeError(
+            "OpenCV hiện tại không mở được cửa sổ (đang cài bản headless). Sửa bằng:\n"
+            "  pip uninstall -y opencv-python-headless opencv-python && pip install opencv-python\n"
+            "hoặc chạy với --no-show --save <file.mp4>"
+        ) from e
+
+
 def run(
     source: str,
     detector,
@@ -49,8 +61,10 @@ def run(
     debounce: tuple[int, int] = (5, 8),
     alert_seconds: float = 3.0,
 ) -> RunStats:
-    cap = open_source(source)
     cam = load_zones(zones_path)
+    if show:
+        check_display()
+    cap = open_source(source)
     src_fps = cap.get(cv2.CAP_PROP_FPS) or 0
     src_fps = src_fps if 1 <= src_fps <= 120 else 25.0
 
@@ -106,7 +120,10 @@ def run(
         if writer is not None:
             writer.release()
         if show:
-            cv2.destroyAllWindows()
+            try:
+                cv2.destroyAllWindows()
+            except cv2.error:
+                pass
     stats.fps = fps_ema or 0.0
     return stats
 
