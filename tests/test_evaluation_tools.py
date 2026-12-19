@@ -95,3 +95,20 @@ def test_annotate_all_error_kinds():
     assert [error_label(e) for e in errors] == ["bỏ sót no_helmet", "báo nhầm vest 0.61", "no_helmet → helmet 0.72"]
     img = annotate(np.zeros((100, 120, 3), np.uint8), [("Person", (0, 0, 40, 90))], errors)
     assert img.shape == (100, 120, 3) and img.any()
+
+
+def test_gallery_helpers(tmp_path):
+    from src.safesight.data.error_gallery import Error, keep_for_ranking, labeled_classes, save_crops
+
+    (tmp_path / "a.txt").write_text("0 0.5 0.5 0.1 0.1\n2 0.2 0.2 0.1 0.1\n")
+    (tmp_path / "b.txt").write_text("")
+    assert labeled_classes(tmp_path, ["helmet", "gloves", "vest"]) == {"helmet", "vest"}
+    assert keep_for_ranking(Error("bỏ sót", "Person", None, None, (0, 0, 30, 60)), 24)
+    assert not keep_for_ranking(Error("bỏ sót", "Person", None, None, (0, 0, 10, 60)), 24)
+    img = np.full((200, 200, 3), 128, np.uint8)
+    errs = [Error("báo nhầm", None, "helmet", 0.8, (50, 50, 80, 80)), Error("bỏ sót", "vest", None, None, (10, 10, 40, 40))]
+    out = tmp_path / "crops"
+    out.mkdir()
+    from pathlib import Path
+    assert save_crops(img, Path("x.jpg"), errs, "helmet", out, 0) == 1
+    assert len(list(out.glob("*.jpg"))) == 1

@@ -142,8 +142,35 @@ Tốc độ suy luận trên GPU (ảnh 1280 px thu về 640): n 2,3 ms, s 6,1 m
 5. **Hệ quả cho an toàn:** dự đoán `helmet` sai sẽ khiến luật coi người là "đã đội mũ" → **bỏ sót vi phạm**. Đây là lý do đề xuất bước **kiểm tra lại vùng đầu** (head-check) ở Phase 2.
 6. **Nghiệm thu Phase 1:** mục tiêu mAP50 ≥ 0,60 trên tập khác miền **chưa đạt** (0,445 / 0,462); đạt trên val cùng nguồn (0,762 / 0,814). Báo cáo trung thực cả hai.
 
-## 5. Phân tích lỗi
-_(điền sau mục 1.5)_
+## 5. Phân tích lỗi (YOLO26s trên SH17-test, `src/safesight/data/error_gallery.py`)
+
+Ghép dự đoán (ngưỡng 0,35) với nhãn theo IoU ≥ 0,5; xem trực tiếp 20 ảnh nhiều lỗi nhất và đối chiếu ảnh gốc khi cần.
+
+**Lỗi trên các lớp có nhãn**
+
+| Loại | Lớp | Số ca |
+|---|---|---|
+| Bỏ sót | `no_helmet` | 753 |
+| Bỏ sót | `Person` | 668 |
+| Bỏ sót | `gloves` | 469 |
+| Báo nhầm | `vest` | 403 |
+| Báo nhầm | `Person` | 220 |
+| Báo nhầm | `gloves` | 219 |
+| Báo nhầm | `no_helmet` | 156 |
+| Nhầm lớp | `no_helmet` → `helmet` | 134 |
+| Báo nhầm | `helmet` | 128 |
+| Bỏ sót | `vest` / `helmet` | 69 / 40 |
+
+Lần chạy đầu còn đếm cả dự đoán của các lớp SH17 **không gán nhãn** (`no_gloves` 2.129, `no_vest` 1.250, `goggles` 541, `boots` 180…) – đó **không phải lỗi** vì không có nhãn để so; công cụ đã được sửa để chỉ chấm các lớp có nhãn trong tập.
+
+**Bốn nhóm nguyên nhân quan sát được**
+
+1. **Người tí hon trong ảnh toàn cảnh** (sân ga, mỏ lộ thiên chụp từ xa): phần lớn ca bỏ sót `Person`. Người chỉ cao vài chục pixel sau khi thu về 640 px – ngoài phạm vi sử dụng của SafeSight (camera đặt gần khu máy, người cao ≥ 100 px). Công cụ xếp hạng nay bỏ qua lỗi trên vật có cạnh < 24 px.
+2. **Nhãn SH17 bị thiếu (label noise):** ở ảnh công nhân đào hố trên đường (`pexels-photo-13937297`), đối chiếu ảnh gốc cho thấy **cả 4 công nhân đều đội mũ bảo hộ, 1 người mặc áo phản quang**, nhưng nhãn chỉ có `Person` và `gloves`. Các dự đoán `helmet` 0,75 – 0,85 và `vest` 0,89 bị tính là "báo nhầm" thực ra **đúng**. → precision `helmet`/`vest` trên SH17 bị đánh giá **thấp hơn thực tế**, và nhãn `no_helmet` suy ra từ `head` có thể sai ở nơi mũ không được gán nhãn. Khớp với nghiên cứu khả thi trên SH17 (12/19 lỗi "mũ trên đầu trần" là mũ thật bị bỏ sót nhãn).
+3. **Cảnh đông người trong nhà, che khuất lẫn nhau** (`pexels-photo-10871621`, hành lang tủ điện): bỏ sót `vest` và `Person` thật – lỗi thật của mô hình, do dữ liệu huấn luyện công trường ít cảnh trong nhà chật hẹp.
+4. **Trang phục lao động khác công trường** (ngư dân với quần yếm chống nước, `pexels-photo-3942369`): mô hình đoán `vest`/`helmet` trên quai đeo và mũ thường, và nhầm đầu trần thành `helmet` – lỗi khác miền thật.
+
+**Việc tiếp theo:** kiểm tra nhãn có hệ thống – cắt 60 ca lỗi liên quan `helmet` (`--audit helmet`), đánh dấu từng ca "nhãn sai" hay "mô hình sai" để ước lượng tỷ lệ nhãn thiếu và hiệu chỉnh con số precision.
 
 ## 6. Demo
 _(điền sau mục 1.6)_
