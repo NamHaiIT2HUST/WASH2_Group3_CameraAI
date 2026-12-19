@@ -39,8 +39,7 @@ def pixelate_regions(image: np.ndarray, boxes: list[Box], blocks: int = 8, pad: 
 def strip_metadata(src: str | Path, dst: str | Path) -> None:
     """Lưu lại ảnh chỉ với dữ liệu điểm ảnh, bỏ toàn bộ EXIF/GPS/ICC."""
     with Image.open(src) as img:
-        clean = Image.new(img.mode, img.size)
-        clean.putdata(list(img.getdata()))
+        clean = Image.frombytes(img.mode, img.size, img.tobytes())
         if img.mode == "P":
             clean.putpalette(img.getpalette())
         clean.save(dst)

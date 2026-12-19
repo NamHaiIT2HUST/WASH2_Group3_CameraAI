@@ -1,0 +1,14 @@
+# Cấu hình vùng giám sát cho một camera (ví dụ).
+# Tọa độ đa giác tính theo pixel của khung hình kích thước `frame_size` [rộng, cao];
+# khi camera thật có độ phân giải khác, tọa độ được tự co giãn theo tỷ lệ.
+# Vẽ đa giác nhanh: chụp 1 khung hình → https://polygonzone.roboflow.com → dán tọa độ vào đây.
+
+camera: cam-01
+frame_size: [1280, 720]
+
+zones:
+  - name: khu-may-dap
+    # Nửa dưới khung hình
+    polygon: [[0, 360], [1280, 360], [1280, 720], [0, 720]]
+    required_ppe: [helmet, vest]
+    no_entry_when_running: true

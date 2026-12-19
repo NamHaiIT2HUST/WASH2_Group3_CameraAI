@@ -1,5 +1,5 @@
 # Dữ liệu: dataset có EULA, cấm phân phối lại, không commit
-data/
+/data/
 *.zip
 *.tar.gz
 
@@ -12,7 +12,7 @@ data/
 *.wav
 
 # Trọng số mô hình và kết quả huấn luyện
-models/
+/models/
 checkpoints/
 runs/
 outputs/
