@@ -1,3 +1,12 @@
+[project]
+name = "safesight-edge"
+version = "0.1.0"
+description = "Camera AI giám sát đồ bảo hộ (PPE) và vùng nguy hiểm, chạy offline trên thiết bị biên"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "AGPL-3.0-or-later"
+authors = [{ name = "Nguyen Dao Nam Hai" }]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

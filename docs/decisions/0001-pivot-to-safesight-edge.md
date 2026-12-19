@@ -46,7 +46,7 @@ Chọn **MFG-20 – SafeSight Edge**: camera AI phát hiện công nhân thiếu
 - Tài liệu A1, A2 buổi 3 viết cho EndoLens → làm lại `dataset_card.md`, `data_policy.md`, `architecture.md` cho SafeSight ở Phase 2 (ROADMAP mục 2.9).
 - A3 hạn 19/12 trùng ngày đổi đề tài → có thể phải xin gia hạn vài ngày.
 - Khóa là "DA3 Camera AI (y tế)" → cần mentor xác nhận đề tài an toàn lao động được chấp nhận và tiêu chí chấm A3 – A7.
-- Ultralytics dùng AGPL-3.0 → đổi licence repo sang AGPL-3.0 (ROADMAP mục 1.0).
+- Ultralytics dùng AGPL-3.0 → repo đổi licence sang AGPL-3.0 (đã làm, ROADMAP mục 0.2).
 
 **Lưu trữ**
 - EndoLens: tag Git `archive/endolens` (`git checkout archive/endolens`).

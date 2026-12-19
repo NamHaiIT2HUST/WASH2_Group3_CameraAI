@@ -63,7 +63,7 @@ Lệnh tải dữ liệu: xem [docs/ROADMAP.md](docs/ROADMAP.md#9-dữ-liệu--l
 
 ```
 ├── README.md
-├── LICENSE                     # MIT cho mã nguồn; dữ liệu theo licence riêng
+├── LICENSE                     # AGPL-3.0 (theo Ultralytics); dữ liệu theo licence riêng
 ├── requirements.txt            # Lõi + test (dùng cho CI)
 ├── requirements-ml.txt         # Huấn luyện, suy luận, demo
 ├── src/safesight/
@@ -137,6 +137,11 @@ alarms = debouncer.update(check_frame(detections, [press], {"may-dap-01": True})
 - Trong Git Bash, message có dấu `!` thì dùng **ngoặc đơn** `'...'`.
 - Không commit dataset, video, trọng số mô hình, `kaggle.json`, `.env`.
 - Tiến độ theo dõi bằng checklist trong [docs/ROADMAP.md](docs/ROADMAP.md). Đề tài cũ (MoodLens, EndoLens) lưu ở tag `archive/moodlens`, `archive/endolens`.
+
+## Giấy phép
+
+- Mã nguồn: **AGPL-3.0** (xem [LICENSE](LICENSE)), vì dự án dùng thư viện Ultralytics phát hành theo AGPL-3.0.
+- Dữ liệu: theo licence của từng bộ (Construction-PPE: CC BY 4.0; SH17: CC BY-NC-SA 4.0). Trọng số mô hình huấn luyện có SH17 **chỉ dùng cho mục đích phi thương mại**.
 
 ## Tác giả
 

@@ -106,7 +106,7 @@ gantt
 | [MLflow](https://github.com/mlflow/mlflow) | Theo dõi thí nghiệm | Apache-2.0 |
 
 ### 3.7 ⚠️ Licence của repo
-Ultralytics dùng **AGPL-3.0**: dự án dùng Ultralytics và phát hành mã nguồn phải phát hành toàn bộ mã theo AGPL-3.0 ([Ultralytics License](https://www.ultralytics.com/license)). Repo hiện ghi MIT → **đổi `LICENSE` sang AGPL-3.0** ở Phase 1 (mục 1.0). Trọng số huấn luyện trên SH17 thừa hưởng điều kiện **phi thương mại** của CC BY-NC-SA 4.0.
+Ultralytics dùng **AGPL-3.0**: dự án dùng Ultralytics và phát hành mã nguồn phải phát hành toàn bộ mã theo AGPL-3.0 ([Ultralytics License](https://www.ultralytics.com/license)). Repo đã chuyển sang **AGPL-3.0** ở Phase 0 (mục 0.2). Trọng số huấn luyện trên SH17 thừa hưởng điều kiện **phi thương mại** của CC BY-NC-SA 4.0.
 
 ---
 
@@ -175,13 +175,17 @@ flowchart LR
 - [x] `privacy.py`: làm mờ vùng đầu/mặt, xóa EXIF; 13 test chạy trên CI
 - [x] Xóa nhánh cũ; xóa tài liệu làm nhóm (TEAM, CONTRIBUTING, mẫu issue) và thư mục lưu trữ đề tài cũ – lịch sử giữ ở tag `archive/endolens`, `archive/moodlens`
 
-### 0.2 Tài liệu ✅
+### 0.2 Tài liệu & pháp lý repo ✅
+- [x] Đổi `LICENSE` sang AGPL-3.0 (bắt buộc khi dùng Ultralytics, mục 3.7); README có mục Giấy phép; `pyproject.toml` khai báo tên, phiên bản, licence
 - [x] README (có mục quy ước làm việc), ROADMAP có căn cứ kỹ thuật
 - [x] Ghi lại quyết định đổi đề tài: [decisions/0001-pivot-to-safesight-edge.md](decisions/0001-pivot-to-safesight-edge.md)
 - [x] Mẫu PR có mục "Cách kiểm tra" và kiểm tra làm mờ mặt
 
-### 0.3 GitHub & mentor
-- [ ] Đóng 6 issue EndoLens còn mở (#25 – #29, #36) trên GitHub, lý do *Not planned*
+### 0.3 GitHub & mentor (làm trên web)
+- [ ] Đóng 6 issue EndoLens còn mở (#25 – #29, #36), lý do *Not planned*
+- [ ] Cập nhật mục **About** của repo: mô tả + topics
+- [ ] Đóng / xóa Project board cũ "MoodLens - Nhóm 3 Kanban" (không dùng Kanban nữa)
+- [ ] Xóa nhánh local `docs/24-architecture` (commit chỉnh hướng dẫn gán nhãn EndoLens, không còn dùng)
 - [ ] Gửi mentor thông báo đổi đề tài (kèm link ADR-0001), xác nhận tiêu chí chấm A3 – A7, xin gia hạn A3 nếu cần
 
 **Xong khi:** GitHub không còn issue EndoLens mở; mentor đã phản hồi về đề tài mới.
@@ -191,9 +195,6 @@ flowchart LR
 ## Phase 1 · Prototype v0.1 (19 – 21/12) → A3
 
 **Mục tiêu:** mô hình phát hiện PPE đầu tiên, chạy trên webcam, có số liệu đánh giá trung thực và video demo.
-
-### 1.0 Pháp lý repo (15 phút)
-- [ ] Đổi `LICENSE` sang AGPL-3.0, cập nhật dòng licence trong README (lý do: mục 3.7)
 
 ### 1.1 Môi trường & dữ liệu (½ ngày)
 - [ ] `pip install -r requirements-ml.txt`; `yolo checks` không lỗi
@@ -402,7 +403,7 @@ flowchart LR
 | mAP ảo do rò rỉ dữ liệu | Cao | Demo thật kém hơn báo cáo | Tách test theo nguồn (mục 3.4); test cuối trên video tự quay |
 | Báo động giả nhiều | Trung bình | Người dùng mất tin tưởng | Debouncer N/M, ngưỡng theo ngân sách, luật trạng thái máy, nút bác bỏ để thống kê |
 | Hailo DFC khó cài trên Windows | Cao | Trễ Phase 3 | WSL2/Docker Ubuntu 22.04; nếu vẫn lỗi, dùng NCNN trên CPU Pi |
-| Xung đột licence (AGPL / NC-SA) | Thấp | Rủi ro pháp lý khi công bố | Đổi repo sang AGPL-3.0; ghi rõ trọng số chỉ dùng phi thương mại |
+| Xung đột licence (AGPL / NC-SA) | Thấp | Rủi ro pháp lý khi công bố | Repo đã là AGPL-3.0; ghi rõ trọng số huấn luyện có SH17 chỉ dùng phi thương mại |
 | Mentor không chấp nhận đề tài ngoài y tế | Thấp – TB | Phải đổi hướng | Xác nhận sớm; nhấn mạnh góc an toàn & sức khỏe lao động |
 | Làm một mình, thiếu thời gian | Cao | Trễ hạn | Ưu tiên tiêu chí chấm; mục "mở rộng" làm sau cùng |
 
