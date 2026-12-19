@@ -57,7 +57,7 @@ Camera → YOLO phát hiện người + đồ bảo hộ (trên Hailo-8L)
 | [SH17](https://github.com/ahmadmughees/SH17dataset) | Bổ sung: 8.099 ảnh nhà máy, 17 lớp (đầu, mặt, tay, mũ, áo, khẩu trang…) | CC BY-NC-SA 4.0 (chỉ phi thương mại) |
 | Video tự quay | Kiểm thử thực tế, demo; chỉ quay thành viên nhóm có đồng ý | Nội bộ, không công bố |
 
-Lệnh tải dữ liệu: xem [docs/ROADMAP.md](docs/ROADMAP.md#dữ-liệu--lệnh-tải). Dữ liệu đặt trong `data/` (đã chặn trong `.gitignore`), **không commit**.
+Lệnh tải dữ liệu: xem [docs/ROADMAP.md](docs/ROADMAP.md#9-dữ-liệu--lệnh-tải). Dữ liệu đặt trong `data/` (đã chặn trong `.gitignore`), **không commit**.
 
 ## Cấu trúc thư mục
 
