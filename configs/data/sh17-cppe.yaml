@@ -1,0 +1,23 @@
+# SH17 đã chuyển sang không gian lớp Construction-PPE (src/safesight/data/convert_sh17.py),
+# chia train/test theo nhiếp ảnh gia → `test` là tập kiểm tra KHÁC MIỀN cho mô hình học trên công trường.
+# Chỉ có nhãn cho: Person, helmet, no_helmet (suy ra từ head), vest, gloves.
+# Dùng `split=test` khi đánh giá. CC BY-NC-SA 4.0 – chỉ phi thương mại.
+
+path: sh17-cppe
+train: images/train
+val: images/test
+test: images/test
+
+names:
+  0: helmet
+  1: gloves
+  2: vest
+  3: boots
+  4: goggles
+  5: Person
+  6: no_helmet
+  7: no_goggle
+  8: no_gloves
+  9: no_boots
+  10: forklift
+  11: no_vest

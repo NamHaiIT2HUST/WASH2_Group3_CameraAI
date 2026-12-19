@@ -1,0 +1,27 @@
+# SH17 gốc (Kaggle mugheesahmad/sh17-dataset-for-ppe-detection, CC BY-NC-SA 4.0 – chỉ phi thương mại).
+# Thứ tự lớp đã đối chiếu giữa nhãn YOLO (labels/) và nhãn VOC (voc_labels/).
+# Dùng cho thống kê; để huấn luyện/đánh giá hãy chuyển sang không gian lớp Construction-PPE
+# bằng src/safesight/data/convert_sh17.py (→ configs/data/sh17-cppe.yaml).
+
+path: sh17
+train: images
+val: images
+
+names:
+  0: person
+  1: ear
+  2: ear-mufs
+  3: face
+  4: face-guard
+  5: face-mask-medical
+  6: foot
+  7: tools
+  8: glasses
+  9: gloves
+  10: helmet
+  11: hands
+  12: head
+  13: medical-suit
+  14: shoes
+  15: safety-suit
+  16: safety-vest
