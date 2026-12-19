@@ -7,7 +7,7 @@ import pytest
 from src.safesight.config import load_class_map
 from src.safesight.detect import run
 from src.safesight.detector import Detector
-from src.safesight.draw import draw_overlay, strip_accents, violation_text
+from src.safesight.draw import alert_lines, draw_overlay, strip_accents
 from src.safesight.rules import Detection, Violation, Zone
 
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
@@ -89,7 +89,8 @@ def test_draw_overlay_and_texts():
     out = draw_overlay(frame, dets, [zone], {"khu-may": True}, [alert], fps=12.3)
     assert out.shape == frame.shape and out.any()
     assert draw_overlay(np.zeros((100, 100, 3), np.uint8), [], [], {}, []).shape == (100, 100, 3)
-    assert violation_text(alert) == "#7 · Thiếu mũ bảo hộ · khu-may"
+    assert alert_lines([alert, Violation(7, "intrusion", "khu-may"), Violation(7, "missing:vest", "khu-may")]) == [
+        "Người #7 · khu-may · thiếu mũ bảo hộ, áo phản quang · vào vùng cấm khi máy chạy"]
     assert strip_accents("Đi vào vùng cấm") == "Di vao vung cam"
 
 
@@ -109,7 +110,7 @@ def test_run_raises_alerts_and_saves_video(tmp_path):
                 save=out, show=False, debounce=(3, 5))
     assert stats.frames == 12
     kinds = sorted(v.kind for _, v in stats.alerts)
-    assert kinds == ["intrusion", "missing:helmet"]  # mỗi loại báo đúng 1 lần nhờ thời gian im lặng
+    assert kinds == ["intrusion", "missing:helmet"]  # vi phạm kéo dài cả video → mỗi loại báo đúng 1 lần
     cap = cv2.VideoCapture(str(out))
     assert cap.isOpened() and int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) == 12
     cap.release()

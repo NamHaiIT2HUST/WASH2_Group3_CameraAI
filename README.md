@@ -30,7 +30,7 @@ Camera → YOLO phát hiện người + đồ bảo hộ (trên Hailo-8L)
 |---|---|---|
 | 1 | **Gán PPE theo vị trí cơ thể**: mũ phải ở vùng đầu, áo ở vùng thân | Tránh tính "đúng" khi công nhân cầm mũ trên tay hoặc mũ treo cạnh máy |
 | 2 | **Luật theo vùng & trạng thái máy**: chỉ báo xâm nhập khi máy đang chạy | Giảm báo động giả khi máy dừng để bảo trì |
-| 3 | **Lọc báo động theo thời gian** (N trong M khung) và thời gian im lặng | Một khung hình nhiễu không gây còi giả; không báo lặp liên tục |
+| 3 | **Cảnh báo theo đợt vi phạm**: bắt đầu khi vi phạm lặp lại N trong M khung, kết thúc khi vắng mặt liên tục ~2 giây | Một khung hình nhiễu không gây còi giả; mỗi đợt chỉ báo một lần, không báo lặp |
 | 4 | **Riêng tư từ thiết kế**: xử lý trên thiết bị, làm mờ mặt, chỉ lưu sự kiện vi phạm | Tuân thủ Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP |
 | 5 | **Tối ưu edge**: INT8 trên Hailo-8L, đo FPS/độ trễ/kích thước mô hình | Chạy thời gian thực, không cần GPU hay Internet |
 | 6 | **Biết nói "không chắc chắn"**: ca mơ hồ chuyển người xem thay vì tự quyết | Không bỏ sót nguy hiểm, không báo bừa |

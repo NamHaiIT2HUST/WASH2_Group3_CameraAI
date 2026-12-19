@@ -1,9 +1,9 @@
 """Demo thời gian thực: camera / video → phát hiện PPE → luật an toàn → cảnh báo trên màn hình.
 
-    python -m src.safesight.detect --source 0 --weights models/v0.1-n.pt --zones configs/zones.example.yaml
-    python -m src.safesight.detect --source video.mp4 --weights models/v0.1-n.pt --save runs/demo/out.mp4
+    python -m src.safesight.detect --source 0 --weights models/v0.1-s.pt
+    python -m src.safesight.detect --source video.mp4 --weights models/v0.1-s.pt --save runs/demo/out.mp4
 
-Phím: `m` bật/tắt trạng thái máy (mô phỏng), `q` hoặc Esc để thoát.
+Phím: `m` bật/tắt trạng thái máy (mô phỏng), `q` / Esc / nút đóng cửa sổ để thoát; Ctrl+C trong terminal cũng dừng êm.
 Quyền riêng tư: mặc định làm mờ vùng đầu của mọi người trước khi hiển thị và trước khi ghi video.
 """
 
@@ -17,9 +17,11 @@ from pathlib import Path
 import cv2
 
 from .config import load_class_map, load_zones
-from .draw import draw_overlay, violation_text
+from .draw import alert_lines, draw_overlay
 from .privacy import head_box, pixelate_regions
 from .rules import AlarmDebouncer, Violation, check_frame
+
+WINDOW = "SafeSight Edge"
 
 
 @dataclass
@@ -27,6 +29,8 @@ class RunStats:
     frames: int = 0
     alerts: list[tuple[float, Violation]] = field(default_factory=list)  # (giây kể từ lúc bắt đầu, vi phạm)
     fps: float = 0.0
+    seconds: float = 0.0
+    stopped_by_user: bool = False
 
 
 def open_source(source: str) -> cv2.VideoCapture:
@@ -39,13 +43,17 @@ def open_source(source: str) -> cv2.VideoCapture:
 def check_display() -> None:
     """Báo lỗi rõ ràng nếu OpenCV đang cài là bản không có giao diện (opencv-python-headless)."""
     try:
-        cv2.namedWindow("SafeSight Edge", cv2.WINDOW_NORMAL)
+        cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL)
     except cv2.error as e:
         raise RuntimeError(
             "OpenCV hiện tại không mở được cửa sổ (đang cài bản headless). Sửa bằng:\n"
             "  pip uninstall -y opencv-python-headless opencv-python && pip install opencv-python\n"
             "hoặc chạy với --no-show --save <file.mp4>"
         ) from e
+
+
+def log(message: str) -> None:
+    print(f"{time.strftime('%H:%M:%S')}  {message}", flush=True)
 
 
 def run(
@@ -59,7 +67,7 @@ def run(
     show: bool = True,
     max_frames: int | None = None,
     debounce: tuple[int, int] = (5, 8),
-    alert_seconds: float = 3.0,
+    release_seconds: float = 2.0,
 ) -> RunStats:
     cam = load_zones(zones_path)
     if show:
@@ -69,8 +77,7 @@ def run(
     src_fps = src_fps if 1 <= src_fps <= 120 else 25.0
 
     zones, machine = None, {}
-    debouncer = AlarmDebouncer(n=debounce[0], m=debounce[1], cooldown=int(src_fps * 10))
-    shown_until: dict[Violation, int] = {}
+    debouncer = AlarmDebouncer(n=debounce[0], m=debounce[1], release=max(1, int(src_fps * release_seconds)))
     writer, stats = None, RunStats()
     t0 = last = time.perf_counter()
     fps_ema = None
@@ -88,12 +95,11 @@ def run(
                     writer = cv2.VideoWriter(str(save), cv2.VideoWriter_fourcc(*"mp4v"), src_fps, (w, h))
 
             detections = detector.predict(frame, track=track)
-            violations = check_frame(detections, zones, machine)
-            for v in debouncer.update(violations):
-                stats.alerts.append((time.perf_counter() - t0, v))
-                shown_until[v] = stats.frames + int(src_fps * alert_seconds)
-                print(f"[{time.strftime('%H:%M:%S')}] CẢNH BÁO: {violation_text(v)}")
-            active = [v for v, until in shown_until.items() if until >= stats.frames]
+            new = debouncer.update(check_frame(detections, zones, machine))
+            if new:
+                stats.alerts += [(time.perf_counter() - t0, v) for v in new]
+                for line in alert_lines(new):
+                    log(f"CẢNH BÁO  {line}")
 
             if blur:
                 frame = pixelate_regions(frame, [head_box(d.box) for d in detections if d.name == "person"])
@@ -101,20 +107,24 @@ def run(
             inst = 1.0 / max(now - last, 1e-6)
             fps_ema = inst if fps_ema is None else 0.9 * fps_ema + 0.1 * inst
             last = now
-            vis = draw_overlay(frame, detections, zones, machine, active, fps_ema)
+            vis = draw_overlay(frame, detections, zones, machine, debouncer.active, fps_ema)
 
             if writer is not None:
                 writer.write(vis)
             stats.frames += 1
             if show:
-                cv2.imshow("SafeSight Edge", vis)
+                cv2.imshow(WINDOW, vis)
                 key = cv2.waitKey(1) & 0xFF
-                if key in (ord("q"), 27):
+                closed = cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1
+                if key in (ord("q"), 27) or closed:
+                    stats.stopped_by_user = True
                     break
                 if key == ord("m"):
                     state = not any(machine.values())
                     machine = {name: state for name in machine}
-                    print(f"Trạng thái máy: {'CHẠY' if state else 'DỪNG'}")
+                    log(f"Máy: {'ĐANG CHẠY' if state else 'DỪNG'}")
+    except KeyboardInterrupt:
+        stats.stopped_by_user = True
     finally:
         cap.release()
         if writer is not None:
@@ -125,6 +135,7 @@ def run(
             except cv2.error:
                 pass
     stats.fps = fps_ema or 0.0
+    stats.seconds = time.perf_counter() - t0
     return stats
 
 
@@ -149,11 +160,23 @@ def main(argv: list[str] | None = None) -> None:
 
     class_map = load_class_map(args.classes, args.dataset)
     detector = Detector(args.weights, class_map, conf=args.conf, imgsz=args.imgsz, device=args.device)
+    print("SafeSight Edge – demo phát hiện PPE")
+    print(f"  Mô hình : {args.weights}  (ngưỡng {args.conf}, imgsz {args.imgsz})")
+    print(f"  Nguồn   : {'webcam ' + args.source if args.source.isdigit() else args.source}")
+    print(f"  Vùng    : {args.zones}  ·  máy {'đang chạy' if args.machine_on else 'dừng'} lúc bắt đầu")
+    print(f"  Riêng tư: {'TẮT làm mờ (gỡ lỗi)' if args.no_blur else 'làm mờ vùng đầu'}"
+          + (f"  ·  ghi video: {args.save}" if args.save else ""))
+    if not args.no_show:
+        print("  Phím    : [m] bật/tắt máy · [q] / Esc / đóng cửa sổ để thoát")
+    print()
+
     stats = run(args.source, detector, args.zones, track=not args.no_track, machine_running=args.machine_on,
                 blur=not args.no_blur, save=args.save, show=not args.no_show)
-    print(f"\nĐã xử lý {stats.frames} khung, {len(stats.alerts)} cảnh báo, ~{stats.fps:.1f} FPS")
+    print()
+    log(f"{'Đã dừng' if stats.stopped_by_user else 'Hết video'}: {stats.frames} khung trong {stats.seconds:.0f} giây, "
+        f"~{stats.fps:.1f} FPS, {len(stats.alerts)} cảnh báo")
     if args.save:
-        print(f"Video đã lưu (đã làm mờ vùng đầu): {args.save}")
+        log(f"Video đã lưu (đã làm mờ vùng đầu): {args.save}")
 
 
 if __name__ == "__main__":

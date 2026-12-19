@@ -5,6 +5,7 @@ from src.safesight.rules import (
     Zone,
     assign_ppe,
     check_frame,
+    group_by_person,
     foot_point,
     overlap_ratio,
     point_in_polygon,
@@ -61,18 +62,44 @@ def test_person_outside_zone_is_ignored_and_low_conf_filtered():
     assert check_frame([weak], [PRESS], {"press": True}) == []
 
 
-def test_debouncer_needs_n_of_m_frames_then_cools_down():
+def test_debouncer_alerts_once_per_episode():
     v = Violation(1, "missing:helmet", "press")
-    deb = AlarmDebouncer(n=3, m=5, cooldown=10)
+    deb = AlarmDebouncer(n=3, m=5, release=4)
     assert deb.update([v]) == []
     assert deb.update([]) == []  # một khung nhiễu không làm mất chuỗi
     assert deb.update([v]) == []
-    assert deb.update([v]) == [v]  # đủ 3/5 khung → báo
-    assert all(deb.update([v]) == [] for _ in range(5))  # đang trong thời gian im lặng
+    assert deb.update([v]) == [v]  # đủ 3/5 khung → bắt đầu đợt, báo một lần
+    assert deb.active == [v]
+    assert all(deb.update([v]) == [] for _ in range(20))  # vi phạm kéo dài: không báo lặp
+    assert deb.update([]) == [] and deb.update([]) == [] and deb.update([v]) == []  # che khuất ngắn: vẫn cùng đợt
+    assert deb.active == [v]
+
+
+def test_debouncer_new_episode_after_release():
+    v = Violation(1, "missing:helmet", "press")
+    deb = AlarmDebouncer(n=2, m=3, release=3)
+    deb.update([v]); assert deb.update([v]) == [v]
+    for _ in range(3):
+        deb.update([])  # vắng 3 khung → đợt kết thúc
+    assert deb.active == []
+    deb.update([v])
+    assert deb.update([v]) == [v]  # vi phạm quay lại → đợt mới, báo lại
+
+
+def test_debouncer_repeat_after():
+    v = Violation(1, "intrusion", "press")
+    deb = AlarmDebouncer(n=1, m=1, release=10, repeat_after=5)
+    alerts = [deb.update([v]) for _ in range(11)]
+    assert [i for i, a in enumerate(alerts) if a] == [0, 5, 10]
 
 
 def test_debouncer_ignores_single_frame_flicker():
     v = Violation(2, "intrusion", "press")
     deb = AlarmDebouncer(n=3, m=5)
     outputs = [deb.update([v] if i % 3 == 0 else []) for i in range(9)]
-    assert all(o == [] for o in outputs)
+    assert all(o == [] for o in outputs) and deb.active == []
+
+
+def test_group_by_person():
+    vs = [Violation(1, "missing:vest", "a"), Violation(2, "intrusion", "a"), Violation(1, "missing:helmet", "a")]
+    assert group_by_person(vs) == [(1, "a", ["missing:helmet", "missing:vest"]), (2, "a", ["intrusion"])]

@@ -84,7 +84,7 @@ gantt
 
 ### 3.3 Gán PPE cho từng người & lọc theo thời gian
 - Phát hiện từng khung dễ báo nhầm khi bị che khuất tạm thời. Các nghiên cứu gần đây chuyển sang **quyết định theo từng công nhân** (gán PPE cho người) và **tích lũy bằng chứng theo thời gian** trước khi phát cảnh báo ([MDPI Buildings – Critical Review of PPE Detection](https://www.mdpi.com/2075-5309/16/23/4729)).
-- SafeSight đã hiện thực hai ý này trong `rules.py`: PPE phải nằm đúng vùng cơ thể; cảnh báo chỉ phát khi vi phạm xuất hiện N/M khung, kèm thời gian im lặng.
+- SafeSight đã hiện thực hai ý này trong `rules.py`: PPE phải nằm đúng vùng cơ thể; cảnh báo theo **đợt vi phạm** (bắt đầu khi vi phạm xuất hiện N/M khung, kết thúc khi vắng mặt liên tục ~2 giây, mỗi đợt báo một lần).
 
 ### 3.4 Đánh giá không "ảo": tách tập test theo nguồn
 - Nghiên cứu khả thi trên SH17 cho thấy chia ngẫu nhiên làm **mAP bị thổi phồng 14,5 điểm** (0,635 so với 0,490) vì ảnh cùng nhiếp ảnh gia/cùng hiện trường lọt vào cả train và test ([ppe-detection-feasibility](https://github.com/Jinwooseol/ppe-detection-feasibility)).
@@ -138,7 +138,7 @@ flowchart LR
     TRK --> RULE[rules.py ✅<br/>gán PPE theo cơ thể<br/>luật vùng + trạng thái máy]
     MACH[machine.py<br/>nút bấm / MQTT] --> RULE
     ZCFG[configs/zones.yaml] --> RULE
-    RULE --> DEB[AlarmDebouncer ✅<br/>N/M khung + cooldown]
+    RULE --> DEB[AlarmDebouncer ✅<br/>đợt vi phạm: N/M khung + release]
     DEB --> ALERT[alerts.py<br/>còi, viền đỏ, mức độ]
     DEB --> PRIV[privacy.py ✅<br/>làm mờ đầu/mặt]
     PRIV --> STORE[(events.py<br/>SQLite + ảnh đã làm mờ)]
