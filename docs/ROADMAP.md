@@ -39,7 +39,7 @@
 | Phase | Thời gian | Bài nộp (hạn) | Mục tiêu | Mốc nghiệm thu |
 |---|---|---|---|---|
 | 0 · Chuyển đề tài | 19/12 | – | Repo và tài liệu cho đề tài mới | Không còn issue EndoLens mở; mentor xác nhận |
-| 1 · Prototype v0.1 | 19 – 21/12 | **A3** (19/12) | Mô hình PPE đầu tiên chạy trên webcam | mAP@0.5 ≥ 0,60 trên tập test tách theo nguồn; video demo |
+| 1 · Prototype v0.1 | 19 – 22/12 | **A3** (19/12) | Mô hình PPE đầu tiên chạy trên webcam | mAP@0.5 ≥ 0,60 trên tập test tách theo nguồn; video demo |
 | 2 · Tích hợp end-to-end | 22 – 26/12 | **A4** (26/12) | Camera → cảnh báo → dashboard hoàn chỉnh trên laptop | Một kịch bản chạy trọn vẹn, có nhật ký vi phạm |
 | 3 · Tối ưu edge | 27/12 – 02/01 | **A5** (02/01) | Chạy thời gian thực trên CPU; Hailo nếu có | ≥ 5 FPS CPU, p95 ≤ 200 ms, INT8 giảm ≤ 3 điểm mAP |
 | 4 · Độ bền & người dùng | 03 – 09/01 | **A6** (09/01) | Chịu được điều kiện thật, người dùng tin được | Suy giảm ≤ 15%, ≤ 2 báo động giả/giờ, SUS ≥ 70 |
@@ -50,7 +50,7 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %d/%m
     section Phase
-    1 Prototype (A3)            :p1, 2026-12-19, 3d
+    1 Prototype (A3)            :p1, 2026-12-19, 4d
     2 End-to-end (A4)           :p2, 2026-12-22, 5d
     3 Edge & benchmark (A5)     :p3, 2026-12-27, 7d
     4 Robustness & users (A6)   :p4, 2027-01-03, 7d
@@ -192,51 +192,187 @@ flowchart LR
 
 ---
 
-## Phase 1 · Prototype v0.1 (19 – 21/12) → A3
+## Phase 1 · Prototype v0.1 (19 – 22/12) → A3
 
-**Mục tiêu:** mô hình phát hiện PPE đầu tiên, chạy trên webcam, có số liệu đánh giá trung thực và video demo.
+**Mục tiêu:** mô hình phát hiện PPE đầu tiên chạy trên webcam cùng luật an toàn, có số liệu đánh giá **trung thực** (tập test khác nguồn) và video demo để nộp A3.
 
-### 1.1 Môi trường & dữ liệu (½ ngày)
-- [ ] `pip install -r requirements-ml.txt`; `yolo checks` không lỗi
-- [ ] Tải Construction-PPE ([lệnh tải](#91-construction-ppe))
-- [ ] `notebooks/01_eda.ipynb`: số ảnh, số đối tượng mỗi lớp, phân bố kích thước hộp, 20 ảnh ngẫu nhiên kèm nhãn
-- [ ] Ghi nhận mất cân bằng lớp (lớp `no_*`, `goggles` thường ít) và lỗi nhãn quan sát được
+**Sản phẩm bàn giao**
 
-### 1.2 Bộ lớp & tách dữ liệu (2 giờ)
-- [ ] `configs/classes.yaml`: bộ lớp chung `person, helmet, no_helmet, vest, no_vest, gloves, goggles, forklift`
-  - Giữ `forklift` cho luật "người đứng gần xe nâng" (Phase 4)
-  - Bỏ `boots`, `no_boots` ở v0.1 (camera trên cao khó thấy chân)
-- [ ] Tập test riêng: Construction-PPE chỉ có train/val → giữ val để chọn mô hình; tạo **test** từ nguồn khác (khung trích từ video tự quay, gán nhãn ~100 ảnh), không trộn khung cùng video vào train
-- [ ] Ghi lý do vào `docs/experiments/a3-prototype.md`
+| # | Sản phẩm | Vị trí |
+|---|---|---|
+| 1 | Cấu hình lớp & vùng | `configs/classes.yaml`, `configs/zones.example.yaml` |
+| 2 | Công cụ dữ liệu: thống kê dataset, trích khung video, kiểm tra rò rỉ | `src/safesight/data/` |
+| 3 | Notebook huấn luyện trên Colab | `notebooks/train_colab.ipynb` |
+| 4 | Đánh giá + thư viện ca sai | `src/safesight/evaluate.py`, `src/safesight/data/error_gallery.py` |
+| 5 | Bộ phát hiện + vẽ + demo webcam | `src/safesight/detector.py`, `draw.py`, `detect.py` |
+| 6 | Báo cáo A3 + video demo 1 – 2 phút | `docs/experiments/a3-prototype.md` |
 
-### 1.3 Huấn luyện baseline (½ ngày, chủ yếu chờ GPU)
-- [ ] `notebooks/02_train_colab.ipynb` (Colab/Kaggle GPU T4):
+**Xong khi (nghiệm thu Phase 1):**
+- mAP@0.5 ≥ 0,60 trên **tập test tự quay** (khác nguồn với dữ liệu huấn luyện), có bảng AP theo từng lớp
+- `python -m src.safesight.detect --source 0 ...` chạy ≥ 10 FPS trên laptop, hiển thị hộp, vùng, cảnh báo
+- Video lưu ra đĩa đã làm mờ đầu/mặt
+- CI xanh; mã mới có test (dùng mô hình giả, CI không tải trọng số)
+
+### 1.0 Phân công & thứ tự
+
+| Ký hiệu | Ai làm | Loại việc |
+|---|---|---|
+| 🧑‍💻 | Claude | Thiết kế, viết mã, test, tài liệu, điền số liệu vào báo cáo |
+| 🙋 | Bạn | Tải dữ liệu, quay video, gán nhãn, chạy Colab / đánh giá / demo, commit & push, nộp LMS |
+
+```mermaid
+flowchart LR
+    A[1.1 Cấu hình lớp<br/>& công cụ dữ liệu 🧑‍💻] --> B[1.2 Tải Construction-PPE<br/>+ thống kê 🙋]
+    A --> C[1.3 Quay video, trích khung,<br/>gán nhãn tập test 🙋]
+    A --> D[1.4 Notebook Colab 🧑‍💻]
+    D --> E[1.4 Chạy huấn luyện n / s 🙋]
+    A --> F[1.6 Detector + demo webcam 🧑‍💻]
+    E --> G[1.5 Đánh giá + 20 ca sai 🙋🧑‍💻]
+    C --> G
+    E --> H[1.6 Chạy demo, quay video 🙋]
+    F --> H
+    G --> I[1.7 Báo cáo A3 🧑‍💻 → nộp 🙋]
+    H --> I
+```
+
+| Ngày | 🧑‍💻 Claude | 🙋 Bạn |
+|---|---|---|
+| **D1 (19/12)** | 1.1 cấu hình + công cụ dữ liệu; 1.4 notebook Colab | 1.2 tải dữ liệu, chạy thống kê; 1.3 quay video |
+| **D2 (20/12)** | 1.6 detector, vẽ, demo webcam | 1.3 trích khung + gán nhãn ~100 ảnh; 1.4 chạy Colab (n, rồi s) |
+| **D3 (21/12)** | 1.5 công cụ đánh giá + thư viện ca sai; điền báo cáo | 1.5 chạy đánh giá; 1.6 chạy demo, quay video |
+| **D4 (22/12)** | Hoàn thiện báo cáo theo số liệu | Xem lại, nộp A3 (nếu mentor đồng ý gia hạn) |
+
+**Nhánh & PR (3 PR):** `feat/p1-data-tools` (1.1 + 1.4) → `feat/p1-detector-demo` (1.6) → `docs/p1-a3-report` (1.5 + 1.7).
+
+### 1.1 Cấu hình lớp & công cụ dữ liệu 🧑‍💻 (D1)
+
+**Quyết định:** Phase 1 **huấn luyện trên nguyên 12 lớp gốc** của Construction-PPE (không chuyển đổi nhãn → nhanh, ít lỗi). Việc đổi tên/bỏ lớp làm ở tầng suy luận qua `classes.yaml`.
+
+- [ ] `configs/classes.yaml`
+  - Bộ lớp dự án: `person, helmet, no_helmet, vest, no_vest, gloves, no_gloves, goggles, no_goggles, forklift`
+  - Ánh xạ từ Construction-PPE: `Person → person`, `no_goggle → no_goggles`; **bỏ qua** `boots`, `no_boots` (camera trên cao khó thấy chân)
+  - Chừa chỗ cho ánh xạ SH17 (Phase 2)
+- [ ] `configs/zones.example.yaml`: 1 camera, 1 vùng "khu máy" (nửa dưới khung hình), PPE bắt buộc `helmet, vest`, cấm vào khi máy chạy
+- [ ] `src/safesight/config.py`: đọc & kiểm tra 2 file YAML (đa giác ≥ 3 điểm, PPE thuộc bộ lớp, không trùng tên vùng) → trả về `Zone` và bảng ánh xạ lớp
+- [ ] `src/safesight/data/dataset_stats.py`: đọc nhãn YOLO + `data.yaml` → số ảnh, số đối tượng mỗi lớp, phân bố kích thước hộp (nhỏ/vừa/lớn), số ảnh không nhãn; xuất bảng Markdown + ảnh lưới 16 mẫu có vẽ nhãn
+- [ ] `src/safesight/data/extract_frames.py`: trích khung từ video mỗi `N` giây, tên file `<video_id>_<giây>.jpg`, **xóa EXIF**, ghi `manifest.csv` (video_id, thời điểm, đường dẫn)
+- [ ] `src/safesight/data/check_split.py`: cảnh báo nếu cùng `video_id` hoặc ảnh trùng (hash) xuất hiện ở hai tập
+- [ ] Thêm `pyyaml` vào `requirements.txt`
+- [ ] Test cho `config.py`, `dataset_stats.py`, `extract_frames.py` (video tổng hợp tạo bằng OpenCV), `check_split.py`
+
+**Xong khi:** `pytest` xanh; 3 công cụ chạy được trên dữ liệu mẫu nhỏ trong test.
+
+### 1.2 Tải & thống kê Construction-PPE 🙋 (D1, ~15 phút + thời gian tải ~650 MB)
+
+```bash
+pip install -r requirements-ml.txt
+yolo checks
+curl -L -C - -o data/raw/construction-ppe.zip https://github.com/ultralytics/assets/releases/download/v0.0.0/construction-ppe.zip
+unzip -q -o data/raw/construction-ppe.zip -d data/raw/ && rm data/raw/construction-ppe.zip
+python -m src.safesight.data.dataset_stats data/raw/construction-ppe --out docs/experiments/assets/construction-ppe
+```
+
+- [ ] Gửi Claude bảng thống kê (hoặc commit file `.md` sinh ra) để ghi nhận mất cân bằng lớp vào báo cáo
+- [ ] Kiểm tra thực tế tập này có những split nào (tài liệu ghi không thống nhất: train/val hay train/val/test)
+
+### 1.3 Tập test tự quay 🙋 (D1 – D2, ~2 – 3 giờ)
+
+**Vì sao:** tập val của Construction-PPE dùng để chọn mô hình; số liệu nộp bài phải đo trên dữ liệu **khác nguồn** để không bị thổi phồng (mục 3.4).
+
+1. **Chuẩn bị:** 1 – 2 mũ bảo hộ, 1 – 2 áo phản quang, kính / găng bảo hộ (nếu có), băng dán vàng đen đánh dấu "vùng nguy hiểm" trên sàn. Chỉ quay người đồng ý (bạn và người quen), ghi phiếu đồng ý ngắn.
+2. **Quay 6 – 8 video, mỗi video 30 – 60 giây**, đặt điện thoại/webcam cao ~2 m, chéo xuống:
+
+| Video | Kịch bản |
+|---|---|
+| v01 | Đủ mũ + áo, đi qua lại trong vùng |
+| v02 | Không mũ, có áo |
+| v03 | Có mũ, không áo |
+| v04 | Cầm mũ trên tay, không đội (đánh lừa) |
+| v05 | 2 người: một đủ PPE, một thiếu |
+| v06 | Đứng xa ~5 m, ánh sáng phòng bình thường |
+| v07 | Thiếu sáng (tắt bớt đèn) |
+| v08 | Đeo kính + găng (nếu có) |
+
+3. **Trích khung:**
+   ```bash
+   python -m src.safesight.data.extract_frames data/raw/own-videos --every 2 --out data/own-test/images
+   ```
+4. **Gán nhãn ~100 ảnh** bằng Label Studio chạy cục bộ (ảnh không rời máy):
+   ```bash
+   pip install label-studio
+   label-studio start
+   ```
+   - Tạo project *Object Detection with Bounding Boxes*, khai báo **đúng 12 tên lớp và đúng thứ tự** của Construction-PPE (Claude ghi sẵn cấu hình nhãn để dán vào, trong `docs/experiments/labeling.md`)
+   - Gán nhãn → *Export* → **YOLO** → giải nén vào `data/own-test/` (thư mục `images/`, `labels/`)
+5. **Kiểm tra rò rỉ:**
+   ```bash
+   python -m src.safesight.data.check_split data/raw/construction-ppe data/own-test
+   ```
+
+**Xong khi:** `data/own-test/` có ~100 ảnh + nhãn YOLO; `check_split` không cảnh báo.
+
+### 1.4 Huấn luyện trên Colab 🧑‍💻 viết · 🙋 chạy (D1 – D2)
+
+- [ ] 🧑‍💻 `notebooks/train_colab.ipynb`: kiểm tra GPU → cài `ultralytics` → gắn Google Drive → huấn luyện → đánh giá trên val → lưu `best.pt`, `results.csv`, biểu đồ vào Drive → in bảng AP theo lớp
+- [ ] 🙋 Mở notebook trên Colab (*Runtime → Change runtime type → T4 GPU*) và chạy. Hai lệnh huấn luyện chính trong notebook:
   ```bash
-  yolo detect train data=construction-ppe.yaml model=yolo26n.pt epochs=100 imgsz=640 batch=16 patience=20 seed=0 project=runs name=v0.1-n
+  yolo detect train data=construction-ppe.yaml model=yolo26n.pt epochs=100 imgsz=640 batch=16 patience=20 seed=0 project=/content/drive/MyDrive/safesight/runs name=v0.1-n
+  yolo detect train data=construction-ppe.yaml model=yolo26s.pt epochs=100 imgsz=640 batch=16 patience=20 seed=0 project=/content/drive/MyDrive/safesight/runs name=v0.1-s
   ```
-- [ ] Huấn luyện `yolo26s.pt` cùng cấu hình để so sánh
-- [ ] Lưu `best.pt` ngoài repo (Google Drive / GitHub Release), ghi link + cấu hình + commit hash
+  (ước tính mỗi lượt vài chục phút trên T4; `patience=20` tự dừng sớm khi không cải thiện)
+- [ ] 🙋 Tải `best.pt` về `models/v0.1-n.pt`, `models/v0.1-s.pt` (thư mục `models/` đã bị chặn trong `.gitignore`); gửi Claude `results.csv` + bảng AP
 
-### 1.4 Đánh giá & phân tích lỗi (½ ngày)
-- [ ] `yolo detect val model=runs/v0.1-n/weights/best.pt data=construction-ppe.yaml split=val`
-- [ ] Bảng **AP theo từng lớp**, precision/recall, ma trận nhầm lẫn; so sánh n vs s (mAP, ms/ảnh)
-- [ ] Xem 20 ca sai, phân nhóm: nhỏ/xa, che khuất, mũ cầm tay, nhầm màu áo, **lỗi nhãn của dataset**
-- [ ] Kết quả vào `docs/experiments/a3-prototype.md`
+### 1.5 Đánh giá & phân tích lỗi 🧑‍💻 viết · 🙋 chạy (D3)
 
-### 1.5 Demo webcam (½ ngày)
-- [ ] `src/safesight/detector.py`: lớp `Detector` bọc YOLO, trả về `list[Detection]` (cùng kiểu với `rules.py`), ánh xạ tên lớp theo `classes.yaml`
-- [ ] `src/safesight/detect.py`: webcam → `Detector` → `check_frame` → `AlarmDebouncer` → vẽ hộp, vùng, cảnh báo, FPS
+- [ ] 🧑‍💻 `configs/data/own-test.yaml`: trỏ tới `data/own-test`, cùng 12 tên lớp
+- [ ] 🧑‍💻 `src/safesight/evaluate.py`: chạy `model.val` cho từng mô hình trên val và own-test → bảng Markdown: mAP@0.5, mAP@0.5:0.95, precision, recall **theo từng lớp**, ms/ảnh trên CPU laptop
+- [ ] 🧑‍💻 `src/safesight/data/error_gallery.py`: so dự đoán với nhãn (IoU ≥ 0,5) → lưu 20 ca sai (bỏ sót / báo nhầm / nhầm lớp) thành ảnh có chú thích, **đã làm mờ đầu**
+- [ ] 🙋 Chạy:
   ```bash
-  python -m src.safesight.detect --source 0 --weights models/v0.1-n.pt
+  python -m src.safesight.evaluate --weights models/v0.1-n.pt models/v0.1-s.pt --data construction-ppe.yaml configs/data/own-test.yaml --out docs/experiments/assets/a3-eval
+  python -m src.safesight.data.error_gallery --weights models/v0.1-n.pt --data configs/data/own-test.yaml --out docs/experiments/assets/a3-errors --top 20
   ```
-- [ ] Test `detector.py` bằng mô hình giả (CI không tải trọng số)
+- [ ] 🧑‍💻 Phân nhóm 20 ca sai: nhỏ/xa · che khuất · mũ cầm tay · thiếu sáng · nhầm màu áo · **lỗi nhãn**; chọn mô hình (n hay s) cho Phase 2
 
-### 1.6 Bài nộp A3
-- [ ] Video demo 1 – 2 phút: đội/bỏ mũ, mặc/cởi áo phản quang, bước vào vùng đánh dấu
-- [ ] `docs/experiments/a3-prototype.md`: dữ liệu, cách tách tập, cấu hình, bảng mAP theo lớp, phân tích lỗi, hướng cải thiện
-- [ ] Nộp link repo + video + báo cáo lên LMS
+### 1.6 Detector & demo webcam 🧑‍💻 viết (D2) · 🙋 chạy (D3)
 
-**Xong khi:** mAP@0.5 ≥ 0,60 trên tập test tách theo nguồn; webcam ≥ 10 FPS trên laptop; có video.
+- [ ] `src/safesight/detector.py`
+  - `Detector(weights, conf=0.25, imgsz=640, device="cpu", class_map=...)`: nạp YOLO khi khởi tạo (import trễ để CI không cần `ultralytics`)
+  - `predict(frame) -> list[Detection]`: đổi tên lớp theo `classes.yaml`, bỏ lớp bị loại, lọc theo ngưỡng
+  - Chừa sẵn tham số `backend` cho Phase 3
+- [ ] `src/safesight/draw.py`: vẽ hộp (xanh = có PPE, đỏ = thiếu PPE), đa giác vùng (đổi màu khi máy chạy), danh sách cảnh báo, FPS, dòng "Khu vực có camera AI giám sát"
+- [ ] `src/safesight/detect.py` (CLI):
+  - `--source` (0 / đường dẫn video / URL IP camera), `--weights`, `--zones`, `--conf`, `--save <file.mp4>`
+  - Phím: `m` bật/tắt trạng thái máy, `q` thoát
+  - Luồng: khung → `Detector` → `check_frame` → `AlarmDebouncer` → `draw` → hiển thị; khi `--save`, **làm mờ đầu trước khi ghi video**
+- [ ] Test: `Detector` với mô hình giả (trả kết quả cố định); `draw` không lỗi với khung trống / nhiều hộp; `detect` chạy hết một video tổng hợp 10 khung ở chế độ không hiển thị
+- [ ] 🙋 Chạy và quay màn hình:
+  ```bash
+  python -m src.safesight.detect --source 0 --weights models/v0.1-n.pt --zones configs/zones.example.yaml --save data/demo/a3-demo.mp4
+  ```
+
+### 1.7 Báo cáo & nộp A3 🧑‍💻 viết · 🙋 nộp (D3 – D4)
+
+- [ ] 🧑‍💻 `docs/experiments/a3-prototype.md`:
+  1. Mục tiêu & phạm vi prototype
+  2. Dữ liệu: Construction-PPE (thống kê, mất cân bằng lớp), tập test tự quay (kịch bản, số ảnh, cách tách tránh rò rỉ)
+  3. Cấu hình huấn luyện (mô hình, epoch, imgsz, seed, phần cứng)
+  4. Kết quả: bảng AP theo lớp trên val và own-test; so sánh n và s (độ chính xác vs tốc độ)
+  5. Phân tích lỗi: 20 ca sai theo nhóm nguyên nhân, kèm ảnh đã làm mờ
+  6. Demo: luồng xử lý, FPS đo được, link video
+  7. Hạn chế & kế hoạch Phase 2
+- [ ] 🙋 Video demo 1 – 2 phút (theo kịch bản v01 – v05, có bật/tắt máy bằng phím `m`); tải lên YouTube (không công khai) hoặc Drive
+- [ ] 🙋 Nộp LMS: link repo + link video + link báo cáo; tích các mục Phase 1 trong file này
+
+### 1.8 Rủi ro riêng của Phase 1
+
+| Rủi ro | Phương án |
+|---|---|
+| Colab hết quota GPU | Chạy cùng notebook trên Kaggle (GPU T4); hoặc giảm `epochs=50` |
+| mAP trên own-test < 0,60 | Báo cáo trung thực, phân tích nguyên nhân; Phase 2 bổ sung SH17 + ảnh tự quay vào train |
+| Lớp `no_*` ít mẫu, bỏ sót | `rules.py` vẫn báo thiếu khi không thấy PPE ở vùng cơ thể; chọn ngưỡng theo lớp ở Phase 3 |
+| Webcam laptop chậm | `imgsz=480`, dùng mô hình `n` |
+| Không kịp hạn 19/12 | Xin mentor gia hạn đến 22/12 (đã nêu trong Phase 0) |
 
 ---
 
