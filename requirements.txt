@@ -1,10 +1,7 @@
-# Xử lý ảnh & dữ liệu
+# Lõi: luật an toàn, quyền riêng tư, xử lý ảnh (đủ để chạy test / CI)
 numpy>=1.26,<3
 pillow>=11
 opencv-python-headless>=4.10
-
-# DICOM
-pydicom==3.0.2
 
 # Kiểm thử
 pytest>=8

@@ -12,9 +12,6 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
-    env:
-      # Salt giả chỉ dùng cho test; salt thật nằm trong biến môi trường máy cá nhân
-      ANON_SALT: ci-test-salt-not-secret
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

@@ -1,57 +1,83 @@
-# EndoLens Edge – Người đọc thứ hai đáng tin cậy cho nội soi đại tràng
+# SafeSight Edge – Camera AI giám sát đồ bảo hộ & vùng nguy hiểm
 
-> **WASH 2 · DA3 Camera AI (y tế)** · Nhóm 3
+> **WASH 2 · Nhóm 3 – Camera AI** · Đề tài tham chiếu: MFG-20 *PPE & Zone Safety Agent*
 
-EndoLens Edge là một **hộp AI nhỏ (Raspberry Pi 5 + Hailo-8L)** cắm vào cổng xuất video của máy nội soi. Trong lúc bác sĩ nội soi, hệ thống **khoanh vùng polyp theo thời gian thực** trên màn hình, đóng vai trò "người đọc thứ hai". Toàn bộ xử lý diễn ra **trên thiết bị**, video không rời khỏi phòng nội soi.
+SafeSight Edge là **hộp camera AI nhỏ (Raspberry Pi 5 + Hailo-8L)** lắp tại khu vực nguy hiểm trong xưởng (máy dập, xe nâng, kho hóa chất). Hệ thống **phát hiện công nhân thiếu đồ bảo hộ** (mũ, áo phản quang, kính, găng) và **người đi vào vùng cấm khi máy đang chạy**, rồi cảnh báo ngay tại chỗ và báo cho cán bộ an toàn. Toàn bộ xử lý diễn ra **trên thiết bị**: video không rời khỏi xưởng, khuôn mặt được làm mờ trước khi lưu bằng chứng.
 
-> ⚠️ **Mục đích sử dụng (Intended Use): chỉ phục vụ nghiên cứu và giáo dục. KHÔNG dùng để chẩn đoán hay ra quyết định lâm sàng.** Mọi gợi ý của hệ thống phải được bác sĩ nội soi xem xét và xác nhận. Sản phẩm không phải trang thiết bị y tế theo Nghị định 98/2021/NĐ-CP.
+> ⚠️ **Mục đích sử dụng:** hỗ trợ cán bộ an toàn phát hiện nguy cơ sớm. Hệ thống **không thay thế** quy trình an toàn lao động và **không dùng để chấm công, xếp hạng hay xử phạt cá nhân**. Mọi cảnh báo nghiêm trọng đều được người phụ trách xác nhận (human-in-the-loop).
 
 ---
 
-## Vì sao cần EndoLens Edge
+## Vì sao cần SafeSight Edge
 
-- **Ung thư đại trực tràng đứng thứ 3 tại Việt Nam** với 22.584 ca mới mỗi năm; ung thư dạ dày đứng thứ 5 với 12.373 ca ([GLOBOCAN 2024 – Viet Nam](https://gco.iarc.who.int/media/globocan/factsheets/populations/704-viet-nam-fact-sheet.pdf)). Cả hai đều được phát hiện sớm nhờ nội soi.
-- Polyp là tổn thương tiền ung thư. Polyp nhỏ **dễ bị bỏ sót**, nhất là khi bác sĩ soi nhiều ca liên tục.
-- Tổng hợp 28 thử nghiệm ngẫu nhiên có đối chứng: AI hỗ trợ phát hiện giúp **tăng tỷ lệ phát hiện u tuyến khoảng 20%** và **giảm tỷ lệ bỏ sót 55%** ([GIE 2024](https://www.giejournal.org/article/S0016-5107(24)03471-0/fulltext)).
-- Hệ thống thương mại (GI Genius, CAD EYE, ENDO-AID) đắt và phụ thuộc hãng máy. Khuyến cáo ESGE 2025 nhấn mạnh hai điểm yếu còn lại của AI nội soi: **báo động giả** và **độ tin cậy** ([ESGE 2025](https://www.esge.com/assets/downloads/pdfs/guidelines/2025_a-2543-0370.pdf)).
+- Năm 2024, Việt Nam xảy ra **8.286 vụ tai nạn lao động, 727 người chết**, thiệt hại khoảng **42.565 tỷ đồng**; các ngành rủi ro cao gồm xây dựng, cơ khí, luyện kim, sản xuất vật liệu ([Thông báo 630/TB-BLĐTBXH](https://thuvienphapluat.vn/van-ban/Lao-dong-Tien-luong/Thong-bao-630-TB-BLDTBXH-2025-tinh-hinh-tai-nan-lao-dong-2024-644581.aspx)).
+- Giám sát bằng mắt người không xuể: một cán bộ an toàn không thể nhìn mọi máy, mọi ca.
+- Camera AI trên cloud tốn băng thông, chậm và gửi hình ảnh công nhân ra ngoài nhà máy.
 
-## Điểm mới của EndoLens Edge
+## Cách hoạt động
 
-| # | Tính năng | Giải quyết vấn đề gì | Đo bằng |
-|---|---|---|---|
-| 1 | **Báo động có theo dõi (tracking)**: chỉ cảnh báo khi polyp xuất hiện ổn định qua nhiều khung hình | Giảm báo động giả gây mệt mỏi cho bác sĩ | Báo động giả/phút, thời gian đến lần phát hiện đầu tiên |
-| 2 | **Biết nói "không chắc chắn"**: hiệu chỉnh độ tin cậy + conformal prediction, vùng phân vân được tô vàng | Bác sĩ biết khi nào nên soi kỹ thay vì tin mù quáng | ECE, độ phủ (coverage) ở mức 90% |
-| 3 | **Kiểm tra độ tin cậy sau khi nén INT8** để chạy trên Hailo-8L | Mô hình nhỏ chạy nhanh nhưng có còn "trung thực" về độ tin cậy? | ECE trước/sau lượng tử hóa, độ trễ p95 |
-| 4 | **Đánh giá trên dữ liệu Việt Nam và nhiều chế độ ánh sáng** (WLI, NBI, BLI, FICE, LCI) | Mô hình học từ dữ liệu châu Âu có dùng được ở Việt Nam? | Dice theo từng trung tâm/chế độ ánh sáng |
-| 5 | **Riêng tư từ thiết kế**: xử lý trên thiết bị, tự xóa thông tin bệnh nhân in trên khung hình, ẩn danh DICOM | Tuân thủ Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP | Test tự động |
+```
+Camera → YOLO phát hiện người + đồ bảo hộ (trên Hailo-8L)
+       → Theo dõi từng người (tracking) → Gán đồ bảo hộ đúng vị trí cơ thể
+       → Đối chiếu luật vùng: vùng nào bắt buộc PPE gì, máy có đang chạy không
+       → Lọc báo động giả (N/M khung) → Cảnh báo đèn/còi + thông báo cán bộ an toàn
+       → Lưu ảnh bằng chứng ĐÃ LÀM MỜ mặt + nhật ký vi phạm → Dashboard tuân thủ theo khu vực/ca
+```
+
+## Điểm mới so với các hệ thống phát hiện PPE thông thường
+
+| # | Tính năng | Giải quyết vấn đề gì |
+|---|---|---|
+| 1 | **Gán PPE theo vị trí cơ thể**: mũ phải ở vùng đầu, áo ở vùng thân | Tránh tính "đúng" khi công nhân cầm mũ trên tay hoặc mũ treo cạnh máy |
+| 2 | **Luật theo vùng & trạng thái máy**: chỉ báo xâm nhập khi máy đang chạy | Giảm báo động giả khi máy dừng để bảo trì |
+| 3 | **Lọc báo động theo thời gian** (N trong M khung) và thời gian im lặng | Một khung hình nhiễu không gây còi giả; không báo lặp liên tục |
+| 4 | **Riêng tư từ thiết kế**: xử lý trên thiết bị, làm mờ mặt, chỉ lưu sự kiện vi phạm | Tuân thủ Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP |
+| 5 | **Tối ưu edge**: INT8 trên Hailo-8L, đo FPS/độ trễ/kích thước mô hình | Chạy thời gian thực, không cần GPU hay Internet |
+| 6 | **Biết nói "không chắc chắn"**: ca mơ hồ chuyển người xem thay vì tự quyết | Không bỏ sót nguy hiểm, không báo bừa |
+
+## KPI nghiệm thu
+
+| Chỉ số | Mục tiêu |
+|---|---|
+| mAP@0.5 phát hiện người & PPE (tập test) | ≥ 0,70 |
+| Độ nhạy phát hiện vi phạm (thiếu PPE, xâm nhập) | ≥ 0,90 |
+| Độ chính xác cảnh báo (precision) | ≥ 0,85 |
+| Báo động giả | ≤ 2 lần / giờ / camera |
+| Độ trễ từ khi vi phạm đến khi cảnh báo | ≤ 1 giây |
+| Tốc độ | ≥ 15 FPS trên Pi 5 + Hailo-8L; ≥ 5 FPS trên CPU |
+| Độ bền khi thiếu sáng / nhiễu | Suy giảm mAP ≤ 15% |
+| Ổn định | Chạy liên tục 30 phút; tự phục hồi khi mất camera |
+| Riêng tư | 100% ảnh bằng chứng đã làm mờ mặt; 0 video thô rời thiết bị |
 
 ## Dữ liệu
 
 | Dataset | Vai trò | Licence |
 |---|---|---|
-| [Kvasir-SEG](https://datasets.simula.no/kvasir-seg/) | Huấn luyện, kiểm tra nội bộ | Chỉ nghiên cứu/giáo dục |
-| [PolypGen](https://doi.org/10.1038/s41597-023-01981-y) | Kiểm tra ngoài, 6 trung tâm | CC BY 4.0 |
-| [PolypDB](https://github.com/DebeshJha/PolypDB) | Kiểm tra ngoài: dữ liệu Việt Nam, 5 chế độ ánh sáng | Nghiên cứu/giáo dục |
-| [REAL-Colon](https://doi.org/10.1038/s41597-024-03359-0) | Video ca nội soi thật: đo báo động giả, demo | CC BY 4.0 |
+| [Ultralytics Construction-PPE](https://docs.ultralytics.com/datasets/detect/construction-ppe) | Huấn luyện chính: mũ, áo, găng, ủng, kính + các lớp **thiếu PPE** (`no_helmet`, `no_vest`…) | CC BY 4.0 |
+| [SH17](https://github.com/ahmadmughees/SH17dataset) | Bổ sung: 8.099 ảnh nhà máy, 17 lớp (đầu, mặt, tay, mũ, áo, khẩu trang…) | CC BY-NC-SA 4.0 (chỉ phi thương mại) |
+| Video tự quay | Kiểm thử thực tế, demo; chỉ quay thành viên nhóm có đồng ý | Nội bộ, không công bố |
 
-Dữ liệu đặt trong thư mục `data/` (đã chặn trong `.gitignore`), **không commit, không phân phối lại**. Chi tiết licence và trích dẫn: `docs/dataset_card.md`.
+Lệnh tải dữ liệu: xem [docs/ROADMAP.md](docs/ROADMAP.md#dữ-liệu--lệnh-tải). Dữ liệu đặt trong `data/` (đã chặn trong `.gitignore`), **không commit**.
 
 ## Cấu trúc thư mục
 
 ```
 ├── README.md
-├── LICENSE                     # MIT (cho mã nguồn; dữ liệu theo licence riêng của từng bộ)
+├── LICENSE                     # MIT cho mã nguồn; dữ liệu theo licence riêng
 ├── CONTRIBUTING.md             # Quy trình branch, commit, PR
-├── requirements.txt
+├── requirements.txt            # Lõi + test (dùng cho CI)
+├── requirements-ml.txt         # Huấn luyện, suy luận, demo
+├── src/safesight/
+│   ├── rules.py                # Gán PPE theo cơ thể, luật vùng, lọc báo động N/M khung
+│   └── privacy.py              # Làm mờ mặt, xóa EXIF
+├── tests/                      # pytest, chạy tự động trên GitHub Actions
+├── notebooks/
 ├── docs/
-│   ├── README.md               # Mục lục tài liệu, ánh xạ theo từng bài tập
-│   ├── ROADMAP.md              # Lộ trình theo các buổi của khóa
-│   ├── TEAM.md                 # Vai trò & trách nhiệm
-│   └── archive/moodlens-a0/    # Đề tài cũ (MoodLens, bài A0) – lưu để tham khảo
-├── src/                        # Mã nguồn
-├── tests/                      # Test tự động (pytest)
-├── notebooks/                  # Notebook thử nghiệm
-└── data/                       # Dữ liệu cục bộ – KHÔNG commit
+│   ├── README.md               # Mục lục tài liệu theo từng bài tập
+│   ├── ROADMAP.md              # Lộ trình, KPI, lệnh tải dữ liệu
+│   ├── TEAM.md
+│   └── archive/                # Đề tài cũ: MoodLens (A0), EndoLens (A1–A2)
+└── data/                       # Cục bộ – KHÔNG commit
 ```
 
 ## Cài đặt môi trường
@@ -64,30 +90,18 @@ cd WASH2_Group3_CameraAI
 python -m venv .venv
 ```
 
-Kích hoạt môi trường:
-
-| Terminal | Lệnh |
+| Terminal | Lệnh kích hoạt |
 |---|---|
 | PowerShell | `.\.venv\Scripts\Activate.ps1` |
 | Git Bash | `source .venv/Scripts/activate` |
 | macOS / Linux | `source .venv/bin/activate` |
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt        # đủ để chạy test
+pip install -r requirements-ml.txt     # thêm YOLO, ONNX Runtime, Gradio, MLflow
 ```
 
 > PowerShell báo `running scripts is disabled`: chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` một lần rồi kích hoạt lại.
-
-## Ẩn danh dữ liệu
-
-`src/anonymize.py` xử lý ba nguồn định danh: header DICOM (theo DICOM PS3.15 Annex E), chữ in đè ngoài vùng ống soi, và metadata EXIF/PNG. Mã giả được sinh bằng HMAC-SHA256 với salt bí mật trong biến môi trường `ANON_SALT` (không bao giờ commit salt).
-
-```bash
-export ANON_SALT="<chuỗi bí mật của bạn>"     # PowerShell: $env:ANON_SALT="<chuỗi bí mật>"
-python -m src.anonymize data/raw/kvasir-seg data/anon/kvasir-seg
-```
-
-Kết quả nằm trong thư mục đầu ra, kèm file log kiểm toán `anonymize_log.csv`. File DICOM khai báo `BurnedInAnnotation=YES` bị từ chối để người kiểm tra thủ công.
 
 Chạy test:
 
@@ -95,12 +109,26 @@ Chạy test:
 pytest -v
 ```
 
-Test cũng tự chạy trên GitHub Actions ở mỗi Pull Request.
+## Ví dụ dùng luật an toàn
 
-## Dữ liệu & đạo đức
+```python
+from src.safesight.rules import AlarmDebouncer, Detection, Zone, check_frame
 
-- Mọi dataset đều là dữ liệu **đã ẩn danh** do tác giả công bố; dự án **cấm mọi hành vi tái nhận dạng** người bệnh.
-- Dữ liệu sức khỏe là **dữ liệu cá nhân nhạy cảm** theo Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Nếu sau này thu thập dữ liệu mới, bắt buộc có sự đồng ý rõ ràng và quy trình xóa dữ liệu.
+press = Zone("may-dap-01", polygon=((0, 0), (640, 0), (640, 480), (0, 480)),
+             required_ppe=frozenset({"helmet", "vest"}), no_entry_when_running=True)
+debouncer = AlarmDebouncer(n=5, m=8)
+
+detections = [Detection("person", 0.91, (300, 80, 380, 400), track_id=7),
+              Detection("vest", 0.84, (305, 170, 375, 300))]
+alarms = debouncer.update(check_frame(detections, [press], {"may-dap-01": True}))
+# Sau 5/8 khung liên tiếp: [Violation(7, 'intrusion', ...), Violation(7, 'missing:helmet', ...)]
+```
+
+## Pháp lý & đạo đức
+
+- **Luật An toàn, vệ sinh lao động 84/2015/QH13**: người sử dụng lao động phải trang bị và giám sát việc dùng phương tiện bảo vệ cá nhân. SafeSight hỗ trợ giám sát, không chuyển trách nhiệm sang công nhân.
+- **Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15** và **Nghị định 356/2025/NĐ-CP**: hình ảnh nhận diện được người là dữ liệu cá nhân → thông báo rõ cho công nhân về camera và mục đích, làm mờ mặt, chỉ lưu sự kiện vi phạm, có thời hạn xóa.
+- **Luật Trí tuệ nhân tạo 134/2025/QH15**: minh bạch về việc dùng AI, có người giám sát quyết định.
 - Ghi nguồn và licence của từng dataset trong mọi báo cáo.
 
 ## Nhóm thực hiện
@@ -109,4 +137,4 @@ WASH 2 · Nhóm 3 – Camera AI
 
 - Vai trò và trách nhiệm: [docs/TEAM.md](docs/TEAM.md)
 - Bảng công việc: [Kanban](https://github.com/users/NamHaiIT2HUST/projects/1)
-- Quy trình đóng góp: mọi thay đổi đi qua Pull Request có review, xem quy ước tại [CONTRIBUTING.md](CONTRIBUTING.md)
+- Quy trình đóng góp: mọi thay đổi đi qua Pull Request có review, xem [CONTRIBUTING.md](CONTRIBUTING.md)
