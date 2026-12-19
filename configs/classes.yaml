@@ -1,0 +1,36 @@
+# Bộ lớp của SafeSight Edge và cách ánh xạ từ tên lớp của từng dataset.
+#
+# Mô hình được huấn luyện trên tên lớp gốc của dataset; bước suy luận đổi sang bộ lớp
+# dự án theo bảng `map`. Lớp nằm trong `ignore` bị bỏ qua (không đưa vào luật an toàn).
+# Quy ước: lớp báo THIẾU một loại PPE luôn có dạng `no_<tên PPE>` (rules.py dựa vào tiền tố này).
+
+project_classes:
+  - person
+  - helmet
+  - no_helmet
+  - vest
+  - no_vest
+  - gloves
+  - no_gloves
+  - goggles
+  - no_goggles
+  - forklift
+
+sources:
+  # Ultralytics Construction-PPE (CC BY 4.0), 12 lớp
+  construction-ppe:
+    map:
+      Person: person
+      helmet: helmet
+      no_helmet: no_helmet
+      vest: vest
+      no_vest: no_vest
+      gloves: gloves
+      no_gloves: no_gloves
+      goggles: goggles
+      no_goggle: no_goggles
+      forklift: forklift
+    # Camera đặt trên cao khó thấy chân → chưa dùng ở v0.1
+    ignore: [boots, no_boots]
+
+  # SH17 (CC BY-NC-SA 4.0): bổ sung ánh xạ ở Phase 2 (ROADMAP mục 2.8)

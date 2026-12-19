@@ -202,7 +202,7 @@ flowchart LR
 |---|---|---|
 | 1 | Cấu hình lớp & vùng | `configs/classes.yaml`, `configs/zones.example.yaml` |
 | 2 | Công cụ dữ liệu: thống kê dataset, trích khung video, kiểm tra rò rỉ | `src/safesight/data/` |
-| 3 | Notebook huấn luyện trên Colab | `notebooks/train_colab.ipynb` |
+| 3 | Cấu hình dataset cho huấn luyện trên GPU máy | `configs/data/construction-ppe.yaml` |
 | 4 | Đánh giá + thư viện ca sai | `src/safesight/evaluate.py`, `src/safesight/data/error_gallery.py` |
 | 5 | Bộ phát hiện + vẽ + demo webcam | `src/safesight/detector.py`, `draw.py`, `detect.py` |
 | 6 | Báo cáo A3 + video demo 1 – 2 phút | `docs/experiments/a3-prototype.md` |
@@ -218,14 +218,13 @@ flowchart LR
 | Ký hiệu | Ai làm | Loại việc |
 |---|---|---|
 | 🧑‍💻 | Claude | Thiết kế, viết mã, test, tài liệu, điền số liệu vào báo cáo |
-| 🙋 | Bạn | Tải dữ liệu, quay video, gán nhãn, chạy Colab / đánh giá / demo, commit & push, nộp LMS |
+| 🙋 | Bạn | Tải dữ liệu, quay video, gán nhãn, huấn luyện / đánh giá / demo, commit & push, nộp LMS |
 
 ```mermaid
 flowchart LR
     A[1.1 Cấu hình lớp<br/>& công cụ dữ liệu 🧑‍💻] --> B[1.2 Tải Construction-PPE<br/>+ thống kê 🙋]
     A --> C[1.3 Quay video, trích khung,<br/>gán nhãn tập test 🙋]
-    A --> D[1.4 Notebook Colab 🧑‍💻]
-    D --> E[1.4 Chạy huấn luyện n / s 🙋]
+    B --> E[1.4 Huấn luyện n / s<br/>trên GPU máy 🙋]
     A --> F[1.6 Detector + demo webcam 🧑‍💻]
     E --> G[1.5 Đánh giá + 20 ca sai 🙋🧑‍💻]
     C --> G
@@ -237,43 +236,52 @@ flowchart LR
 
 | Ngày | 🧑‍💻 Claude | 🙋 Bạn |
 |---|---|---|
-| **D1 (19/12)** | 1.1 cấu hình + công cụ dữ liệu; 1.4 notebook Colab | 1.2 tải dữ liệu, chạy thống kê; 1.3 quay video |
-| **D2 (20/12)** | 1.6 detector, vẽ, demo webcam | 1.3 trích khung + gán nhãn ~100 ảnh; 1.4 chạy Colab (n, rồi s) |
+| **D1 (19/12)** | 1.1 cấu hình + công cụ dữ liệu | 1.2 cài môi trường GPU, tải dữ liệu, chạy thống kê; 1.3 quay video |
+| **D2 (20/12)** | 1.6 detector, vẽ, demo webcam | 1.3 trích khung + gán nhãn ~100 ảnh; 1.4 huấn luyện trên GPU máy (n, rồi s) |
 | **D3 (21/12)** | 1.5 công cụ đánh giá + thư viện ca sai; điền báo cáo | 1.5 chạy đánh giá; 1.6 chạy demo, quay video |
 | **D4 (22/12)** | Hoàn thiện báo cáo theo số liệu | Xem lại, nộp A3 (nếu mentor đồng ý gia hạn) |
 
-**Nhánh & PR (3 PR):** `feat/p1-data-tools` (1.1 + 1.4) → `feat/p1-detector-demo` (1.6) → `docs/p1-a3-report` (1.5 + 1.7).
+**Nhánh & PR (3 PR):** `feat/p1-data-tools` (1.1) → `feat/p1-detector-demo` (1.6) → `docs/p1-a3-report` (1.5 + 1.7).
 
-### 1.1 Cấu hình lớp & công cụ dữ liệu 🧑‍💻 (D1)
+### 1.1 Cấu hình lớp & công cụ dữ liệu 🧑‍💻 (D1) ✅
 
 **Quyết định:** Phase 1 **huấn luyện trên nguyên 12 lớp gốc** của Construction-PPE (không chuyển đổi nhãn → nhanh, ít lỗi). Việc đổi tên/bỏ lớp làm ở tầng suy luận qua `classes.yaml`.
 
-- [ ] `configs/classes.yaml`
+- [x] `configs/classes.yaml`
   - Bộ lớp dự án: `person, helmet, no_helmet, vest, no_vest, gloves, no_gloves, goggles, no_goggles, forklift`
   - Ánh xạ từ Construction-PPE: `Person → person`, `no_goggle → no_goggles`; **bỏ qua** `boots`, `no_boots` (camera trên cao khó thấy chân)
   - Chừa chỗ cho ánh xạ SH17 (Phase 2)
-- [ ] `configs/zones.example.yaml`: 1 camera, 1 vùng "khu máy" (nửa dưới khung hình), PPE bắt buộc `helmet, vest`, cấm vào khi máy chạy
-- [ ] `src/safesight/config.py`: đọc & kiểm tra 2 file YAML (đa giác ≥ 3 điểm, PPE thuộc bộ lớp, không trùng tên vùng) → trả về `Zone` và bảng ánh xạ lớp
-- [ ] `src/safesight/data/dataset_stats.py`: đọc nhãn YOLO + `data.yaml` → số ảnh, số đối tượng mỗi lớp, phân bố kích thước hộp (nhỏ/vừa/lớn), số ảnh không nhãn; xuất bảng Markdown + ảnh lưới 16 mẫu có vẽ nhãn
-- [ ] `src/safesight/data/extract_frames.py`: trích khung từ video mỗi `N` giây, tên file `<video_id>_<giây>.jpg`, **xóa EXIF**, ghi `manifest.csv` (video_id, thời điểm, đường dẫn)
-- [ ] `src/safesight/data/check_split.py`: cảnh báo nếu cùng `video_id` hoặc ảnh trùng (hash) xuất hiện ở hai tập
-- [ ] Thêm `pyyaml` vào `requirements.txt`
-- [ ] Test cho `config.py`, `dataset_stats.py`, `extract_frames.py` (video tổng hợp tạo bằng OpenCV), `check_split.py`
+- [x] `configs/data/construction-ppe.yaml`: dữ liệu cục bộ, giữ nguyên 12 lớp gốc
+- [x] `configs/zones.example.yaml`: 1 camera, 1 vùng "khu máy" (nửa dưới khung hình), PPE bắt buộc `helmet, vest`, cấm vào khi máy chạy
+- [x] `src/safesight/config.py`: đọc & kiểm tra 2 file YAML (đa giác ≥ 3 điểm, PPE thuộc bộ lớp, không trùng tên vùng) → trả về `Zone` và bảng ánh xạ lớp
+- [x] `src/safesight/data/dataset_stats.py`: đọc nhãn YOLO + `data.yaml` → số ảnh, số đối tượng mỗi lớp, phân bố kích thước hộp (nhỏ/vừa/lớn), số ảnh không nhãn; xuất bảng Markdown + ảnh lưới 16 mẫu có vẽ nhãn
+- [x] `src/safesight/data/extract_frames.py`: trích khung từ video mỗi `N` giây, tên file `<video_id>_<giây>.jpg`, **xóa EXIF**, ghi `manifest.csv` (video_id, thời điểm, đường dẫn)
+- [x] `src/safesight/data/check_split.py`: cảnh báo nếu cùng `video_id` hoặc ảnh trùng (hash) xuất hiện ở hai tập
+- [x] Thêm `pyyaml` vào `requirements.txt`
+- [x] Test cho `config.py`, `dataset_stats.py`, `extract_frames.py` (video tổng hợp tạo bằng OpenCV), `check_split.py`
 
-**Xong khi:** `pytest` xanh; 3 công cụ chạy được trên dữ liệu mẫu nhỏ trong test.
+**Xong khi:** `pytest` xanh (31 test); 3 công cụ chạy được trên dữ liệu mẫu nhỏ trong test.
 
-### 1.2 Tải & thống kê Construction-PPE 🙋 (D1, ~15 phút + thời gian tải ~650 MB)
+### 1.2 Cài môi trường GPU, tải & thống kê Construction-PPE 🙋 (D1)
+
+Máy: **Quadro RTX 3000, 6 GB VRAM** → huấn luyện ngay trên máy, không cần Colab.
 
 ```bash
+source .venv/Scripts/activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements-ml.txt
+python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 yolo checks
+yolo settings datasets_dir="$(pwd)/data/raw"
 curl -L -C - -o data/raw/construction-ppe.zip https://github.com/ultralytics/assets/releases/download/v0.0.0/construction-ppe.zip
 unzip -q -o data/raw/construction-ppe.zip -d data/raw/ && rm data/raw/construction-ppe.zip
-python -m src.safesight.data.dataset_stats data/raw/construction-ppe --out docs/experiments/assets/construction-ppe
+python -m src.safesight.data.dataset_stats data/raw/construction-ppe --out runs/stats/construction-ppe
+python -m src.safesight.data.check_split data/raw/construction-ppe/images/train data/raw/construction-ppe/images/val
 ```
 
-- [ ] Gửi Claude bảng thống kê (hoặc commit file `.md` sinh ra) để ghi nhận mất cân bằng lớp vào báo cáo
-- [ ] Kiểm tra thực tế tập này có những split nào (tài liệu ghi không thống nhất: train/val hay train/val/test)
+- [ ] Lệnh kiểm tra GPU in ra `True Quadro RTX 3000`
+- [ ] Gửi Claude nội dung `runs/stats/construction-ppe/stats.md` và kết quả `check_split` (tập gốc có rò rỉ giữa train/val hay không) để ghi vào báo cáo
+- [ ] Xem `runs/stats/construction-ppe/samples.jpg` để kiểm tra nhãn bằng mắt
 
 ### 1.3 Tập test tự quay 🙋 (D1 – D2, ~2 – 3 giờ)
 
@@ -311,16 +319,17 @@ python -m src.safesight.data.dataset_stats data/raw/construction-ppe --out docs/
 
 **Xong khi:** `data/own-test/` có ~100 ảnh + nhãn YOLO; `check_split` không cảnh báo.
 
-### 1.4 Huấn luyện trên Colab 🧑‍💻 viết · 🙋 chạy (D1 – D2)
+### 1.4 Huấn luyện trên GPU máy 🙋 (D2)
 
-- [ ] 🧑‍💻 `notebooks/train_colab.ipynb`: kiểm tra GPU → cài `ultralytics` → gắn Google Drive → huấn luyện → đánh giá trên val → lưu `best.pt`, `results.csv`, biểu đồ vào Drive → in bảng AP theo lớp
-- [ ] 🙋 Mở notebook trên Colab (*Runtime → Change runtime type → T4 GPU*) và chạy. Hai lệnh huấn luyện chính trong notebook:
-  ```bash
-  yolo detect train data=construction-ppe.yaml model=yolo26n.pt epochs=100 imgsz=640 batch=16 patience=20 seed=0 project=/content/drive/MyDrive/safesight/runs name=v0.1-n
-  yolo detect train data=construction-ppe.yaml model=yolo26s.pt epochs=100 imgsz=640 batch=16 patience=20 seed=0 project=/content/drive/MyDrive/safesight/runs name=v0.1-s
-  ```
-  (ước tính mỗi lượt vài chục phút trên T4; `patience=20` tự dừng sớm khi không cải thiện)
-- [ ] 🙋 Tải `best.pt` về `models/v0.1-n.pt`, `models/v0.1-s.pt` (thư mục `models/` đã bị chặn trong `.gitignore`); gửi Claude `results.csv` + bảng AP
+```bash
+yolo detect train data=configs/data/construction-ppe.yaml model=yolo26n.pt epochs=100 imgsz=640 batch=16 patience=20 seed=0 device=0 workers=4 project=runs/train name=v0.1-n
+yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epochs=100 imgsz=640 batch=8 patience=20 seed=0 device=0 workers=4 project=runs/train name=v0.1-s
+mkdir -p models && cp runs/train/v0.1-n/weights/best.pt models/v0.1-n.pt && cp runs/train/v0.1-s/weights/best.pt models/v0.1-s.pt
+```
+
+- [ ] Nếu báo hết bộ nhớ GPU (`CUDA out of memory`): giảm `batch` (n: 8, s: 4) hoặc dùng `batch=-1` để Ultralytics tự chọn
+- [ ] Gửi Claude `runs/train/v0.1-*/results.csv` và bảng AP theo lớp in ở cuối quá trình huấn luyện
+- [ ] `models/`, `runs/` đã bị chặn trong `.gitignore`, không commit trọng số
 
 ### 1.5 Đánh giá & phân tích lỗi 🧑‍💻 viết · 🙋 chạy (D3)
 
@@ -368,7 +377,7 @@ python -m src.safesight.data.dataset_stats data/raw/construction-ppe --out docs/
 
 | Rủi ro | Phương án |
 |---|---|
-| Colab hết quota GPU | Chạy cùng notebook trên Kaggle (GPU T4); hoặc giảm `epochs=50` |
+| GPU 6 GB hết bộ nhớ / huấn luyện lâu | Giảm `batch`, `imgsz=512`; nếu cần dùng Colab/Kaggle GPU với cùng lệnh |
 | mAP trên own-test < 0,60 | Báo cáo trung thực, phân tích nguyên nhân; Phase 2 bổ sung SH17 + ảnh tự quay vào train |
 | Lớp `no_*` ít mẫu, bỏ sót | `rules.py` vẫn báo thiếu khi không thấy PPE ở vùng cơ thể; chọn ngưỡng theo lớp ở Phase 3 |
 | Webcam laptop chậm | `imgsz=480`, dùng mô hình `n` |
