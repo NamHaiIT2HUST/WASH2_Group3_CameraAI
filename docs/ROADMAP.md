@@ -208,7 +208,7 @@ flowchart LR
 | 6 | Báo cáo A3 + video demo 1 – 2 phút | `docs/experiments/a3-prototype.md` |
 
 **Xong khi (nghiệm thu Phase 1):**
-- mAP@0.5 ≥ 0,60 trên **tập test tự quay** (khác nguồn với dữ liệu huấn luyện), có bảng AP theo từng lớp
+- mAP@0.5 ≥ 0,60 trên **tập test khác nguồn** (SH17 chia theo nhiếp ảnh gia), có bảng AP theo từng lớp
 - `python -m src.safesight.detect --source 0 ...` chạy ≥ 10 FPS trên laptop, hiển thị hộp, vùng, cảnh báo
 - Video lưu ra đĩa đã làm mờ đầu/mặt
 - CI xanh; mã mới có test (dùng mô hình giả, CI không tải trọng số)
@@ -283,41 +283,20 @@ python -m src.safesight.data.check_split data/raw/construction-ppe/images/train 
 - [x] Thống kê và kết quả `check_split` đã ghi vào [experiments/a3-prototype.md](experiments/a3-prototype.md) mục 2.1: 800 train / 200 val, không có tập test, không rò rỉ train ↔ val
 - [ ] Xem `runs/stats/construction-ppe/samples.jpg` để kiểm tra nhãn bằng mắt
 
-### 1.3 Tập test tự quay 🙋 (D1 – D2, ~2 – 3 giờ)
+### 1.3 Tập test khác nguồn: SH17 chia theo nhiếp ảnh gia 🧑‍💻 viết · 🙋 chạy (D2 – D3)
 
-**Vì sao:** tập val của Construction-PPE dùng để chọn mô hình; số liệu nộp bài phải đo trên dữ liệu **khác nguồn** để không bị thổi phồng (mục 3.4).
+**Thay đổi so với kế hoạch ban đầu:** không có đồ bảo hộ để tự quay → dùng **SH17** (8.099 ảnh nhà máy từ Pexels, khác hẳn ảnh công trường của Construction-PPE) làm tập test **khác miền**. Video tự quay chuyển sang Phase 4 (khi có mũ/áo).
 
-1. **Chuẩn bị:** 1 – 2 mũ bảo hộ, 1 – 2 áo phản quang, kính / găng bảo hộ (nếu có), băng dán vàng đen đánh dấu "vùng nguy hiểm" trên sàn. Chỉ quay người đồng ý (bạn và người quen), ghi phiếu đồng ý ngắn.
-2. **Quay 6 – 8 video, mỗi video 30 – 60 giây**, đặt điện thoại/webcam cao ~2 m, chéo xuống:
+- [x] 🙋 Tải SH17 qua Kaggle (13,1 GB) vào `data/raw/sh17`
+- [x] 🧑‍💻 Xác minh thứ tự 17 lớp bằng đối chiếu nhãn YOLO ↔ VOC → `configs/data/sh17.yaml`
+- [x] 🧑‍💻 Kiểm tra cách chia chính thức: **91,8% ảnh val có nhiếp ảnh gia đã xuất hiện trong train** (rò rỉ, khớp nghiên cứu ở mục 3.4)
+- [x] 🧑‍💻 `src/safesight/data/convert_sh17.py`: ánh xạ sang 12 lớp Construction-PPE (`person, helmet, vest, gloves`; **`no_helmet` suy ra từ `head` không có mũ đè lên**), chia **theo nhiếp ảnh gia** (test 1.644 ảnh / 201 nhiếp ảnh gia, không trùng train), thu nhỏ ảnh về cạnh dài 1280 px, bỏ EXIF → `configs/data/sh17-cppe.yaml`
+- [ ] 🙋 Chạy chuyển đổi:
+  ```bash
+  python -m src.safesight.data.convert_sh17 data/raw/sh17 --out data/raw/sh17-cppe
+  ```
 
-| Video | Kịch bản |
-|---|---|
-| v01 | Đủ mũ + áo, đi qua lại trong vùng |
-| v02 | Không mũ, có áo |
-| v03 | Có mũ, không áo |
-| v04 | Cầm mũ trên tay, không đội (đánh lừa) |
-| v05 | 2 người: một đủ PPE, một thiếu |
-| v06 | Đứng xa ~5 m, ánh sáng phòng bình thường |
-| v07 | Thiếu sáng (tắt bớt đèn) |
-| v08 | Đeo kính + găng (nếu có) |
-
-3. **Trích khung:**
-   ```bash
-   python -m src.safesight.data.extract_frames data/raw/own-videos --every 2 --out data/own-test/images
-   ```
-4. **Gán nhãn ~100 ảnh** bằng Label Studio chạy cục bộ (ảnh không rời máy):
-   ```bash
-   pip install label-studio
-   label-studio start
-   ```
-   - Tạo project *Object Detection with Bounding Boxes*, khai báo **đúng 12 tên lớp và đúng thứ tự** của Construction-PPE (Claude ghi sẵn cấu hình nhãn để dán vào, trong `docs/experiments/labeling.md`)
-   - Gán nhãn → *Export* → **YOLO** → giải nén vào `data/own-test/` (thư mục `images/`, `labels/`)
-5. **Kiểm tra rò rỉ:**
-   ```bash
-   python -m src.safesight.data.check_split data/raw/construction-ppe data/own-test
-   ```
-
-**Xong khi:** `data/own-test/` có ~100 ảnh + nhãn YOLO; `check_split` không cảnh báo.
+**Giới hạn:** SH17 không gán nhãn ủng, kính bảo hộ, xe nâng, `no_vest`, `no_gloves` → trên SH17 chỉ đánh giá được `person, helmet, no_helmet, vest, gloves`.
 
 ### 1.4 Huấn luyện trên GPU máy 🙋 (D2) ✅
 
@@ -334,15 +313,14 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 
 ### 1.5 Đánh giá & phân tích lỗi 🧑‍💻 viết · 🙋 chạy (D3)
 
-- [ ] 🧑‍💻 `configs/data/own-test.yaml`: trỏ tới `data/own-test`, cùng 12 tên lớp
-- [ ] 🧑‍💻 `src/safesight/evaluate.py`: chạy `model.val` cho từng mô hình trên val và own-test → bảng Markdown: mAP@0.5, mAP@0.5:0.95, precision, recall **theo từng lớp**, ms/ảnh trên CPU laptop
-- [ ] 🧑‍💻 `src/safesight/data/error_gallery.py`: so dự đoán với nhãn (IoU ≥ 0,5) → lưu 20 ca sai (bỏ sót / báo nhầm / nhầm lớp) thành ảnh có chú thích, **đã làm mờ đầu**
+- [x] 🧑‍💻 `src/safesight/evaluate.py`: chạy `model.val` cho nhiều mô hình × nhiều tập (tự chọn split `test` nếu có) → `results.md` (AP theo lớp) + `results.json`
+- [x] 🧑‍💻 `src/safesight/data/error_gallery.py`: ghép dự đoán với nhãn (IoU ≥ 0,5) → bỏ sót / báo nhầm / nhầm lớp; lưu ảnh lỗi có chú thích, **đã làm mờ đầu**, kèm `summary.md`
 - [ ] 🙋 Chạy:
   ```bash
-  python -m src.safesight.evaluate --weights models/v0.1-n.pt models/v0.1-s.pt --data construction-ppe.yaml configs/data/own-test.yaml --out docs/experiments/assets/a3-eval
-  python -m src.safesight.data.error_gallery --weights models/v0.1-n.pt --data configs/data/own-test.yaml --out docs/experiments/assets/a3-errors --top 20
+  python -m src.safesight.evaluate --weights models/v0.1-n.pt models/v0.1-s.pt --data configs/data/construction-ppe.yaml configs/data/sh17-cppe.yaml --device 0 --out runs/eval/v0.1
+  python -m src.safesight.data.error_gallery --weights models/v0.1-s.pt --data configs/data/sh17-cppe.yaml --device 0 --out runs/errors/v0.1-s-sh17 --top 20
   ```
-- [ ] 🧑‍💻 Phân nhóm 20 ca sai: nhỏ/xa · che khuất · mũ cầm tay · thiếu sáng · nhầm màu áo · **lỗi nhãn**; chọn mô hình (n hay s) cho Phase 2
+- [ ] 🧑‍💻 Phân tích: mức suy giảm công trường → nhà máy; nhóm nguyên nhân của 20 ca sai; chọn hướng cải thiện
 
 ### 1.6 Detector & demo webcam 🧑‍💻 viết (D2) ✅ · 🙋 chạy (D3)
 
