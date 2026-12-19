@@ -262,7 +262,7 @@ flowchart LR
 
 **Xong khi:** `pytest` xanh (31 test); 3 công cụ chạy được trên dữ liệu mẫu nhỏ trong test.
 
-### 1.2 Cài môi trường GPU, tải & thống kê Construction-PPE 🙋 (D1)
+### 1.2 Cài môi trường GPU, tải & thống kê Construction-PPE 🙋 (D1) ✅
 
 Máy: **Quadro RTX 3000, 6 GB VRAM** → huấn luyện ngay trên máy, không cần Colab.
 
@@ -279,8 +279,8 @@ python -m src.safesight.data.dataset_stats data/raw/construction-ppe --out runs/
 python -m src.safesight.data.check_split data/raw/construction-ppe/images/train data/raw/construction-ppe/images/val
 ```
 
-- [ ] Lệnh kiểm tra GPU in ra `True Quadro RTX 3000`
-- [ ] Gửi Claude nội dung `runs/stats/construction-ppe/stats.md` và kết quả `check_split` (tập gốc có rò rỉ giữa train/val hay không) để ghi vào báo cáo
+- [x] Lệnh kiểm tra GPU in ra `True Quadro RTX 3000` (torch 2.11 + CUDA 12.8, ultralytics 8.4.249)
+- [x] Thống kê và kết quả `check_split` đã ghi vào [experiments/a3-prototype.md](experiments/a3-prototype.md) mục 2.1: 800 train / 200 val, không có tập test, không rò rỉ train ↔ val
 - [ ] Xem `runs/stats/construction-ppe/samples.jpg` để kiểm tra nhãn bằng mắt
 
 ### 1.3 Tập test tự quay 🙋 (D1 – D2, ~2 – 3 giờ)
