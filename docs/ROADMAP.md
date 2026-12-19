@@ -291,7 +291,7 @@ python -m src.safesight.data.check_split data/raw/construction-ppe/images/train 
 - [x] 🧑‍💻 Xác minh thứ tự 17 lớp bằng đối chiếu nhãn YOLO ↔ VOC → `configs/data/sh17.yaml`
 - [x] 🧑‍💻 Kiểm tra cách chia chính thức: **91,8% ảnh val có nhiếp ảnh gia đã xuất hiện trong train** (rò rỉ, khớp nghiên cứu ở mục 3.4)
 - [x] 🧑‍💻 `src/safesight/data/convert_sh17.py`: ánh xạ sang 12 lớp Construction-PPE (`person, helmet, vest, gloves`; **`no_helmet` suy ra từ `head` không có mũ đè lên**), chia **theo nhiếp ảnh gia** (test 1.644 ảnh / 201 nhiếp ảnh gia, không trùng train), thu nhỏ ảnh về cạnh dài 1280 px, bỏ EXIF → `configs/data/sh17-cppe.yaml`
-- [ ] 🙋 Chạy chuyển đổi:
+- [x] 🙋 Chạy chuyển đổi (train 6.455 / test 1.644 ảnh):
   ```bash
   python -m src.safesight.data.convert_sh17 data/raw/sh17 --out data/raw/sh17-cppe
   ```
@@ -315,7 +315,7 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 
 - [x] 🧑‍💻 `src/safesight/evaluate.py`: chạy `model.val` cho nhiều mô hình × nhiều tập (tự chọn split `test` nếu có) → `results.md` (AP theo lớp) + `results.json`
 - [x] 🧑‍💻 `src/safesight/data/error_gallery.py`: ghép dự đoán với nhãn (IoU ≥ 0,5) → bỏ sót / báo nhầm / nhầm lớp; lưu ảnh lỗi có chú thích, **đã làm mờ đầu**, kèm `summary.md`
-- [ ] 🙋 Chạy:
+- [x] 🙋 Chạy `evaluate` (kết quả ở báo cáo A3 mục 4.3: SH17 mAP50 0,445 / 0,462; `error_gallery` cần chạy lại sau khi sửa lỗi):
   ```bash
   python -m src.safesight.evaluate --weights models/v0.1-n.pt models/v0.1-s.pt --data configs/data/construction-ppe.yaml configs/data/sh17-cppe.yaml --device 0 --out runs/eval/v0.1
   python -m src.safesight.data.error_gallery --weights models/v0.1-s.pt --data configs/data/sh17-cppe.yaml --device 0 --out runs/errors/v0.1-s-sh17 --top 20

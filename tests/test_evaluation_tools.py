@@ -84,3 +84,14 @@ def test_evaluate_markdown_and_split(tmp_path):
             "classes": [row], "speed_ms": {"inference": 5.0}}]
     md = to_markdown(res)
     assert "### sh17-cppe (split `test`)" in md and "| `helmet` | 5 / 7 | 0.900 | 0.800 | 0.850 | 0.600 |" in md
+
+
+def test_annotate_all_error_kinds():
+    from src.safesight.data.error_gallery import Error, annotate, error_label
+
+    errors = [Error("bỏ sót", "no_helmet", None, None, (5, 5, 20, 20)),
+              Error("báo nhầm", None, "vest", 0.61, (30, 30, 60, 60)),
+              Error("nhầm lớp", "no_helmet", "helmet", 0.72, (70, 5, 90, 20))]
+    assert [error_label(e) for e in errors] == ["bỏ sót no_helmet", "báo nhầm vest 0.61", "no_helmet → helmet 0.72"]
+    img = annotate(np.zeros((100, 120, 3), np.uint8), [("Person", (0, 0, 40, 90))], errors)
+    assert img.shape == (100, 120, 3) and img.any()

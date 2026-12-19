@@ -44,12 +44,27 @@ Bản phát hành hiện tại chỉ có **train và val**, không có tập tes
 **Nhận xét**
 - **Mất cân bằng lớp:** các lớp "thiếu PPE" ít hơn hẳn lớp "có PPE" (ví dụ `no_vest` 437 so với `vest` 1.476; `no_goggle` chỉ 265 – ít nhất). Đây đúng là các lớp quan trọng nhất cho cảnh báo → cần xem AP riêng từng lớp, không chỉ mAP chung; luật trong `rules.py` vẫn báo thiếu khi không thấy PPE ở đúng vùng cơ thể, giảm phụ thuộc vào lớp `no_*`.
 - **Đối tượng nhỏ chiếm 17%** (chủ yếu kính, găng, mũ ở xa) → kỳ vọng `goggles`/`gloves` có AP thấp hơn `person`/`vest`.
-- **Phân bố train và val rất giống nhau** (tỷ lệ kích thước hộp trùng khớp), nên val phản ánh tốt dữ liệu cùng nguồn nhưng **không** đại diện cho camera thật → cần tập test tự quay.
+- **Phân bố train và val rất giống nhau** (tỷ lệ kích thước hộp trùng khớp), nên val phản ánh tốt dữ liệu cùng nguồn nhưng **không** đại diện cho môi trường khác → cần tập test khác nguồn (mục 2.2).
 - **Rò rỉ train ↔ val:** `check_split.py` không phát hiện ảnh trùng hay gần trùng giữa hai tập.
   - Lần chạy đầu dùng average hash 8×8 báo 9 cặp "gần trùng"; kiểm tra bằng mắt cho thấy đều là **báo nhầm** (các công trường khác nhau, cùng bố cục trời xám phía trên – đất phía dưới). Công cụ đã đổi sang difference hash 16×16 (256 bit), sau đó không còn cặp nào.
 
-### 2.2 Tập test tự quay
-_(điền sau mục 1.3 ROADMAP: kịch bản, số video, số ảnh, cách gán nhãn, kết quả `check_split`)_
+### 2.2 Tập test khác miền: SH17 chia theo nhiếp ảnh gia
+
+Nhóm không có đồ bảo hộ để tự quay video, nên dùng [SH17](https://github.com/ahmadmughees/SH17dataset) (CC BY-NC-SA 4.0): 8.099 ảnh **nhà máy / xưởng** từ Pexels – khác hẳn ảnh **công trường** của Construction-PPE.
+
+- **Ánh xạ lớp** (`src/safesight/data/convert_sh17.py`): `person → Person`, `helmet → helmet`, `safety-vest → vest`, `gloves → gloves`; **`no_helmet` suy ra** từ hộp `head` không có hộp `helmet` nào che ≥ 30% diện tích. Các lớp khác của SH17 (kính thường, tay, giày, bộ đồ bảo hộ…) không tương đương lớp dự án nên bỏ.
+- **Rò rỉ trong cách chia chính thức:** đối chiếu mã nhiếp ảnh gia trong `meta-data/`, **91,8% ảnh val có nhiếp ảnh gia đã xuất hiện trong train** (khớp con số 91,9% của nghiên cứu khả thi trên SH17).
+- **Cách chia của dự án:** mọi ảnh của một nhiếp ảnh gia nằm trọn trong một tập; nhóm > 3% tổng ảnh luôn ở train để test đa dạng → **test 1.644 ảnh / 201 nhiếp ảnh gia**, train 6.455 ảnh; không nhiếp ảnh gia nào có mặt ở cả hai. Ảnh thu về cạnh dài 1280 px, bỏ EXIF.
+
+| Lớp | train: đối tượng | test: đối tượng |
+|---|---|---|
+| `Person` | 11.014 | 2.788 |
+| `no_helmet` (suy ra) | 8.855 | 2.379 |
+| `gloves` | 2.044 | 746 |
+| `helmet` | 794 | 133 |
+| `vest` | 409 | 121 |
+
+**Giới hạn:** SH17 không gán nhãn ủng, kính bảo hộ, xe nâng, `no_vest`, `no_gloves`, `no_goggle` → trên tập này chỉ đánh giá 5 lớp trên. Mũ và áo phản quang hiếm trong ảnh nhà máy (133 và 121 đối tượng test).
 
 ## 3. Cấu hình huấn luyện
 
@@ -106,8 +121,26 @@ Tốc độ trên GPU Quadro RTX 3000 (mỗi ảnh, `imgsz=640`): n 5,6 ms suy l
 5. **Chọn mô hình:** demo A3 trên laptop có GPU dùng **YOLO26s** (10,5 ms/ảnh vẫn dư thời gian thực). Lựa chọn cho thiết bị edge (CPU, Pi 5) để Phase 3 quyết định dựa trên benchmark CPU, vì s chậm hơn n khoảng 2,5 lần trên CPU.
 6. **Hướng cải thiện (Phase 2 – 3):** thêm dữ liệu cho lớp `no_*` (SH17, ảnh tự quay), ngưỡng tin cậy riêng cho từng lớp theo ngân sách báo động (ROADMAP mục 3.5).
 
-### 4.3 Trên tập test tự quay (khác nguồn)
-_(điền sau mục 1.3 và 1.5 ROADMAP)_
+### 4.3 Trên tập test khác miền SH17 (`src/safesight/evaluate.py`, split `test`)
+
+| Lớp | Ảnh / đối tượng | n: P | n: R | n: mAP50 | s: P | s: R | s: mAP50 | n: mAP50 trên val công trường | Suy giảm (n) |
+|---|---|---|---|---|---|---|---|---|---|
+| `Person` | 1.570 / 2.788 | 0,896 | 0,733 | **0,792** | 0,926 | 0,722 | **0,802** | 0,939 | −0,147 |
+| `no_helmet` | 1.358 / 2.379 | 0,815 | 0,587 | **0,697** | 0,899 | 0,583 | **0,726** | 0,656 | +0,041 |
+| `helmet` | 63 / 133 | 0,260 | 0,617 | 0,329 | 0,303 | 0,639 | 0,322 | 0,852 | −0,523 |
+| `gloves` | 372 / 746 | 0,542 | 0,181 | 0,223 | 0,584 | 0,275 | 0,303 | 0,812 | −0,589 |
+| `vest` | 28 / 121 | 0,140 | 0,380 | 0,184 | 0,126 | 0,364 | 0,159 | 0,894 | −0,710 |
+| **5 lớp** | 1.644 / 6.167 | 0,531 | 0,500 | **0,445** | 0,568 | 0,516 | **0,462** | 0,831 | −0,386 |
+
+Tốc độ suy luận trên GPU (ảnh 1280 px thu về 640): n 2,3 ms, s 6,1 ms.
+
+**Nhận xét**
+1. **Khoảng cách miền rất lớn:** trên cùng 5 lớp, mAP50 giảm từ 0,831 (val công trường) xuống **0,445** (nhà máy) với n; 0,871 → 0,462 với s. Đây là con số thực tế khi đặt camera ở môi trường khác nơi lấy dữ liệu huấn luyện – điều mà tập val cùng nguồn không cho thấy.
+2. **Mô hình lớn hơn không giải quyết được:** YOLO26s chỉ hơn n **+0,017** mAP50 trên SH17 (so với +0,05 trên val cùng nguồn) → cần **dữ liệu đúng miền**, không phải mô hình lớn hơn.
+3. **Hai lớp quan trọng nhất cho luật "thiếu mũ" vẫn ổn:** `person` 0,79 – 0,80 và `no_helmet` 0,70 – 0,73 (thậm chí cao hơn trên val vì đầu trần trong SH17 thường lớn, rõ).
+4. **`helmet`, `vest` có precision rất thấp (0,13 – 0,30):** mô hình báo nhiều mũ/áo mà nhãn không có. Giả thuyết cần kiểm chứng bằng thư viện ca sai (mục 5): (a) khác định nghĩa nhãn – SH17 tách `safety-suit` (bộ đồ bảo hộ, đã bỏ) mà mô hình dễ coi là áo phản quang, và có nhiều loại mũ khác mũ bảo hộ; (b) **mũ không được gán nhãn** – nghiên cứu khả thi trên SH17 ghi nhận 12/19 lỗi "mũ trên đầu trần" thực ra là mũ bảo hộ thật bị bỏ sót nhãn.
+5. **Hệ quả cho an toàn:** dự đoán `helmet` sai sẽ khiến luật coi người là "đã đội mũ" → **bỏ sót vi phạm**. Đây là lý do đề xuất bước **kiểm tra lại vùng đầu** (head-check) ở Phase 2.
+6. **Nghiệm thu Phase 1:** mục tiêu mAP50 ≥ 0,60 trên tập khác miền **chưa đạt** (0,445 / 0,462); đạt trên val cùng nguồn (0,762 / 0,814). Báo cáo trung thực cả hai.
 
 ## 5. Phân tích lỗi
 _(điền sau mục 1.5)_

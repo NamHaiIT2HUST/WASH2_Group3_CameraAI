@@ -80,6 +80,14 @@ def load_gt(label: Path, names: list[str], w: int, h: int) -> list[tuple[str, Bo
 COLORS = {"bỏ sót": (0, 140, 255), "báo nhầm": (40, 40, 220), "nhầm lớp": (220, 40, 220)}
 
 
+def error_label(e: Error) -> str:
+    if e.kind == "bỏ sót":
+        return f"bỏ sót {e.gt}"
+    if e.kind == "báo nhầm":
+        return f"báo nhầm {e.pred} {e.conf:.2f}"
+    return f"{e.gt} → {e.pred} {e.conf:.2f}"
+
+
 def annotate(img: np.ndarray, gts: list[tuple[str, Box]], errors: list[Error]) -> np.ndarray:
     from ..draw import _put_texts
 
@@ -89,8 +97,7 @@ def annotate(img: np.ndarray, gts: list[tuple[str, Box]], errors: list[Error]) -
     for e in errors:
         x1, y1, x2, y2 = (int(v) for v in e.box)
         cv2.rectangle(img, (x1, y1), (x2, y2), COLORS[e.kind], max(2, int(3 * scale)))
-        label = {"bỏ sót": f"bỏ sót {e.gt}", "báo nhầm": f"báo nhầm {e.pred} {e.conf:.2f}",
-                 "nhầm lớp": f"{e.gt} → {e.pred} {e.conf:.2f}"}[e.kind]
+        label = error_label(e)
         texts.append((label, (x1, max(0, y1 - int(22 * scale))), int(18 * scale), COLORS[e.kind]))
     return _put_texts(img, texts)
 
