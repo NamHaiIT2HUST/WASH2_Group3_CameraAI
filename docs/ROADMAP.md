@@ -320,7 +320,8 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   python -m src.safesight.evaluate --weights models/v0.1-n.pt models/v0.1-s.pt --data configs/data/construction-ppe.yaml configs/data/sh17-cppe.yaml --device 0 --out runs/eval/v0.1
   python -m src.safesight.data.error_gallery --weights models/v0.1-s.pt --data configs/data/sh17-cppe.yaml --device 0 --out runs/errors/v0.1-s-sh17 --top 20
   ```
-- [ ] 🧑‍💻 Phân tích: mức suy giảm công trường → nhà máy; nhóm nguyên nhân của 20 ca sai; chọn hướng cải thiện
+- [x] 🙋 Chạy `error_gallery` (có `--audit helmet`) trên SH17-test
+- [x] 🧑‍💻 Phân tích (báo cáo A3 mục 4.3, 5): mAP50 5 lớp giảm 0,83 → 0,45 khi sang nhà máy; kiểm tra 60 ca `helmet`: **50% là mô hình gọi mũ thường / khăn hijab là mũ bảo hộ**, 33% bỏ sót (chủ yếu người tí hon), 12% nhãn SH17 thiếu → hướng cải thiện: bước kiểm tra vùng đầu (Phase 2, mục 2.10)
 
 ### 1.6 Detector & demo webcam 🧑‍💻 viết (D2) ✅ · 🙋 chạy (D3)
 
@@ -407,6 +408,16 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [ ] Tải SH17; `src/safesight/data/map_classes.py` ánh xạ lớp SH17 → bộ lớp chung (SH17 không có lớp `no_*`: suy ra "thiếu mũ" từ lớp `Head` không có `Helmet` đè lên)
 - [ ] Huấn luyện v0.2 trên Construction-PPE + SH17; so sánh với v0.1 trên **cùng tập test**
 - [ ] Ghi thí nghiệm bằng MLflow (tham số, mAP theo lớp, đường dẫn trọng số)
+
+### 2.10 Kiểm tra lại vùng đầu (head-check) – tính mới của dự án
+
+**Căn cứ:** kiểm tra 60 ca lỗi `helmet` trên SH17 (báo cáo A3 mục 5.1): một nửa là mô hình coi **mũ lưỡi trai, mũ vải, khăn hijab** là mũ bảo hộ → người không được bảo vệ mà không bị cảnh báo.
+
+- [ ] `src/safesight/data/make_head_crops.py`: cắt vùng đầu từ nhãn có sẵn → 2 lớp `helmet` / `no_helmet` (Construction-PPE: `helmet`, `no_helmet`; SH17-train: `helmet`, `head` không mũ – trong đó có rất nhiều mũ thường, khăn, tóc làm **mẫu âm khó**); giữ đúng cách chia train/test theo nguồn
+- [ ] Huấn luyện bộ phân loại nhỏ `yolo26n-cls` trên ảnh cắt 96×96 (vài MB, ~1 – 2 ms/ảnh)
+- [ ] `src/safesight/head_check.py`: với mỗi người trong vùng giám sát, cắt vùng đầu → phân loại → **bỏ phiếu theo `track_id`** qua K khung → kết hợp với kết quả detector trong `rules.py`
+- [ ] Đánh giá trên SH17-test: tỷ lệ báo nhầm `helmet` (riêng nhóm mũ thường và nhóm khăn trùm đầu), recall `no_helmet`, trước / sau head-check
+- [ ] Kiểm tra lại 60 ca trong `audit-helmet` để xác nhận cải thiện
 
 ### 2.9 Tài liệu nền cho đề tài mới
 - [ ] `docs/dataset_card.md`: dataset, licence, phân bố lớp, cách tách tập, giới hạn

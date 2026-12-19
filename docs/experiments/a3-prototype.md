@@ -170,7 +170,24 @@ Lần chạy đầu còn đếm cả dự đoán của các lớp SH17 **không 
 3. **Cảnh đông người trong nhà, che khuất lẫn nhau** (`pexels-photo-10871621`, hành lang tủ điện): bỏ sót `vest` và `Person` thật – lỗi thật của mô hình, do dữ liệu huấn luyện công trường ít cảnh trong nhà chật hẹp.
 4. **Trang phục lao động khác công trường** (ngư dân với quần yếm chống nước, `pexels-photo-3942369`): mô hình đoán `vest`/`helmet` trên quai đeo và mũ thường, và nhầm đầu trần thành `helmet` – lỗi khác miền thật.
 
-**Việc tiếp theo:** kiểm tra nhãn có hệ thống – cắt 60 ca lỗi liên quan `helmet` (`--audit helmet`), đánh dấu từng ca "nhãn sai" hay "mô hình sai" để ước lượng tỷ lệ nhãn thiếu và hiệu chỉnh con số precision.
+### 5.1 Kiểm tra nhãn có hệ thống: 60 ca lỗi liên quan `helmet`
+
+Cắt riêng 60 ca lỗi đầu tiên có dính `helmet` (`error_gallery --audit helmet`: 25 nhầm lớp `no_helmet → helmet`, 21 bỏ sót `helmet`, 14 báo nhầm `helmet`), xem từng ca và phân loại:
+
+| Nhóm | Số ca | Tỷ lệ | Ví dụ |
+|---|---|---|---|
+| **Mô hình gọi mũ/khăn thường là `helmet`** | **30** | **50%** | mũ lưỡi trai, mũ vải, mũ len, mũ thủy thủ, mũ Noel (17); **khăn trùm đầu hijab / khăn quấn (8)**; chụp tai chống ồn (1); đầu tóc tối màu / nhìn từ sau (4) |
+| Mô hình bỏ sót mũ bảo hộ thật | 20 | 33% | người tí hon < 20 px (15); mờ, bị che, chỉ thấy một phần (5) |
+| **Nhãn SH17 sai** (mũ bảo hộ thật nhưng không gán nhãn, nên `no_helmet` suy ra bị sai) | 7 | 12% | công nhân đội mũ bảo hộ trong ảnh đen trắng, công nhân đội mũ trắng cúi đầu |
+| Không xác định được | 3 | 5% | vật thể mờ, không rõ là gì |
+
+**Kết luận**
+1. **Nhãn thiếu có thật nhưng không phải nguyên nhân chính** (12%). Precision `helmet` trên SH17 bị đánh giá thấp một phần, nhưng phần lớn lỗi là của mô hình.
+2. **Điểm yếu thật: mô hình chưa phân biệt "mũ bảo hộ" với "thứ gì đó trên đầu".** Dữ liệu công trường hầu như chỉ có hai trường hợp – mũ bảo hộ hoặc đầu trần – nên mô hình học được quy tắc sai "có vật trên đầu = mũ bảo hộ".
+3. **Rủi ro an toàn và công bằng:** người đội mũ lưỡi trai hoặc **phụ nữ đội khăn hijab** bị coi là "đã đội mũ bảo hộ" → **không bị cảnh báo dù không được bảo vệ**. Với người đội hijab, đây vừa là lỗ hổng an toàn vừa là thiên lệch theo nhóm người dùng – cần báo cáo và kiểm tra riêng.
+4. **Bỏ sót chủ yếu ở người tí hon** (15/20), ngoài phạm vi sử dụng (camera đặt gần khu máy).
+
+**Hướng xử lý (Phase 2):** bước **kiểm tra lại vùng đầu** – bộ phân loại nhỏ chạy trên ảnh cắt vùng đầu của từng người, được huấn luyện với **mẫu âm khó** (mũ lưỡi trai, mũ vải, mũ len, khăn trùm đầu, chụp tai, tóc) lấy từ chính các ca `no_helmet` của SH17 và Construction-PPE; đo cải thiện bằng tỷ lệ báo nhầm `helmet` trên nhóm "mũ thường" và nhóm "khăn trùm đầu" riêng biệt.
 
 ## 6. Demo
 _(điền sau mục 1.6)_
