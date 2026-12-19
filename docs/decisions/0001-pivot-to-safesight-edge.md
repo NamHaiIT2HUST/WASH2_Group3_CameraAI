@@ -49,8 +49,8 @@ Chọn **MFG-20 – SafeSight Edge**: camera AI phát hiện công nhân thiếu
 - Ultralytics dùng AGPL-3.0 → đổi licence repo sang AGPL-3.0 (ROADMAP mục 1.0).
 
 **Lưu trữ**
-- EndoLens: `docs/archive/endolens/` và tag Git `archive/endolens`.
-- MoodLens: `docs/archive/moodlens-a0/`.
+- EndoLens: tag Git `archive/endolens` (`git checkout archive/endolens`).
+- MoodLens (bài A0): tag Git `archive/moodlens`.
 
 ## Tham khảo
 - [README – SafeSight Edge](../../README.md) · [ROADMAP](../ROADMAP.md)

@@ -64,7 +64,6 @@ Lệnh tải dữ liệu: xem [docs/ROADMAP.md](docs/ROADMAP.md#9-dữ-liệu--l
 ```
 ├── README.md
 ├── LICENSE                     # MIT cho mã nguồn; dữ liệu theo licence riêng
-├── CONTRIBUTING.md             # Quy trình branch, commit, PR
 ├── requirements.txt            # Lõi + test (dùng cho CI)
 ├── requirements-ml.txt         # Huấn luyện, suy luận, demo
 ├── src/safesight/
@@ -75,8 +74,7 @@ Lệnh tải dữ liệu: xem [docs/ROADMAP.md](docs/ROADMAP.md#9-dữ-liệu--l
 ├── docs/
 │   ├── README.md               # Mục lục tài liệu theo từng bài tập
 │   ├── ROADMAP.md              # Lộ trình, KPI, lệnh tải dữ liệu
-│   ├── TEAM.md
-│   └── archive/                # Đề tài cũ: MoodLens (A0), EndoLens (A1–A2)
+│   └── decisions/              # Ghi lại các quyết định quan trọng (ADR)
 └── data/                       # Cục bộ – KHÔNG commit
 ```
 
@@ -131,10 +129,15 @@ alarms = debouncer.update(check_frame(detections, [press], {"may-dap-01": True})
 - **Luật Trí tuệ nhân tạo 134/2025/QH15**: minh bạch về việc dùng AI, có người giám sát quyết định.
 - Ghi nguồn và licence của từng dataset trong mọi báo cáo.
 
-## Nhóm thực hiện
+## Quy ước làm việc
 
-WASH 2 · Nhóm 3 – Camera AI
+- **Việc nhỏ** (tài liệu, sửa lặt vặt): commit thẳng lên `main`, chạy `pytest` trước khi push.
+- **Task chính** của mỗi phase: nhánh `<loại>/<mô-tả-ngắn>` (ví dụ `feat/webcam-demo`, `data/classes-yaml`) → Pull Request → CI xanh → merge.
+- **Commit** theo [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<scope>): <mô tả>`, ví dụ `feat(detector): wrap YOLO26 and map classes`. Type: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`.
+- Trong Git Bash, message có dấu `!` thì dùng **ngoặc đơn** `'...'`.
+- Không commit dataset, video, trọng số mô hình, `kaggle.json`, `.env`.
+- Tiến độ theo dõi bằng checklist trong [docs/ROADMAP.md](docs/ROADMAP.md). Đề tài cũ (MoodLens, EndoLens) lưu ở tag `archive/moodlens`, `archive/endolens`.
 
-- Vai trò và trách nhiệm: [docs/TEAM.md](docs/TEAM.md)
-- Bảng công việc: [Kanban](https://github.com/users/NamHaiIT2HUST/projects/1)
-- Quy trình đóng góp: mọi thay đổi đi qua Pull Request có review, xem [CONTRIBUTING.md](CONTRIBUTING.md)
+## Tác giả
+
+Nguyễn Đào Nam Hải ([@NamHaiIT2HUST](https://github.com/NamHaiIT2HUST)) · WASH 2 · Nhóm 3 – Camera AI

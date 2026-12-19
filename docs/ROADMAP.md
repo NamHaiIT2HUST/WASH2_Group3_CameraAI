@@ -38,7 +38,7 @@
 
 | Phase | Thời gian | Bài nộp (hạn) | Mục tiêu | Mốc nghiệm thu |
 |---|---|---|---|---|
-| 0 · Chuyển đề tài | 19/12 | – | Repo, tài liệu quản lý, Kanban cho đề tài mới | Board có 24 issue SafeSight; mentor xác nhận |
+| 0 · Chuyển đề tài | 19/12 | – | Repo và tài liệu cho đề tài mới | Không còn issue EndoLens mở; mentor xác nhận |
 | 1 · Prototype v0.1 | 19 – 21/12 | **A3** (19/12) | Mô hình PPE đầu tiên chạy trên webcam | mAP@0.5 ≥ 0,60 trên tập test tách theo nguồn; video demo |
 | 2 · Tích hợp end-to-end | 22 – 26/12 | **A4** (26/12) | Camera → cảnh báo → dashboard hoàn chỉnh trên laptop | Một kịch bản chạy trọn vẹn, có nhật ký vi phạm |
 | 3 · Tối ưu edge | 27/12 – 02/01 | **A5** (02/01) | Chạy thời gian thực trên CPU; Hailo nếu có | ≥ 5 FPS CPU, p95 ≤ 200 ms, INT8 giảm ≤ 3 điểm mAP |
@@ -60,7 +60,7 @@ gantt
     Dry-run                     :milestone, 2027-01-24, 0d
 ```
 
-**Nhịp làm việc:** việc nhỏ (tài liệu, sửa lặt vặt) commit thẳng lên `main`; khi vào task chính của phase → tạo issue trên Kanban → nhánh `feat/<số>-<tên>` → PR có mô tả + CI xanh → merge → đánh dấu checklist ở file này.
+**Nhịp làm việc:** việc nhỏ (tài liệu, sửa lặt vặt) commit thẳng lên `main`; task chính của phase → nhánh `feat/<tên>` → PR có mô tả + CI xanh → merge → đánh dấu checklist ở file này (quy ước chi tiết: README mục *Quy ước làm việc*).
 
 **Definition of Done cho mọi task code:** có test (hoặc lý do không test được), CI xanh, có hướng dẫn chạy trong README/docstring, không commit dữ liệu/trọng số/bí mật.
 
@@ -167,29 +167,24 @@ flowchart LR
 
 ## Phase 0 · Chuyển đề tài & dọn repo (19/12)
 
-**Mục tiêu:** repo, tài liệu quản lý và Kanban phản ánh đúng đề tài mới trước khi viết mã Phase 1.
+**Mục tiêu:** repo và tài liệu phản ánh đúng đề tài mới trước khi viết mã Phase 1. Dự án làm một mình nên **file này là nơi theo dõi tiến độ duy nhất** (không dùng Kanban).
 
 ### 0.1 Repo & mã nền ✅
-- [x] Lưu trữ EndoLens vào `docs/archive/endolens/`, mã đầy đủ ở tag `archive/endolens` (PR #39)
+- [x] Chuyển đề tài, lõi luật an toàn và quyền riêng tư (PR #39)
 - [x] `rules.py`: gán PPE theo vị trí cơ thể, luật vùng + trạng thái máy, lọc báo động N/M khung
 - [x] `privacy.py`: làm mờ vùng đầu/mặt, xóa EXIF; 13 test chạy trên CI
-- [x] Xóa các nhánh cũ, chỉ giữ `main`
+- [x] Xóa nhánh cũ; xóa tài liệu làm nhóm (TEAM, CONTRIBUTING, mẫu issue) và thư mục lưu trữ đề tài cũ – lịch sử giữ ở tag `archive/endolens`, `archive/moodlens`
 
-### 0.2 Tài liệu quản lý dự án ✅
-- [x] README, ROADMAP (có căn cứ kỹ thuật và tài liệu tham khảo)
+### 0.2 Tài liệu ✅
+- [x] README (có mục quy ước làm việc), ROADMAP có căn cứ kỹ thuật
 - [x] Ghi lại quyết định đổi đề tài: [decisions/0001-pivot-to-safesight-edge.md](decisions/0001-pivot-to-safesight-edge.md)
-- [x] `docs/TEAM.md`: vai trò cho SafeSight, hai luồng thay đổi, chia việc với trợ lý AI
-- [x] `CONTRIBUTING.md`: luồng việc nhỏ / task chính, ví dụ nhánh và scope mới
-- [x] Mẫu PR có mục "Cách kiểm tra"; mẫu issue `Task theo ROADMAP` và `Báo lỗi`
+- [x] Mẫu PR có mục "Cách kiểm tra" và kiểm tra làm mờ mặt
 
-### 0.3 Kanban (người thực hiện chạy script)
-- [x] `scripts/setup_kanban.ps1`: đóng 6 issue EndoLens, tạo label, 5 milestone A3 – A7, 24 issue Phase 1 – 5, đổi tên board, (tùy chọn) cho admin bypass
-- [ ] Cài `gh`, đăng nhập, chạy script; kiểm tra board có 24 thẻ ở cột Todo
-
-### 0.4 Mentor
+### 0.3 GitHub & mentor
+- [ ] Đóng 6 issue EndoLens còn mở (#25 – #29, #36) trên GitHub, lý do *Not planned*
 - [ ] Gửi mentor thông báo đổi đề tài (kèm link ADR-0001), xác nhận tiêu chí chấm A3 – A7, xin gia hạn A3 nếu cần
 
-**Xong khi:** board chỉ còn issue SafeSight, mỗi issue có milestone + label + assignee; mentor đã phản hồi về đề tài mới.
+**Xong khi:** GitHub không còn issue EndoLens mở; mentor đã phản hồi về đề tài mới.
 
 ---
 
@@ -290,7 +285,7 @@ flowchart LR
 
 ### 2.9 Tài liệu nền cho đề tài mới
 - [ ] `docs/dataset_card.md`: dataset, licence, phân bố lớp, cách tách tập, giới hạn
-- [ ] `docs/data_policy.md`: hình ảnh công nhân là dữ liệu cá nhân → thông báo, làm mờ, chỉ lưu vi phạm, thời hạn xóa (kế thừa bản EndoLens trong archive)
+- [ ] `docs/data_policy.md`: hình ảnh công nhân là dữ liệu cá nhân → thông báo, làm mờ, chỉ lưu vi phạm, thời hạn xóa (kế thừa bản EndoLens ở tag `archive/endolens`)
 - [ ] `docs/architecture.md`: sơ đồ, điểm dữ liệu nhạy cảm, ngân sách độ trễ, BOM có giá + cột "Lab có sẵn?"
 
 **Xong khi:** `python -m src.safesight.app` → bỏ mũ trong vùng → cảnh báo trong ≤ 1 giây → sự kiện có ảnh đã làm mờ trên dashboard → cán bộ bấm xác nhận.
