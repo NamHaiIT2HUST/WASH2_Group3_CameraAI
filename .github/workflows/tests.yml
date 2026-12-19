@@ -18,5 +18,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+      # opencv-python cần libGL trên Ubuntu
+      - run: sudo apt-get update && sudo apt-get install -y libgl1
       - run: pip install -r requirements.txt
       - run: pytest -v

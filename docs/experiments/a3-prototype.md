@@ -52,10 +52,62 @@ Bản phát hành hiện tại chỉ có **train và val**, không có tập tes
 _(điền sau mục 1.3 ROADMAP: kịch bản, số video, số ảnh, cách gán nhãn, kết quả `check_split`)_
 
 ## 3. Cấu hình huấn luyện
-_(điền sau mục 1.4)_
+
+| | YOLO26n | YOLO26s |
+|---|---|---|
+| Khởi tạo | `yolo26n.pt` (COCO) | `yolo26s.pt` (COCO) |
+| Dữ liệu | Construction-PPE, 12 lớp gốc, train 800 / val 200 | như bên trái |
+| Epoch / dừng sớm | 100 / `patience=20` (chạy đủ 100) | 100 / `patience=20` (chạy đủ 100) |
+| `imgsz` / `batch` | 640 / 16 | 640 / 8 |
+| Seed | 0 | 0 |
+| Phần cứng | Quadro RTX 3000 6 GB, PyTorch 2.11 + CUDA 12.8, Ultralytics 8.4.249 | như bên trái |
+| Thời gian huấn luyện | 24 phút | 37 phút |
+| Kích thước trọng số | 5,5 MB | 20,4 MB |
 
 ## 4. Kết quả
-_(điền sau mục 1.5)_
+
+### 4.1 Trên tập val Construction-PPE (cùng nguồn với train – dùng để chọn mô hình)
+
+Epoch tốt nhất (theo mAP@0.5:0.95) của cả hai mô hình là epoch 90.
+
+| Mô hình | Precision | Recall | mAP@0.5 | mAP@0.5:0.95 |
+|---|---|---|---|---|
+| YOLO26n | 0,855 | 0,710 | **0,762** | 0,543 |
+| YOLO26s | 0,912 | 0,759 | **0,815** | 0,600 |
+
+- YOLO26s hơn n khoảng 5 điểm mAP@0.5, đổi lại trọng số lớn gấp ~3,7 lần và huấn luyện lâu hơn 1,5 lần.
+- Recall (0,71 – 0,76) thấp hơn precision rõ rệt → mô hình bỏ sót nhiều hơn báo nhầm; với bài toán an toàn, bỏ sót là lỗi nghiêm trọng hơn → cần xem recall của từng lớp `no_*` (mục 4.2) và chọn ngưỡng theo lớp ở Phase 3.
+
+### 4.2 AP theo từng lớp (val, `yolo detect val`)
+
+| Lớp gốc | Lớp dự án | Ảnh / đối tượng | n: P | n: R | n: mAP50 | s: P | s: R | s: mAP50 | Δ mAP50 (s − n) |
+|---|---|---|---|---|---|---|---|---|---|
+| `Person` | `person` | 200 / 481 | 0,927 | 0,900 | 0,939 | 0,961 | 0,928 | 0,962 | +0,023 |
+| `helmet` | `helmet` | 146 / 294 | 0,920 | 0,820 | 0,852 | 0,937 | 0,857 | 0,893 | +0,041 |
+| `vest` | `vest` | 157 / 340 | 0,963 | 0,853 | 0,894 | 0,969 | 0,894 | 0,916 | +0,022 |
+| `gloves` | `gloves` | 136 / 381 | 0,864 | 0,749 | 0,812 | 0,922 | 0,790 | 0,854 | +0,042 |
+| `goggles` | `goggles` | 102 / 139 | 0,887 | 0,928 | 0,940 | 0,950 | 0,950 | 0,958 | +0,018 |
+| `forklift` | `forklift` | 46 / 73 | 0,874 | 0,808 | 0,815 | 0,873 | 0,836 | 0,851 | +0,036 |
+| `no_helmet` | `no_helmet` | 91 / 179 | 0,872 | **0,569** | 0,656 | 0,919 | 0,636 | 0,729 | +0,073 |
+| `no_vest` | `no_vest` | 84 / 130 | 0,904 | **0,655** | 0,714 | 0,955 | 0,655 | 0,719 | +0,005 |
+| `no_gloves` | `no_gloves` | 94 / 203 | 0,840 | **0,596** | 0,638 | 0,911 | 0,611 | 0,704 | +0,066 |
+| `no_goggle` | `no_goggles` | 56 / 82 | 0,586 | **0,256** | **0,376** | 0,761 | 0,463 | 0,567 | +0,191 |
+| `boots` | _(bỏ qua)_ | 155 / 481 | 0,786 | 0,715 | 0,771 | 0,857 | 0,765 | 0,831 | +0,060 |
+| `no_boots` | _(bỏ qua)_ | 71 / 178 | 0,860 | 0,635 | 0,739 | 0,890 | 0,708 | 0,788 | +0,049 |
+| **Tất cả** | | 200 / 2.961 | 0,857 | 0,707 | **0,762** | 0,909 | 0,758 | **0,814** | +0,052 |
+
+Tốc độ trên GPU Quadro RTX 3000 (mỗi ảnh, `imgsz=640`): n 5,6 ms suy luận + 2,0 ms tiền/hậu xử lý; s 8,6 ms + 1,9 ms.
+
+**Nhận xét**
+1. **Lớp "có PPE" và `person` tốt** (mAP50 0,81 – 0,96 với n). Đây là các lớp mà luật trong `rules.py` dựa vào trước tiên: thiếu mũ được suy ra khi **không thấy `helmet` ở vùng đầu** của một `person` → hệ thống không phụ thuộc hoàn toàn vào lớp `no_*`.
+2. **Lớp "thiếu PPE" yếu, chủ yếu do recall thấp** (n: 0,26 – 0,66), trong khi precision vẫn cao (0,59 – 0,90): mô hình ít báo nhầm nhưng **bỏ sót** nhiều. Khớp với thống kê dữ liệu: các lớp `no_*` có ít mẫu nhất (mục 2.1).
+3. **`no_goggle` yếu nhất** (n: mAP50 0,376, recall 0,256): ít mẫu nhất (265 đối tượng train) và là vật nhỏ (vùng mắt). Phạm vi demo A3 ưu tiên **mũ + áo phản quang**; kính và găng giữ ở mức "ghi nhận", chưa dùng làm luật bắt buộc.
+4. **YOLO26s hơn n rõ nhất ở chính các lớp yếu**: `no_goggle` +0,19, `no_helmet` +0,07, `no_gloves` +0,07; ở lớp mạnh chỉ hơn 0,02 – 0,04.
+5. **Chọn mô hình:** demo A3 trên laptop có GPU dùng **YOLO26s** (10,5 ms/ảnh vẫn dư thời gian thực). Lựa chọn cho thiết bị edge (CPU, Pi 5) để Phase 3 quyết định dựa trên benchmark CPU, vì s chậm hơn n khoảng 2,5 lần trên CPU.
+6. **Hướng cải thiện (Phase 2 – 3):** thêm dữ liệu cho lớp `no_*` (SH17, ảnh tự quay), ngưỡng tin cậy riêng cho từng lớp theo ngân sách báo động (ROADMAP mục 3.5).
+
+### 4.3 Trên tập test tự quay (khác nguồn)
+_(điền sau mục 1.3 và 1.5 ROADMAP)_
 
 ## 5. Phân tích lỗi
 _(điền sau mục 1.5)_

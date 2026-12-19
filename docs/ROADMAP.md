@@ -84,7 +84,7 @@ gantt
 
 ### 3.3 Gán PPE cho từng người & lọc theo thời gian
 - Phát hiện từng khung dễ báo nhầm khi bị che khuất tạm thời. Các nghiên cứu gần đây chuyển sang **quyết định theo từng công nhân** (gán PPE cho người) và **tích lũy bằng chứng theo thời gian** trước khi phát cảnh báo ([MDPI Buildings – Critical Review of PPE Detection](https://www.mdpi.com/2075-5309/16/23/4729)).
-- SafeSight đã hiện thực hai ý này trong `rules.py`: PPE phải nằm đúng vùng cơ thể; cảnh báo chỉ phát khi vi phạm xuất hiện N/M khung, kèm thời gian im lặng.
+- SafeSight đã hiện thực hai ý này trong `rules.py`: PPE phải nằm đúng vùng cơ thể; cảnh báo theo **đợt vi phạm** (bắt đầu khi vi phạm xuất hiện N/M khung, kết thúc khi vắng mặt liên tục ~2 giây, mỗi đợt báo một lần).
 
 ### 3.4 Đánh giá không "ảo": tách tập test theo nguồn
 - Nghiên cứu khả thi trên SH17 cho thấy chia ngẫu nhiên làm **mAP bị thổi phồng 14,5 điểm** (0,635 so với 0,490) vì ảnh cùng nhiếp ảnh gia/cùng hiện trường lọt vào cả train và test ([ppe-detection-feasibility](https://github.com/Jinwooseol/ppe-detection-feasibility)).
@@ -138,7 +138,7 @@ flowchart LR
     TRK --> RULE[rules.py ✅<br/>gán PPE theo cơ thể<br/>luật vùng + trạng thái máy]
     MACH[machine.py<br/>nút bấm / MQTT] --> RULE
     ZCFG[configs/zones.yaml] --> RULE
-    RULE --> DEB[AlarmDebouncer ✅<br/>N/M khung + cooldown]
+    RULE --> DEB[AlarmDebouncer ✅<br/>đợt vi phạm: N/M khung + release]
     DEB --> ALERT[alerts.py<br/>còi, viền đỏ, mức độ]
     DEB --> PRIV[privacy.py ✅<br/>làm mờ đầu/mặt]
     PRIV --> STORE[(events.py<br/>SQLite + ảnh đã làm mờ)]
@@ -319,17 +319,18 @@ python -m src.safesight.data.check_split data/raw/construction-ppe/images/train 
 
 **Xong khi:** `data/own-test/` có ~100 ảnh + nhãn YOLO; `check_split` không cảnh báo.
 
-### 1.4 Huấn luyện trên GPU máy 🙋 (D2)
+### 1.4 Huấn luyện trên GPU máy 🙋 (D2) ✅
 
 ```bash
-yolo detect train data=configs/data/construction-ppe.yaml model=yolo26n.pt epochs=100 imgsz=640 batch=16 patience=20 seed=0 device=0 workers=4 project=runs/train name=v0.1-n
-yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epochs=100 imgsz=640 batch=8 patience=20 seed=0 device=0 workers=4 project=runs/train name=v0.1-s
-mkdir -p models && cp runs/train/v0.1-n/weights/best.pt models/v0.1-n.pt && cp runs/train/v0.1-s/weights/best.pt models/v0.1-s.pt
+yolo detect train data=configs/data/construction-ppe.yaml model=yolo26n.pt epochs=100 imgsz=640 batch=16 patience=20 seed=0 device=0 workers=4 project="$(pwd)/runs/train" name=v0.1-n
+yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epochs=100 imgsz=640 batch=8 patience=20 seed=0 device=0 workers=4 project="$(pwd)/runs/train" name=v0.1-s
 ```
 
-- [ ] Nếu báo hết bộ nhớ GPU (`CUDA out of memory`): giảm `batch` (n: 8, s: 4) hoặc dùng `batch=-1` để Ultralytics tự chọn
-- [ ] Gửi Claude `runs/train/v0.1-*/results.csv` và bảng AP theo lớp in ở cuối quá trình huấn luyện
-- [ ] `models/`, `runs/` đã bị chặn trong `.gitignore`, không commit trọng số
+> `project` phải là đường dẫn tuyệt đối: Ultralytics 8.4 đặt `project` tương đối vào bên trong `runs_dir/<task>` (lần chạy đầu ra `runs/detect/runs/train/...`).
+
+- [x] Huấn luyện xong cả hai (100 epoch, tốt nhất ở epoch 90): **n** mAP@0.5 = 0,762 trên val (24 phút); **s** mAP@0.5 = 0,815 (37 phút) – chi tiết ở [experiments/a3-prototype.md](experiments/a3-prototype.md) mục 3 – 4
+- [x] Chép trọng số vào `models/v0.1-n.pt`, `models/v0.1-s.pt`
+- [x] `yolo val` lấy AP theo từng lớp: lớp `no_*` recall thấp (n: 0,26 – 0,66), `no_goggle` yếu nhất; s hơn n rõ nhất ở lớp yếu → demo A3 dùng s (mục 4.2 báo cáo)
 
 ### 1.5 Đánh giá & phân tích lỗi 🧑‍💻 viết · 🙋 chạy (D3)
 
@@ -343,18 +344,18 @@ mkdir -p models && cp runs/train/v0.1-n/weights/best.pt models/v0.1-n.pt && cp r
   ```
 - [ ] 🧑‍💻 Phân nhóm 20 ca sai: nhỏ/xa · che khuất · mũ cầm tay · thiếu sáng · nhầm màu áo · **lỗi nhãn**; chọn mô hình (n hay s) cho Phase 2
 
-### 1.6 Detector & demo webcam 🧑‍💻 viết (D2) · 🙋 chạy (D3)
+### 1.6 Detector & demo webcam 🧑‍💻 viết (D2) ✅ · 🙋 chạy (D3)
 
-- [ ] `src/safesight/detector.py`
+- [x] `src/safesight/detector.py`
   - `Detector(weights, conf=0.25, imgsz=640, device="cpu", class_map=...)`: nạp YOLO khi khởi tạo (import trễ để CI không cần `ultralytics`)
   - `predict(frame) -> list[Detection]`: đổi tên lớp theo `classes.yaml`, bỏ lớp bị loại, lọc theo ngưỡng
   - Chừa sẵn tham số `backend` cho Phase 3
-- [ ] `src/safesight/draw.py`: vẽ hộp (xanh = có PPE, đỏ = thiếu PPE), đa giác vùng (đổi màu khi máy chạy), danh sách cảnh báo, FPS, dòng "Khu vực có camera AI giám sát"
-- [ ] `src/safesight/detect.py` (CLI):
+- [x] `src/safesight/draw.py`: vẽ hộp (xanh = có PPE, đỏ = thiếu PPE), đa giác vùng (đổi màu khi máy chạy), danh sách cảnh báo, FPS, dòng "Khu vực có camera AI giám sát"
+- [x] `src/safesight/detect.py` (CLI):
   - `--source` (0 / đường dẫn video / URL IP camera), `--weights`, `--zones`, `--conf`, `--save <file.mp4>`
-  - Phím: `m` bật/tắt trạng thái máy, `q` thoát
-  - Luồng: khung → `Detector` → `check_frame` → `AlarmDebouncer` → `draw` → hiển thị; khi `--save`, **làm mờ đầu trước khi ghi video**
-- [ ] Test: `Detector` với mô hình giả (trả kết quả cố định); `draw` không lỗi với khung trống / nhiều hộp; `detect` chạy hết một video tổng hợp 10 khung ở chế độ không hiển thị
+  - Phím: `m` bật/tắt trạng thái máy, `q` / Esc thoát; `--machine-on`, `--no-track`, `--no-show`
+  - Luồng: khung → `Detector` (ByteTrack) → `check_frame` → `AlarmDebouncer` → `draw` → hiển thị; **mặc định làm mờ vùng đầu trước khi hiển thị và ghi video** (`--no-blur` chỉ để gỡ lỗi)
+- [x] Test: `Detector` với mô hình giả (trả kết quả cố định); `draw` không lỗi với khung trống / nhiều hộp; `detect` chạy hết một video tổng hợp 10 khung ở chế độ không hiển thị
 - [ ] 🙋 Chạy và quay màn hình:
   ```bash
   python -m src.safesight.detect --source 0 --weights models/v0.1-n.pt --zones configs/zones.example.yaml --save data/demo/a3-demo.mp4

@@ -17,6 +17,7 @@ checkpoints/
 runs/
 outputs/
 mlruns/
+mlflow.db
 wandb/
 *.pt
 *.pth

@@ -141,33 +141,64 @@ def check_frame(
     return violations
 
 
+def _order(v: Violation):
+    return (str(v.track_id), v.zone, v.kind)
+
+
 @dataclass
 class AlarmDebouncer:
-    """Chỉ phát báo động khi cùng một vi phạm xuất hiện ở ít nhất `n` trong `m` khung gần nhất.
+    """Biến vi phạm theo từng khung thành các **đợt vi phạm** (episode) ổn định.
 
-    Sau khi đã báo, cùng vi phạm đó bị im lặng trong `cooldown` khung để không báo lặp.
+    - Một đợt bắt đầu khi vi phạm xuất hiện ở ít nhất `n` trong `m` khung gần nhất → `update` trả về
+      vi phạm đó đúng **một lần** (để ghi log / phát còi).
+    - Đợt kéo dài đến khi vi phạm vắng mặt liên tục `release` khung (ví dụ người đã đội mũ lại, hoặc rời vùng);
+      các khung bị che khuất ngắn không làm đợt kết thúc. `active` liệt kê các đợt đang diễn ra.
+    - `repeat_after` > 0: nhắc lại một đợt kéo dài sau mỗi `repeat_after` khung (0 = không nhắc lại).
     """
 
     n: int = 5
     m: int = 8
-    cooldown: int = 90
+    release: int = 45
+    repeat_after: int = 0
     _history: dict = field(default_factory=lambda: defaultdict(deque))
-    _silenced_until: dict = field(default_factory=dict)
+    _absent: dict = field(default_factory=dict)
+    _alerted_at: dict = field(default_factory=dict)  # đợt đang diễn ra → khung báo gần nhất
     _frame: int = 0
+
+    @property
+    def active(self) -> list[Violation]:
+        return sorted(self._alerted_at, key=_order)
 
     def update(self, violations: list[Violation]) -> list[Violation]:
         self._frame += 1
         current = set(violations)
-        keys = set(self._history) | current
-        confirmed = []
-        for v in keys:
+        new_alerts = []
+        for v in set(self._history) | current:
             hist = self._history[v]
             hist.append(v in current)
             if len(hist) > self.m:
                 hist.popleft()
-            if sum(hist) >= self.n and self._frame >= self._silenced_until.get(v, 0):
-                confirmed.append(v)
-                self._silenced_until[v] = self._frame + self.cooldown
-            if not any(hist):
-                del self._history[v]
-        return sorted(confirmed, key=lambda v: (str(v.track_id), v.kind, v.zone))
+            self._absent[v] = 0 if v in current else self._absent.get(v, 0) + 1
+
+            if v in self._alerted_at:
+                if self._absent[v] >= self.release:  # đợt vi phạm kết thúc
+                    for d in (self._alerted_at, self._history, self._absent):
+                        d.pop(v, None)
+                elif self.repeat_after and v in current and self._frame - self._alerted_at[v] >= self.repeat_after:
+                    new_alerts.append(v)
+                    self._alerted_at[v] = self._frame
+            elif sum(hist) >= self.n:
+                new_alerts.append(v)
+                self._alerted_at[v] = self._frame
+            elif not any(hist):
+                self._history.pop(v, None)
+                self._absent.pop(v, None)
+        return sorted(new_alerts, key=_order)
+
+
+def group_by_person(violations: list[Violation]) -> list[tuple[int | None, str, list[str]]]:
+    """Gộp vi phạm theo (người, vùng): [(track_id, zone, [kind, ...]), ...] – để hiển thị một dòng mỗi người."""
+    groups: dict[tuple, list[str]] = {}
+    for v in sorted(violations, key=_order):
+        groups.setdefault((v.track_id, v.zone), []).append(v.kind)
+    return [(tid, zone, kinds) for (tid, zone), kinds in groups.items()]
