@@ -38,7 +38,7 @@
 
 | Phase | Thời gian | Bài nộp (hạn) | Mục tiêu | Mốc nghiệm thu |
 |---|---|---|---|---|
-| 0 · Chuyển đề tài | 19/12 | – | Repo sạch, lõi luật an toàn có test | ✅ PR #39 |
+| 0 · Chuyển đề tài | 19/12 | – | Repo, tài liệu quản lý, Kanban cho đề tài mới | Board có 24 issue SafeSight; mentor xác nhận |
 | 1 · Prototype v0.1 | 19 – 21/12 | **A3** (19/12) | Mô hình PPE đầu tiên chạy trên webcam | mAP@0.5 ≥ 0,60 trên tập test tách theo nguồn; video demo |
 | 2 · Tích hợp end-to-end | 22 – 26/12 | **A4** (26/12) | Camera → cảnh báo → dashboard hoàn chỉnh trên laptop | Một kịch bản chạy trọn vẹn, có nhật ký vi phạm |
 | 3 · Tối ưu edge | 27/12 – 02/01 | **A5** (02/01) | Chạy thời gian thực trên CPU; Hailo nếu có | ≥ 5 FPS CPU, p95 ≤ 200 ms, INT8 giảm ≤ 3 điểm mAP |
@@ -165,14 +165,31 @@ flowchart LR
 
 ---
 
-## Phase 0 · Chuyển đề tài & dọn repo (19/12) ✅
+## Phase 0 · Chuyển đề tài & dọn repo (19/12)
 
-- [x] Lưu trữ EndoLens vào `docs/archive/endolens/`, mã đầy đủ ở tag `archive/endolens`
-- [x] README, lộ trình, hướng dẫn tải dữ liệu cho SafeSight Edge
+**Mục tiêu:** repo, tài liệu quản lý và Kanban phản ánh đúng đề tài mới trước khi viết mã Phase 1.
+
+### 0.1 Repo & mã nền ✅
+- [x] Lưu trữ EndoLens vào `docs/archive/endolens/`, mã đầy đủ ở tag `archive/endolens` (PR #39)
 - [x] `rules.py`: gán PPE theo vị trí cơ thể, luật vùng + trạng thái máy, lọc báo động N/M khung
 - [x] `privacy.py`: làm mờ vùng đầu/mặt, xóa EXIF; 13 test chạy trên CI
-- [ ] Báo mentor việc đổi đề tài, xác nhận tiêu chí chấm A3 – A7 (xin gia hạn A3 nếu cần)
-- [ ] Đóng các issue EndoLens trên Kanban, tạo issue mới theo file này
+- [x] Xóa các nhánh cũ, chỉ giữ `main`
+
+### 0.2 Tài liệu quản lý dự án ✅
+- [x] README, ROADMAP (có căn cứ kỹ thuật và tài liệu tham khảo)
+- [x] Ghi lại quyết định đổi đề tài: [decisions/0001-pivot-to-safesight-edge.md](decisions/0001-pivot-to-safesight-edge.md)
+- [x] `docs/TEAM.md`: vai trò cho SafeSight, hai luồng thay đổi, chia việc với trợ lý AI
+- [x] `CONTRIBUTING.md`: luồng việc nhỏ / task chính, ví dụ nhánh và scope mới
+- [x] Mẫu PR có mục "Cách kiểm tra"; mẫu issue `Task theo ROADMAP` và `Báo lỗi`
+
+### 0.3 Kanban (người thực hiện chạy script)
+- [x] `scripts/setup_kanban.ps1`: đóng 6 issue EndoLens, tạo label, 5 milestone A3 – A7, 24 issue Phase 1 – 5, đổi tên board, (tùy chọn) cho admin bypass
+- [ ] Cài `gh`, đăng nhập, chạy script; kiểm tra board có 24 thẻ ở cột Todo
+
+### 0.4 Mentor
+- [ ] Gửi mentor thông báo đổi đề tài (kèm link ADR-0001), xác nhận tiêu chí chấm A3 – A7, xin gia hạn A3 nếu cần
+
+**Xong khi:** board chỉ còn issue SafeSight, mỗi issue có milestone + label + assignee; mentor đã phản hồi về đề tài mới.
 
 ---
 

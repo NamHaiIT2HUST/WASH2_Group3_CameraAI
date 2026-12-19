@@ -1,0 +1,29 @@
+name: Báo lỗi
+description: Hệ thống chạy sai, báo nhầm/bỏ sót, sập
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Hiện tượng
+      description: Chuyện gì xảy ra và bạn mong đợi điều gì
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Cách tái hiện
+      description: Lệnh đã chạy, nguồn camera/video, cấu hình vùng, phiên bản mô hình
+      placeholder: |
+        1. python -m src.safesight.detect --source 0 --weights models/v0.1-n.pt
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Môi trường
+      description: Hệ điều hành, Python, thiết bị (laptop / Pi 5 / Hailo), backend (torch / openvino / ncnn / hailo)
+  - type: markdown
+    attributes:
+      value: "⚠️ Không đính kèm ảnh/video có khuôn mặt chưa làm mờ."

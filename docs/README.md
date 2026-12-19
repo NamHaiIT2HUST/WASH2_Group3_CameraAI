@@ -9,6 +9,8 @@ Mục lục tài liệu theo từng bài tập của khóa.
 | [../README.md](../README.md) | Giới thiệu, cách hoạt động, điểm mới, KPI, dữ liệu, cài đặt |
 | [ROADMAP.md](ROADMAP.md) | Lộ trình theo các buổi (A3 → A7), lệnh tải dữ liệu |
 | [TEAM.md](TEAM.md) | Vai trò & trách nhiệm |
+| [decisions/](decisions/0001-pivot-to-safesight-edge.md) | Ghi lại các quyết định quan trọng (ADR). ADR-0001: chuyển đề tài sang SafeSight Edge |
+| [../scripts/setup_kanban.ps1](../scripts/setup_kanban.ps1) | Thiết lập Kanban: milestone A3 – A7, issue theo ROADMAP |
 
 ## Buổi 2 · A1 – Repo, quy trình Git & Kanban
 
