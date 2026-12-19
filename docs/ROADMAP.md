@@ -182,10 +182,10 @@ flowchart LR
 - [x] Mẫu PR có mục "Cách kiểm tra" và kiểm tra làm mờ mặt
 
 ### 0.3 GitHub & mentor (làm trên web)
-- [ ] Đóng 6 issue EndoLens còn mở (#25 – #29, #36), lý do *Not planned*
-- [ ] Cập nhật mục **About** của repo: mô tả + topics
-- [ ] Đóng / xóa Project board cũ "MoodLens - Nhóm 3 Kanban" (không dùng Kanban nữa)
-- [ ] Xóa nhánh local `docs/24-architecture` (commit chỉnh hướng dẫn gán nhãn EndoLens, không còn dùng)
+- [x] Đóng 6 issue EndoLens (#25 – #29, #36)
+- [x] Cập nhật mục **About** của repo: mô tả + 7 topics
+- [x] Đóng Project board cũ "MoodLens - Nhóm 3 Kanban"
+- [x] Xóa nhánh local `docs/24-architecture`
 - [ ] Gửi mentor thông báo đổi đề tài (kèm link ADR-0001), xác nhận tiêu chí chấm A3 – A7, xin gia hạn A3 nếu cần
 
 **Xong khi:** GitHub không còn issue EndoLens mở; mentor đã phản hồi về đề tài mới.
