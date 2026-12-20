@@ -456,7 +456,7 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [x] R4: v0.2 → SH17-test mAP50 0,462 → 0,634 (đạt mục tiêu ≥ 0,60), Construction-PPE 0,814 → 0,803; bỏ sót người không mũ 187 → 22
 - [x] R5: v0.2 + head-check, 2 luật kết hợp: ưu tiên an toàn (bỏ sót 9) / ưu tiên ít báo nhầm (báo nhầm 7)
 - [ ] `HeadCheck` khi chạy thật: đổi từ "thay thế detector" sang **kết hợp** (`--head-mode and|or`), mặc định dùng `models/v0.2-s.pt`
-- [ ] MLflow ghi đủ **params** (mô hình, dữ liệu, imgsz, ngưỡng, seed, commit), **metrics** (mAP50, mAP50-95, AP theo lớp, tỷ lệ báo nhầm `helmet` theo nhóm), **artifacts** (trọng số, bảng kết quả, biểu đồ); `mlflow ui` → chụp màn hình so sánh các run
+- [x] MLflow ghi đủ **params** (mô hình, dữ liệu, imgsz, ngưỡng, seed, commit), **metrics** (mAP50, mAP50-95, AP theo lớp, tỷ lệ báo nhầm `helmet` theo nhóm), **artifacts** (trọng số, bảng kết quả, biểu đồ); `mlflow ui` → chụp màn hình so sánh các run
 - [ ] UI: dòng **"Hỗ trợ an toàn – không thay thế cán bộ an toàn"** luôn hiển thị; mỗi hộp và mỗi cảnh báo **hiện confidence**
 - [ ] Video demo **1 phút từ webcam thật**: không đội mũ trong vùng → cảnh báo; bấm `m` bật máy → cảnh báo vùng cấm; dashboard hiện sự kiện; kèm 1 cảnh Pexels có mũ + áo để thấy không báo nhầm
 - [ ] PR có review (self-review dạng Comment theo checklist) + CI xanh

@@ -159,4 +159,10 @@ Experiment `safesight-a4`:
 - **Run mAP:** `eval-<mô hình>-<tập>`, gồm mAP tổng, mAP50 và recall từng lớp, thời gian suy luận.
 - **Run theo đầu:** `detector-*`, `detector+head-check-*`, `fusion-and-*`, gồm sensitivity và specificity kèm CI.
 - **Run huấn luyện:** Ultralytics ghi tự động vào experiment `runs/train`.
-- Mọi run có tag `git_commit`. Có 2 run trùng tên `*-v0.2-s` do chạy lại lúc thêm luật kết hợp; lấy run mới nhất.
+- Mọi run có tag `git_commit`.
+
+![MLflow so sánh R1–R5: tham số khác nhau (detector, head_weights, system, threshold) và sensitivity / specificity kèm CI 95%](img/a4-mlflow-compare.png)
+
+*Từ trái sang: R5 fusion-and (v0.2 + head-check), R4 detector v0.2-s, R1 detector v0.1-n, R3 v0.1-s + head-check, R2 detector v0.1-s.*
+
+- Ghi chú: Có 2 run trùng tên `*-v0.2-s` do chạy lại lúc thêm luật kết hợp; lấy run mới nhất.
