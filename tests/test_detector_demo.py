@@ -153,3 +153,9 @@ def test_run_machine_schedule_toggles_by_video_time(tmp_path):
     stats = run(str(video), det, CONFIGS / "zones.example.yaml", show=False, debounce=(3, 5), machine_schedule=1.0)
     first = {v.kind: t for t, v in stats.alerts}
     assert set(first) == {"missing:helmet", "intrusion"}  # máy chỉ chạy từ giây thứ 1 → có cảnh báo xâm nhập
+
+
+def test_is_live():
+    from src.safesight.detect import is_live
+
+    assert is_live("0") and is_live("rtsp://cam/1") and not is_live("video.mp4")

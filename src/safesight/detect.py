@@ -56,6 +56,10 @@ def check_display() -> None:
         ) from e
 
 
+def is_live(source: str) -> bool:
+    return source.isdigit() or source.lower().startswith(("rtsp://", "http://", "https://"))
+
+
 def log(message: str) -> None:
     print(f"{time.strftime('%H:%M:%S')}  {message}", flush=True)
 
@@ -87,6 +91,7 @@ def run(
     zones, machine = None, {}
     debouncer = AlarmDebouncer(n=debounce[0], m=debounce[1], release=max(1, int(src_fps * release_seconds)))
     writer, stats = None, RunStats()
+    live, written = is_live(source), 0  # camera trực tiếp: ghi theo đồng hồ thật để video không bị tua nhanh
     t0 = last = time.perf_counter()
     fps_ema = None
     try:
@@ -130,7 +135,11 @@ def run(
             vis = draw_overlay(frame, detections, zones, machine, debouncer.active, fps_ema, confidences)
 
             if writer is not None:
-                writer.write(vis)
+                # File video: mỗi khung ghi một lần. Camera: xử lý chậm hơn FPS camera → lặp khung cho khớp thời gian thật
+                copies = max(0, int((now - t0) * src_fps) + 1 - written) if live else 1
+                for _ in range(copies):
+                    writer.write(vis)
+                written += copies
             stats.frames += 1
             if show:
                 cv2.imshow(WINDOW, vis)

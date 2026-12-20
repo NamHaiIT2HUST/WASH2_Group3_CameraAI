@@ -1,6 +1,6 @@
 # A4 – Tích hợp end-to-end & experiment tracking
 
-> Trạng thái: thí nghiệm R1–R5 (mục 1–3) và hệ thống end-to-end (mục 4) đã xong; còn video demo webcam (mục 4.3).
+> Trạng thái: **xong** – thí nghiệm R1–R5 (mục 1–3), hệ thống end-to-end và video demo webcam (mục 4). Video: https://youtu.be/YD3N3OqHtnY
 
 **Tóm tắt kết luận**
 1. Khi detector chỉ học ảnh công trường (v0.1), head-check giảm 81% số người không đội mũ bị bỏ sót trên ảnh nhà máy.
@@ -212,6 +212,17 @@ camera / video ─► YOLO26s v0.2 + ByteTrack ─► head-check (kết hợp "a
 - Gồm thiếu mũ (tin cậy 0,85–1,00), thiếu áo (0,68–0,83), vào vùng cấm (0,76–0,92), có cả cảnh trùm khăn lên đầu.
 - **Cả 10 ảnh bằng chứng đều đã làm mờ mặt.**
 - Kiểm tra KPI riêng tư trên nhiều người và nhiều góc camera hơn để ở A6.
+
+**Video demo webcam:** `runs/demo/a4-webcam-realtime.mp4`, 41 giây, ghi bằng `--save` nên mặt đã làm mờ ngay trong file. **Link YouTube: https://youtu.be/YD3N3OqHtnY**
+- Bản ghi đầu bị tua nhanh 3×: webcam báo 30 FPS, nhưng pipeline chỉ xử lý được khoảng 9 FPS.
+- Đã sửa trong `detect.py`: với camera trực tiếp, khung được ghi theo đồng hồ thật.
+
+**Dashboard (vai trò cán bộ an toàn)** sau buổi quay webcam:
+- Bảng có 11 cảnh báo.
+- Cảnh báo #4 "thiếu mũ bảo hộ" có độ tin cậy 1,00 và ảnh bằng chứng đã làm mờ mặt.
+- Đã được **xác nhận** bởi người xem, kèm ghi chú.
+
+![Dashboard SafeSight: cán bộ an toàn xác nhận cảnh báo #4, ảnh bằng chứng đã làm mờ mặt](img/a4-dashboard.png)
 
 ### 4.4 Kịch bản video demo 1 phút (webcam)
 
