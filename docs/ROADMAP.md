@@ -460,7 +460,7 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [x] MLflow ghi đủ **params** (mô hình, dữ liệu, imgsz, ngưỡng, seed, commit), **metrics** (mAP50, mAP50-95, AP theo lớp, tỷ lệ báo nhầm `helmet` theo nhóm), **artifacts** (trọng số, bảng kết quả, biểu đồ); `mlflow ui` → chụp màn hình so sánh các run
 - [x] UI: dòng **"Hỗ trợ an toàn – không thay thế cán bộ an toàn"** luôn hiển thị; mỗi hộp và mỗi cảnh báo **hiện confidence** (dưới 0,5 → "cần người xem")
 - [x] Video demo **từ webcam thật** (41 giây): thiếu mũ/áo → cảnh báo kèm độ tin cậy, mặt đã làm mờ; bấm `m` → cảnh báo vùng cấm. https://youtu.be/YD3N3OqHtnY · ảnh dashboard xác nhận cảnh báo: `docs/experiments/img/a4-dashboard.png`
-- [ ] PR có review (self-review dạng Comment theo checklist) + CI xanh
+- [x] PR #44 có self-review + CI xanh, đã merge 20/12
 - [x] Kết luận thí nghiệm ghi trong `docs/experiments/a4-integration.md`
 
 ### 2.9 Tài liệu nền cho đề tài mới
@@ -472,39 +472,93 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 
 ---
 
-## Phase 3 · Tối ưu edge & benchmark (27/12 – 02/01) → A5
+## Phase 3 · Tối ưu edge & benchmark (21/12 – 02/01) → A5
 
-**Mục tiêu:** chạy thời gian thực trên thiết bị edge với số liệu đo đáng tin. Nền tảng chính: CPU laptop; Pi 5 / Hailo nếu mượn được.
+**Mục tiêu:** chọn được cấu hình chạy trên thiết bị biên dựa trên số liệu đáng tin: độ chính xác có CI 95%, ngưỡng có biện luận, độ tin cậy đã hiệu chỉnh, độ trễ đo đúng phương pháp.
+**Nhánh:** `feat/p3-benchmark` → PR → merge trước 01/01.
 
-### 3.1 Xuất mô hình (lệnh ở mục 3.2)
-- [ ] ONNX (tham chiếu), OpenVINO INT8 (laptop), NCNN / ExecuTorch (Pi 5 CPU)
-- [ ] (Nếu có Hailo) cài Hailo DFC trong WSL2 Ubuntu 22.04, xuất `format=hailo`, chép thư mục mô hình sang Pi
-- [ ] `detector.py` chọn backend qua `--backend`
+**Quyết định trước khi làm:**
 
-### 3.2 Benchmark (`benchmark.py`)
-- [ ] 20 khung khởi động + 200 khung đo, cùng `imgsz`; đo **end-to-end** (tiền xử lý + mô hình + hậu xử lý + luật), không chỉ thời gian mô hình
-- [ ] Báo cáo p50/p95, FPS, CPU %, RAM, nhiệt độ (Pi), kích thước mô hình
-- [ ] Bảng: laptop CPU · laptop giới hạn 4 nhân · Pi 5 CPU · Pi 5 + Hailo; FP32 vs INT8
+| Vấn đề | Chọn | Lý do |
+|---|---|---|
+| Thiết bị | (1) GPU Quadro RTX 3000 · (2) CPU i7 6 nhân / 12 luồng · (3) **CPU giới hạn 4 luồng** | (3) thay cho Pi 5 (4 nhân). Pi / Hailo là tùy chọn, không nằm trên đường găng |
+| Định dạng | PyTorch FP32 (tham chiếu) · ONNX FP32 (ONNX Runtime) · OpenVINO FP16 và **INT8** | Laptop dùng CPU Intel nên OpenVINO là backend tự nhiên. INT8 là cách thực tế để chạy trên CPU |
+| Mô hình | v0.2-s (đang dùng) và **v0.2-n** (ứng viên cho thiết bị biên, cần huấn luyện) | Bản `n` nhỏ hơn 4 lần, phù hợp CPU / Pi |
+| Tập dữ liệu | **Chọn** ngưỡng / nhiệt độ trên val (Construction-PPE val + SH17 val theo nhiếp ảnh gia). **Báo cáo** trên SH17-test | Không chọn bất cứ thứ gì trên test (bài học từ lần thử v0.2) |
+| CI 95% | Bootstrap 1.000 lần **theo ảnh** cho mAP50, sensitivity, specificity, ECE | Đúng yêu cầu chấm A5 |
 
-### 3.3 Tối ưu pipeline
-- [ ] Tách luồng đọc camera / suy luận / giao diện (hàng đợi 1 phần tử, bỏ khung cũ)
-- [ ] Thử `imgsz` 480 và 640; chọn điểm cân bằng
+### 3.0 Chuẩn bị (bạn chạy)
+- [ ] Cài thư viện xuất mô hình: `pip install onnx onnxslim openvino`, khoảng 80 MB. Thêm vào `requirements-ml.txt`
+- [ ] Huấn luyện **v0.2-n**, cùng công thức với v0.2-s (`cppe-sh17.yaml`, 30 epoch, từ `v0.1-n.pt`), khoảng 50 phút
 
-### 3.4 Ngưỡng & độ tin cậy (`thresholds.py`)
-- [ ] mAP theo lớp trước/sau INT8
-- [ ] Ngưỡng riêng từng lớp theo ngân sách báo động (mục 3.5), chọn trên val, báo cáo trên test
-- [ ] Calibration (temperature scaling), biểu đồ reliability, ECE trước/sau INT8
+### 3.1 Xuất mô hình (`src/safesight/export.py`)
+- [ ] Một lệnh xuất ra:
+  - detector v0.2-s / v0.2-n sang ONNX, OpenVINO FP16 và OpenVINO INT8. Dữ liệu hiệu chuẩn INT8 lấy từ val, không lấy từ test
+  - head-check sang ONNX / OpenVINO
+- [ ] `detect.py --weights` nhận được `.onnx` và thư mục `_openvino_model` (Ultralytics tự chọn backend); thêm `--threads` để giới hạn luồng CPU
+- [ ] Bảng kích thước mô hình (MB) theo định dạng
 
-### 3.5 Bài nộp A5 (02/01)
+### 3.2 Độ chính xác có CI 95% (`src/safesight/metrics.py`)
+- [ ] Lưu dự đoán từng ảnh **một lần**, rồi tính lại AP50 theo lớp trên 1.000 mẫu bootstrap theo ảnh. Không chạy lại mô hình 1.000 lần
+- [ ] Kiểm chứng: AP50 tự tính lệch ≤ 0,01 so với Ultralytics `val` trên cùng dự đoán (test)
+- [ ] Bảng: định dạng × mô hình × mAP50 [CI] trên SH17-test và Construction-PPE val. Trọng tâm: **INT8 mất bao nhiêu mAP**
 
-- [ ] `docs/benchmark.md` (tên file theo yêu cầu bài) gồm:
-  - Định nghĩa metric: mAP50 / mAP50-95 (theo lớp); **sensitivity / specificity mức người** cho vi phạm "thiếu mũ" (đúng = người không đội mũ được cảnh báo; sai = người đội mũ bị cảnh báo); tất cả kèm **CI 95% bootstrap** 1.000 lần theo ảnh
-  - **Chọn ngưỡng có biện luận**: chọn trên val theo ngân sách báo động (≤ 2 báo động giả/giờ) hoặc ưu tiên sensitivity ≥ 0,90; báo cáo specificity tương ứng trên test
-  - **Calibration**: ECE (10 bin), **reliability diagram** trước / sau temperature scaling, trước / sau INT8
-  - **Latency**: 20 khung warm-up + 200 khung đo, cùng `imgsz`, đo end-to-end; p50 / p95 / FPS
-  - Bảng **định dạng × thiết bị × mAP × p50 / p95 × FPS**: PyTorch / ONNX / OpenVINO INT8 trên CPU laptop (+ GPU laptop; + Pi 5 nếu có) – tối thiểu 2 định dạng × 2 thiết bị
-  - **Kết luận chọn cấu hình** cho demo và cho thiết bị biên
-- [ ] `src/safesight/benchmark.py` tái lập được bằng một lệnh
+### 3.3 Độ trễ (`src/safesight/benchmark.py`)
+- [ ] Bộ khung cố định: 200 ảnh SH17-test và 200 khung video Pexels, lưu danh sách để tái lập
+- [ ] Phương pháp:
+  - **20 khung warm-up**, rồi **200 khung đo**, cùng `imgsz` (640, thêm 480), `batch=1`
+  - Đo **end-to-end**: đọc ảnh → tiền xử lý → mô hình → hậu xử lý → head-check → luật
+  - Ghi thời gian **từng giai đoạn** và **p50 / p95 / FPS**
+- [ ] Ghi kèm: CPU %, RAM (psutil), kích thước mô hình, cấu hình máy, số luồng. Mỗi cấu hình là một run MLflow (experiment `safesight-a5`)
+- [ ] Bảng **định dạng × thiết bị × mAP × p50 / p95 × FPS**: ít nhất 3 định dạng × 3 thiết bị
+
+### 3.4 Ngưỡng có biện luận (`src/safesight/thresholds.py`)
+- [ ] Đơn vị đánh giá là **từng đầu / người** (giao thức của `eval_head.py`), lớp dương = không đội mũ
+- [ ] Quét trên val:
+  - ngưỡng tin cậy của detector (0,25 – 0,60),
+  - ngưỡng head-check (0,3 – 0,8). Head-check chọn trên `head-crops/val`, tập nó chưa học,
+  - luật kết hợp (`and` / `or`)
+- [ ] **Tiêu chí:** tối đa specificity với điều kiện **sensitivity ≥ 0,95**. Lý do: bỏ sót một người không đội mũ nguy hiểm hơn một lần báo nhầm
+  - Ngân sách "≤ 2 báo động giả / giờ" chưa đo được vì không có video dài. Phase 4 đo trên video 30 phút
+- [ ] Báo cáo sensitivity / specificity [CI] trên SH17-test tại ngưỡng đã chọn. Đặt ngưỡng đó làm mặc định trong `detect.py`
+
+### 3.5 Hiệu chỉnh độ tin cậy (`src/safesight/calibration.py`)
+- [ ] **Head-check** (quyết định cảnh báo mũ):
+  - reliability diagram và **ECE 10 bin** trên test,
+  - **temperature scaling** fit trên val,
+  - so sánh trước / sau hiệu chỉnh, và PyTorch so với INT8
+- [ ] **Detector:** độ tin cậy của mỗi hộp so với việc hộp đó đúng hay sai (khớp IoU ≥ 0,5) cho `person`, `helmet`, `no_helmet`. Temperature fit trên logit(conf) ở val. Trước / sau INT8
+- [ ] Hình PNG trong `docs/experiments/img/`, kèm phần thảo luận: hiệu chỉnh xong thì "tin cậy 0,8" có đúng khoảng 80% hay không
+
+### 3.6 Tối ưu pipeline (nếu còn thời gian)
+- [ ] Tách luồng đọc camera và suy luận (hàng đợi 1 phần tử, bỏ khung cũ)
+- [ ] Chọn `imgsz` 480 hoặc 640 dựa trên bảng ở mục 3.3
+
+### 3.7 Bài nộp A5 (02/01)
+- [ ] `docs/benchmark.md`:
+  - định nghĩa metric,
+  - bảng độ chính xác có CI (3.2),
+  - ngưỡng và lý do chọn (3.4),
+  - calibration (3.5),
+  - bảng độ trễ (3.3),
+  - **kết luận chọn cấu hình** cho demo laptop và cho thiết bị biên,
+  - giới hạn
+- [ ] Tái lập bằng một lệnh: `python -m src.safesight.benchmark --config configs/benchmark.yaml`
+- [ ] PR có self-review + CI xanh. Nộp link `docs/benchmark.md`, link PR và ảnh MLflow `safesight-a5`
+
+### Lịch
+
+| Ngày | Việc | Ai |
+|---|---|---|
+| 21/12 | 3.0 cài thư viện, huấn luyện v0.2-n · mình viết `export.py` | Bạn chạy, mình code |
+| 22 – 23/12 | 3.1 xuất mô hình · 3.2 `metrics.py` (mAP có CI) | Mình code, bạn chạy export |
+| 24 – 25/12 | 3.3 `benchmark.py`, chạy toàn bộ bảng độ trễ (khoảng 30 phút) | Mình code, bạn chạy |
+| 26/12 | **Nộp A4** · 3.4 ngưỡng | |
+| 27 – 28/12 | 3.5 calibration | |
+| 29 – 31/12 | `docs/benchmark.md`, kết luận, PR | |
+| 01 – 02/01 | Dự phòng · **nộp A5** | |
+
+**Xong khi:** có bảng định dạng × thiết bị kèm CI, ngưỡng được biện luận, reliability diagram, và một câu kết luận chọn cấu hình dựa trên số liệu. Ví dụ: "OpenVINO INT8 v0.2-n, 4 luồng: p95 … ms, mAP giảm … [CI]".
 
 ---
 
