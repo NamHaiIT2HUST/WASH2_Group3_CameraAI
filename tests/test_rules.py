@@ -103,3 +103,10 @@ def test_debouncer_ignores_single_frame_flicker():
 def test_group_by_person():
     vs = [Violation(1, "missing:vest", "a"), Violation(2, "intrusion", "a"), Violation(1, "missing:helmet", "a")]
     assert group_by_person(vs) == [(1, "a", ["missing:helmet", "missing:vest"]), (2, "a", ["intrusion"])]
+
+
+def test_head_cut_off_by_frame_skips_head_ppe_only():
+    cut = Detection("person", 0.9, (40, 0, 60, 90), track_id=5)  # đầu nằm ngoài mép trên khung
+    got = check_frame([cut], [PRESS], {"press": True})
+    assert Violation(5, "missing:helmet", "press") not in got
+    assert Violation(5, "missing:vest", "press") in got and Violation(5, "intrusion", "press") in got

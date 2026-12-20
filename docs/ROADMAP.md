@@ -192,7 +192,7 @@ flowchart LR
 
 ---
 
-## Phase 1 · Prototype v0.1 (19 – 22/12) → A3
+## Phase 1 · Prototype v0.1 (19 – 22/12) → A3 ✅
 
 **Mục tiêu:** mô hình phát hiện PPE đầu tiên chạy trên webcam cùng luật an toàn, có số liệu đánh giá **trung thực** (tập test khác nguồn) và video demo để nộp A3.
 
@@ -281,7 +281,7 @@ python -m src.safesight.data.check_split data/raw/construction-ppe/images/train 
 
 - [x] Lệnh kiểm tra GPU in ra `True Quadro RTX 3000` (torch 2.11 + CUDA 12.8, ultralytics 8.4.249)
 - [x] Thống kê và kết quả `check_split` đã ghi vào [experiments/a3-prototype.md](experiments/a3-prototype.md) mục 2.1: 800 train / 200 val, không có tập test, không rò rỉ train ↔ val
-- [ ] Xem `runs/stats/construction-ppe/samples.jpg` để kiểm tra nhãn bằng mắt
+- [x] Kiểm tra nhãn bằng mắt (thay bằng thư viện ca sai + kiểm tra 60 ca `helmet`, mục 1.5)
 
 ### 1.3 Tập test khác nguồn: SH17 chia theo nhiếp ảnh gia 🧑‍💻 viết · 🙋 chạy (D2 – D3)
 
@@ -291,7 +291,7 @@ python -m src.safesight.data.check_split data/raw/construction-ppe/images/train 
 - [x] 🧑‍💻 Xác minh thứ tự 17 lớp bằng đối chiếu nhãn YOLO ↔ VOC → `configs/data/sh17.yaml`
 - [x] 🧑‍💻 Kiểm tra cách chia chính thức: **91,8% ảnh val có nhiếp ảnh gia đã xuất hiện trong train** (rò rỉ, khớp nghiên cứu ở mục 3.4)
 - [x] 🧑‍💻 `src/safesight/data/convert_sh17.py`: ánh xạ sang 12 lớp Construction-PPE (`person, helmet, vest, gloves`; **`no_helmet` suy ra từ `head` không có mũ đè lên**), chia **theo nhiếp ảnh gia** (test 1.644 ảnh / 201 nhiếp ảnh gia, không trùng train), thu nhỏ ảnh về cạnh dài 1280 px, bỏ EXIF → `configs/data/sh17-cppe.yaml`
-- [ ] 🙋 Chạy chuyển đổi:
+- [x] 🙋 Chạy chuyển đổi (train 6.455 / test 1.644 ảnh):
   ```bash
   python -m src.safesight.data.convert_sh17 data/raw/sh17 --out data/raw/sh17-cppe
   ```
@@ -315,12 +315,13 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 
 - [x] 🧑‍💻 `src/safesight/evaluate.py`: chạy `model.val` cho nhiều mô hình × nhiều tập (tự chọn split `test` nếu có) → `results.md` (AP theo lớp) + `results.json`
 - [x] 🧑‍💻 `src/safesight/data/error_gallery.py`: ghép dự đoán với nhãn (IoU ≥ 0,5) → bỏ sót / báo nhầm / nhầm lớp; lưu ảnh lỗi có chú thích, **đã làm mờ đầu**, kèm `summary.md`
-- [ ] 🙋 Chạy:
+- [x] 🙋 Chạy `evaluate` (kết quả ở báo cáo A3 mục 4.3: SH17 mAP50 0,445 / 0,462; `error_gallery` cần chạy lại sau khi sửa lỗi):
   ```bash
   python -m src.safesight.evaluate --weights models/v0.1-n.pt models/v0.1-s.pt --data configs/data/construction-ppe.yaml configs/data/sh17-cppe.yaml --device 0 --out runs/eval/v0.1
   python -m src.safesight.data.error_gallery --weights models/v0.1-s.pt --data configs/data/sh17-cppe.yaml --device 0 --out runs/errors/v0.1-s-sh17 --top 20
   ```
-- [ ] 🧑‍💻 Phân tích: mức suy giảm công trường → nhà máy; nhóm nguyên nhân của 20 ca sai; chọn hướng cải thiện
+- [x] 🙋 Chạy `error_gallery` (có `--audit helmet`) trên SH17-test
+- [x] 🧑‍💻 Phân tích (báo cáo A3 mục 4.3, 5): mAP50 5 lớp giảm 0,83 → 0,45 khi sang nhà máy; kiểm tra 60 ca `helmet`: **50% là mô hình gọi mũ thường / khăn hijab là mũ bảo hộ**, 33% bỏ sót (chủ yếu người tí hon), 12% nhãn SH17 thiếu → hướng cải thiện: bước kiểm tra vùng đầu (Phase 2, mục 2.10)
 
 ### 1.6 Detector & demo webcam 🧑‍💻 viết (D2) ✅ · 🙋 chạy (D3)
 
@@ -334,14 +335,15 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   - Phím: `m` bật/tắt trạng thái máy, `q` / Esc thoát; `--machine-on`, `--no-track`, `--no-show`
   - Luồng: khung → `Detector` (ByteTrack) → `check_frame` → `AlarmDebouncer` → `draw` → hiển thị; **mặc định làm mờ vùng đầu trước khi hiển thị và ghi video** (`--no-blur` chỉ để gỡ lỗi)
 - [x] Test: `Detector` với mô hình giả (trả kết quả cố định); `draw` không lỗi với khung trống / nhiều hộp; `detect` chạy hết một video tổng hợp 10 khung ở chế độ không hiển thị
-- [ ] 🙋 Chạy và quay màn hình:
+- [x] Thêm `--machine-schedule` (máy tự đổi trạng thái theo thời gian video) và luật bỏ qua mũ/kính khi đầu nằm ngoài khung hình
+- [x] Chạy trên 3 video Pexels (thay cho webcam vì chưa có đồ bảo hộ), ghép video demo `runs/demo/a3-demo.mp4` (43,6 giây):
   ```bash
   python -m src.safesight.detect --source 0 --weights models/v0.1-n.pt --zones configs/zones.example.yaml --save data/demo/a3-demo.mp4
   ```
 
 ### 1.7 Báo cáo & nộp A3 🧑‍💻 viết · 🙋 nộp (D3 – D4)
 
-- [ ] 🧑‍💻 `docs/experiments/a3-prototype.md`:
+- [x] 🧑‍💻 `docs/experiments/a3-prototype.md`:
   1. Mục tiêu & phạm vi prototype
   2. Dữ liệu: Construction-PPE (thống kê, mất cân bằng lớp), tập test tự quay (kịch bản, số ảnh, cách tách tránh rò rỉ)
   3. Cấu hình huấn luyện (mô hình, epoch, imgsz, seed, phần cứng)
@@ -349,7 +351,8 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   5. Phân tích lỗi: 20 ca sai theo nhóm nguyên nhân, kèm ảnh đã làm mờ
   6. Demo: luồng xử lý, FPS đo được, link video
   7. Hạn chế & kế hoạch Phase 2
-- [ ] 🙋 Video demo 1 – 2 phút (theo kịch bản v01 – v05, có bật/tắt máy bằng phím `m`); tải lên YouTube (không công khai) hoặc Drive
+- [x] Video demo `runs/demo/a3-demo.mp4` (3 cảnh Pexels, máy chạy theo lịch 3 giây)
+- [ ] 🙋 Tải video demo lên YouTube (không công khai) hoặc Google Drive
 - [ ] 🙋 Nộp LMS: link repo + link video + link báo cáo; tích các mục Phase 1 trong file này
 
 ### 1.8 Rủi ro riêng của Phase 1
@@ -407,6 +410,16 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [ ] Tải SH17; `src/safesight/data/map_classes.py` ánh xạ lớp SH17 → bộ lớp chung (SH17 không có lớp `no_*`: suy ra "thiếu mũ" từ lớp `Head` không có `Helmet` đè lên)
 - [ ] Huấn luyện v0.2 trên Construction-PPE + SH17; so sánh với v0.1 trên **cùng tập test**
 - [ ] Ghi thí nghiệm bằng MLflow (tham số, mAP theo lớp, đường dẫn trọng số)
+
+### 2.10 Kiểm tra lại vùng đầu (head-check) – tính mới của dự án
+
+**Căn cứ:** kiểm tra 60 ca lỗi `helmet` trên SH17 (báo cáo A3 mục 5.1): một nửa là mô hình coi **mũ lưỡi trai, mũ vải, khăn hijab** là mũ bảo hộ → người không được bảo vệ mà không bị cảnh báo.
+
+- [ ] `src/safesight/data/make_head_crops.py`: cắt vùng đầu từ nhãn có sẵn → 2 lớp `helmet` / `no_helmet` (Construction-PPE: `helmet`, `no_helmet`; SH17-train: `helmet`, `head` không mũ – trong đó có rất nhiều mũ thường, khăn, tóc làm **mẫu âm khó**); giữ đúng cách chia train/test theo nguồn
+- [ ] Huấn luyện bộ phân loại nhỏ `yolo26n-cls` trên ảnh cắt 96×96 (vài MB, ~1 – 2 ms/ảnh)
+- [ ] `src/safesight/head_check.py`: với mỗi người trong vùng giám sát, cắt vùng đầu → phân loại → **bỏ phiếu theo `track_id`** qua K khung → kết hợp với kết quả detector trong `rules.py`
+- [ ] Đánh giá trên SH17-test: tỷ lệ báo nhầm `helmet` (riêng nhóm mũ thường và nhóm khăn trùm đầu), recall `no_helmet`, trước / sau head-check
+- [ ] Kiểm tra lại 60 ca trong `audit-helmet` để xác nhận cải thiện
 
 ### 2.9 Tài liệu nền cho đề tài mới
 - [ ] `docs/dataset_card.md`: dataset, licence, phân bố lớp, cách tách tập, giới hạn

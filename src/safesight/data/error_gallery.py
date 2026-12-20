@@ -80,6 +80,14 @@ def load_gt(label: Path, names: list[str], w: int, h: int) -> list[tuple[str, Bo
 COLORS = {"bỏ sót": (0, 140, 255), "báo nhầm": (40, 40, 220), "nhầm lớp": (220, 40, 220)}
 
 
+def error_label(e: Error) -> str:
+    if e.kind == "bỏ sót":
+        return f"bỏ sót {e.gt}"
+    if e.kind == "báo nhầm":
+        return f"báo nhầm {e.pred} {e.conf:.2f}"
+    return f"{e.gt} → {e.pred} {e.conf:.2f}"
+
+
 def annotate(img: np.ndarray, gts: list[tuple[str, Box]], errors: list[Error]) -> np.ndarray:
     from ..draw import _put_texts
 
@@ -89,10 +97,43 @@ def annotate(img: np.ndarray, gts: list[tuple[str, Box]], errors: list[Error]) -
     for e in errors:
         x1, y1, x2, y2 = (int(v) for v in e.box)
         cv2.rectangle(img, (x1, y1), (x2, y2), COLORS[e.kind], max(2, int(3 * scale)))
-        label = {"bỏ sót": f"bỏ sót {e.gt}", "báo nhầm": f"báo nhầm {e.pred} {e.conf:.2f}",
-                 "nhầm lớp": f"{e.gt} → {e.pred} {e.conf:.2f}"}[e.kind]
+        label = error_label(e)
         texts.append((label, (x1, max(0, y1 - int(22 * scale))), int(18 * scale), COLORS[e.kind]))
     return _put_texts(img, texts)
+
+
+def labeled_classes(label_dir: Path, names: list[str]) -> set[str]:
+    """Các lớp thực sự có nhãn trong tập (lớp không bao giờ được gán nhãn thì dự đoán của nó không thể chấm)."""
+    found = set()
+    for f in label_dir.glob("*.txt"):
+        found |= {names[b[0]] for b in parse_label_file(f, len(names))[0]}
+    return found
+
+
+def keep_for_ranking(e: Error, min_side: float) -> bool:
+    """Bỏ lỗi trên vật quá nhỏ (người tí hon ở ảnh chụp toàn cảnh) khỏi việc xếp hạng ảnh."""
+    x1, y1, x2, y2 = e.box
+    return min(x2 - x1, y2 - y1) >= min_side
+
+
+def save_crops(img: np.ndarray, path: Path, errors: list[Error], cls: str, out: Path, start: int, margin: float = 0.6) -> int:
+    """Cắt riêng từng ca lỗi liên quan tới `cls` (kèm vùng xung quanh) để kiểm tra nhãn bằng mắt."""
+    h, w = img.shape[:2]
+    n = start
+    for e in errors:
+        if cls not in (e.gt, e.pred):
+            continue
+        x1, y1, x2, y2 = e.box
+        mx, my = (x2 - x1) * margin, (y2 - y1) * margin
+        crop = img[max(0, int(y1 - my)):min(h, int(y2 + my)), max(0, int(x1 - mx)):min(w, int(x2 + mx))].copy()
+        if crop.size == 0:
+            continue
+        cx1, cy1 = int(x1 - max(0, int(x1 - mx))), int(y1 - max(0, int(y1 - my)))
+        cv2.rectangle(crop, (cx1, cy1), (cx1 + int(x2 - x1), cy1 + int(y2 - y1)), COLORS[e.kind], 2)
+        crop = cv2.resize(crop, (256, int(256 * crop.shape[0] / crop.shape[1])))
+        n += 1
+        cv2.imwrite(str(out / f"{n:03d}_{e.kind.replace(' ', '-')}_{error_label(e).replace(' ', '_').replace('→', 'to')}_{path.stem}.jpg"), crop)
+    return n
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -102,7 +143,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--top", type=int, default=20)
     ap.add_argument("--conf", type=float, default=0.35)
-    ap.add_argument("--focus", nargs="+", default=["no_helmet", "helmet", "Person", "vest", "no_vest"])
+    ap.add_argument("--focus", nargs="+", default=["no_helmet", "helmet", "Person", "vest"])
+    ap.add_argument("--min-side", type=float, default=24, help="Cạnh nhỏ nhất (pixel) để lỗi được tính khi xếp hạng ảnh")
+    ap.add_argument("--audit", default=None, help="Lưu crop từng ca lỗi của lớp này vào <out>/audit-<lớp> (KHÔNG làm mờ, "
+                    "chỉ dùng nội bộ để kiểm tra nhãn – thư mục runs/ không được commit)")
+    ap.add_argument("--audit-max", type=int, default=60)
     ap.add_argument("--device", default=None)
     args = ap.parse_args(argv)
 
@@ -113,42 +158,55 @@ def main(argv: list[str] | None = None) -> None:
     split = "test" if data.get("test") else "val"
     names = [data["names"][i] for i in sorted(data["names"])]
     img_dir = Path(data[split])
+    label_dir = img_dir.parent.parent / "labels" / img_dir.name
+    gradable = labeled_classes(label_dir, names)
+    print(f"Lớp có nhãn trong tập (chỉ chấm các lớp này): {sorted(gradable)}")
     model = YOLO(args.weights)
 
-    per_image, totals = [], Counter()
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    audit_dir = out / f"audit-{args.audit}" if args.audit else None
+    if audit_dir:
+        audit_dir.mkdir(exist_ok=True)
+    n_audit = 0
+
+    per_image, totals, all_rows = [], Counter(), []
     for path in list_images(img_dir):
         img = cv2.imread(str(path))
         if img is None:
             continue
         h, w = img.shape[:2]
-        gts = load_gt(img_dir.parent.parent / "labels" / img_dir.name / f"{path.stem}.txt", names, w, h)
+        gts = load_gt(label_dir / f"{path.stem}.txt", names, w, h)
         r = model.predict(img, conf=args.conf, verbose=False, device=args.device)[0]
         preds = [(r.names[int(c)], float(s), tuple(map(float, b)))
-                 for b, s, c in zip(r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy(), r.boxes.cls.cpu().numpy())]
+                 for b, s, c in zip(r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy(), r.boxes.cls.cpu().numpy())
+                 if r.names[int(c)] in gradable]
         errors = match(gts, preds)
         for e in errors:
             totals[(e.kind, e.gt or e.pred)] += 1
-        score = sum(1 for e in errors if (e.gt or e.pred) in args.focus)
+            all_rows.append([path.name, e.kind, e.gt, e.pred, "" if e.conf is None else f"{e.conf:.3f}",
+                             *(f"{v:.0f}" for v in e.box)])
+        if audit_dir and n_audit < args.audit_max:
+            n_audit = save_crops(img, path, errors, args.audit, audit_dir, n_audit)
+        score = sum(1 for e in errors if (e.gt or e.pred) in args.focus and keep_for_ranking(e, args.min_side))
         if score:
             per_image.append((score, path, gts, errors))
 
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
     per_image.sort(key=lambda t: -t[0])
+    for rank, (score, path, gts, errors) in enumerate(per_image[: args.top], 1):
+        cv2.imwrite(str(out / f"{rank:02d}_{path.stem}.jpg"), annotate(cv2.imread(str(path)), gts, errors))
     with open(out / "errors.csv", "w", newline="", encoding="utf-8") as f:
         wr = csv.writer(f)
-        wr.writerow(["image", "kind", "gt", "pred", "conf"])
-        for rank, (score, path, gts, errors) in enumerate(per_image[: args.top], 1):
-            img = annotate(cv2.imread(str(path)), gts, errors)
-            cv2.imwrite(str(out / f"{rank:02d}_{path.stem}.jpg"), img)
-            for e in errors:
-                wr.writerow([path.name, e.kind, e.gt, e.pred, "" if e.conf is None else f"{e.conf:.3f}"])
+        wr.writerow(["image", "kind", "gt", "pred", "conf", "x1", "y1", "x2", "y2"])
+        wr.writerows(all_rows)
 
     lines = ["| Loại lỗi | Lớp | Số lượng |", "|---|---|---|"]
     lines += [f"| {k} | `{c}` | {n} |" for (k, c), n in sorted(totals.items(), key=lambda t: -t[1])]
     (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
     print(f"\nĐã lưu {min(args.top, len(per_image))} ảnh lỗi (đã làm mờ đầu) vào {out}")
+    if audit_dir:
+        print(f"Đã lưu {n_audit} crop kiểm tra nhãn lớp `{args.audit}` vào {audit_dir}")
 
 
 if __name__ == "__main__":

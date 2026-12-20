@@ -54,8 +54,9 @@ Camera → YOLO phát hiện người + đồ bảo hộ (trên Hailo-8L)
 | Dataset | Vai trò | Licence |
 |---|---|---|
 | [Ultralytics Construction-PPE](https://docs.ultralytics.com/datasets/detect/construction-ppe) | Huấn luyện chính: mũ, áo, găng, ủng, kính + các lớp **thiếu PPE** (`no_helmet`, `no_vest`…) | CC BY 4.0 |
-| [SH17](https://github.com/ahmadmughees/SH17dataset) | Bổ sung: 8.099 ảnh nhà máy, 17 lớp (đầu, mặt, tay, mũ, áo, khẩu trang…) | CC BY-NC-SA 4.0 (chỉ phi thương mại) |
-| Video tự quay | Kiểm thử thực tế, demo; chỉ quay thành viên nhóm có đồng ý | Nội bộ, không công bố |
+| [SH17](https://github.com/ahmadmughees/SH17dataset) | **Tập test khác miền** (ảnh nhà máy, chia theo nhiếp ảnh gia) và dữ liệu bổ sung | CC BY-NC-SA 4.0 (chỉ phi thương mại) |
+| [Video Pexels](https://www.pexels.com/license/) | Video demo | Giấy phép Pexels (miễn phí) |
+| Video tự quay | Kiểm thử thực tế (Phase 4); chỉ quay người có đồng ý | Nội bộ, không công bố |
 
 Lệnh tải dữ liệu: xem [docs/ROADMAP.md](docs/ROADMAP.md#9-dữ-liệu--lệnh-tải). Dữ liệu đặt trong `data/` (đã chặn trong `.gitignore`), **không commit**.
 
@@ -106,6 +107,23 @@ Chạy test:
 ```bash
 pytest -v
 ```
+
+## Chạy demo & đánh giá
+
+Cần `pip install -r requirements-ml.txt` và trọng số mô hình trong `models/` (không có trong repo).
+
+```bash
+# Demo trên webcam: [m] bật/tắt máy, [q] thoát
+python -m src.safesight.detect --source 0 --weights models/v0.1-s.pt
+
+# Demo trên video, máy tự đổi trạng thái mỗi 3 giây, ghi video đã làm mờ vùng đầu
+python -m src.safesight.detect --source video.mp4 --weights models/v0.1-s.pt --no-show --machine-schedule 3 --save runs/demo/out.mp4
+
+# AP theo lớp trên tập cùng nguồn và tập khác miền
+python -m src.safesight.evaluate --weights models/v0.1-n.pt models/v0.1-s.pt --data configs/data/construction-ppe.yaml configs/data/sh17-cppe.yaml --out runs/eval/v0.1
+```
+
+Kết quả prototype v0.1 và phân tích lỗi: [docs/experiments/a3-prototype.md](docs/experiments/a3-prototype.md).
 
 ## Ví dụ dùng luật an toàn
 
