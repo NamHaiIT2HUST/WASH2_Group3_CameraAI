@@ -206,7 +206,12 @@ camera / video ─► YOLO26s v0.2 + ByteTrack ─► head-check (kết hợp "a
 1. Người bị cắt ở mép dưới khung hình: vùng đầu cao bằng 0,6 lần bề rộng hộp người.
 2. Luôn làm mờ thêm các hộp `helmet` / `no_helmet` / kính của detector, nới rộng 30%, vì đó chính là vị trí đầu.
 
-Đã thêm test cho trường hợp ngồi sát camera. KPI "100% ảnh bằng chứng đã làm mờ mặt" cần kiểm tra lại trên video webcam (A6).
+Đã thêm test cho trường hợp ngồi sát camera.
+
+**Kiểm tra lại trên webcam:** quay lại sau khi sửa, ghi được 10 sự kiện.
+- Gồm thiếu mũ (tin cậy 0,85–1,00), thiếu áo (0,68–0,83), vào vùng cấm (0,76–0,92), có cả cảnh trùm khăn lên đầu.
+- **Cả 10 ảnh bằng chứng đều đã làm mờ mặt.**
+- Kiểm tra KPI riêng tư trên nhiều người và nhiều góc camera hơn để ở A6.
 
 ### 4.4 Kịch bản video demo 1 phút (webcam)
 
