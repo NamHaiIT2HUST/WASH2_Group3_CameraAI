@@ -68,6 +68,27 @@ def to_markdown(results: list[dict]) -> str:
     return "\n".join(out) + "\n"
 
 
+def run_metrics(r: dict) -> dict:
+    """Chỉ số tổng + mAP50 / recall theo lớp (tên metric MLflow không chứa ký tự lạ)."""
+    m = {k.replace("-", "_").replace("Box_", "box_"): v for k, v in r["overall"].items()}
+    for row in r["classes"]:
+        cls = row["Class"].lower()
+        m[f"{cls}_mAP50"], m[f"{cls}_R"] = row["mAP50"], row["Box-R"]
+    m["inference_ms"] = r["speed_ms"].get("inference", 0.0)
+    return m
+
+
+def log_results(results: list[dict], experiment: str, imgsz: int, artifacts: list[Path]) -> None:
+    from .tracking import log_run
+
+    for r in results:
+        name = f"eval-{Path(r['weights']).stem}-{Path(r['data']).stem}"
+        params = {"weights": r["weights"], "data": r["data"], "split": r["split"], "imgsz": imgsz,
+                  "system": "detector", "protocol": "ultralytics val (mAP)"}
+        log_run(experiment, name, params, run_metrics(r), artifacts)
+    print(f"Đã ghi {len(results)} run vào MLflow (experiment `{experiment}`)")
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Đánh giá mô hình, xuất AP theo lớp")
     ap.add_argument("--weights", nargs="+", required=True)

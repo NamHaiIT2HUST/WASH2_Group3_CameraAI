@@ -4,6 +4,8 @@ Giao thức (định vị theo nhãn – "oracle localization"): mỗi đầu tr
   - Detector: "có mũ" nếu một hộp dự đoán `helmet` che ≥ 30% đầu và tin cậy hơn mọi hộp `no_helmet` che đầu đó.
   - Head-check: bộ phân loại chạy trên ảnh cắt vuông quanh đầu (cùng cách cắt khi chạy thật).
 Lớp dương = KHÔNG đội mũ (vi phạm): sensitivity = vi phạm được phát hiện; specificity = người đội mũ không bị báo nhầm.
+  - Kết hợp (luật định trước, chưa chọn theo test): "cả hai đồng ý mới coi là đội mũ" (ưu tiên an toàn) và
+    "một bên nói có mũ là đủ" (ưu tiên ít báo nhầm).
 Khoảng tin cậy 95% bằng bootstrap theo ảnh. Có thể ghi hai run (detector / head-check) vào MLflow.
 
     python -m src.safesight.eval_head --data configs/data/sh17-cppe.yaml --detector models/v0.1-s.pt \
@@ -113,7 +115,7 @@ def main(argv: list[str] | None = None) -> None:
     detector = YOLO(args.detector)
     clf = HeadClassifier(args.head, device=args.device)
 
-    det_counts, head_counts, all_gt, all_probs, n_heads = [], [], [], [], 0
+    det_counts, head_counts, and_counts, or_counts, all_gt, all_probs, n_heads = [], [], [], [], [], [], 0
     for path in list_images(img_dir):
         label = lbl_dir / f"{path.stem}.txt"
         img = cv2.imread(str(path))
@@ -132,14 +134,20 @@ def main(argv: list[str] | None = None) -> None:
                  for b, s, k in zip(r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy(), r.boxes.cls.cpu().numpy())]
         gt = [g for g, _ in heads]
         probs = clf.prob_helmet([square_crop(img, b, 0.3, clf.imgsz) for _, b in heads])
-        det_counts.append(counts_for(gt, [detector_says_helmet(b, preds) for _, b in heads]))
-        head_counts.append(counts_for(gt, [p >= args.threshold for p in probs]))
+        det = [detector_says_helmet(b, preds) for _, b in heads]
+        head = [p >= args.threshold for p in probs]
+        det_counts.append(counts_for(gt, det))
+        head_counts.append(counts_for(gt, head))
+        and_counts.append(counts_for(gt, [d and h for d, h in zip(det, head)]))
+        or_counts.append(counts_for(gt, [d or h for d, h in zip(det, head)]))
         all_gt.append(gt)
         all_probs.append(probs)
         n_heads += len(heads)
 
     det_name, head_name = f"Detector ({Path(args.detector).stem})", f"Head-check (ngưỡng {args.threshold})"
-    results = {det_name: summarize(np.array(det_counts)), head_name: summarize(np.array(head_counts))}
+    results = {det_name: summarize(np.array(det_counts)), head_name: summarize(np.array(head_counts)),
+               "Kết hợp – cả hai đồng ý mới là có mũ": summarize(np.array(and_counts)),
+               "Kết hợp – một bên nói có mũ là đủ": summarize(np.array(or_counts))}
     sweep = threshold_sweep(all_gt, all_probs, [0.3, 0.4, 0.5, 0.6, 0.7, 0.8])
     meta = {"data": args.data, "split": split, "heads": n_heads, "images": len(det_counts), "min_side": args.min_side}
     out = Path(args.out)
@@ -157,14 +165,16 @@ def main(argv: list[str] | None = None) -> None:
                 "imgsz": args.imgsz, "min_side": args.min_side, "protocol": "per-head oracle localization"}
         for name, extra in ((det_name, {"system": "detector"}),
                             (head_name, {"system": "detector+head-check", "head_weights": args.head,
-                                         "threshold": args.threshold})):
+                                         "threshold": args.threshold}),
+                            ("Kết hợp – cả hai đồng ý mới là có mũ", {"system": "fusion-and", "head_weights": args.head,
+                                                                     "threshold": args.threshold})):
             r = results[name]
             metrics = {"sensitivity": r["sensitivity"][0], "sensitivity_ci_low": r["sensitivity"][1],
                        "sensitivity_ci_high": r["sensitivity"][2], "specificity": r["specificity"][0],
                        "specificity_ci_low": r["specificity"][1], "specificity_ci_high": r["specificity"][2]}
             log_run(args.experiment, f"{extra['system']}-{Path(args.detector).stem}", {**base, **extra}, metrics,
                     [out / "head_check.md", out / "head_check.json"])
-        print(f"Đã ghi 2 run vào MLflow (experiment `{args.experiment}`)")
+        print(f"Đã ghi 3 run vào MLflow (experiment `{args.experiment}`)")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,11 @@
 # A4 – Tích hợp end-to-end & experiment tracking
 
-> Trạng thái: **đang thực hiện** – mục 1 (head-check) đã có kết quả; các run v0.2, dashboard và video demo đang làm.
+> Trạng thái: **đang thực hiện** – thí nghiệm R1–R5 xong (mục 1–3); dashboard và video demo đang làm.
+
+**Tóm tắt kết luận**
+1. Khi detector chỉ học ảnh công trường (v0.1), head-check giảm 81% số người không đội mũ bị bỏ sót trên ảnh nhà máy.
+2. Khi detector được học thêm ảnh nhà máy (v0.2), **chính detector đã đạt mức đó**: bỏ sót 22, sensitivity 0,990. Phần lớn cải thiện của R3 vì vậy đến từ **dữ liệu đúng miền**, không phải từ kiến trúc hai tầng.
+3. Head-check vẫn có ích như **ý kiến thứ hai**: kết hợp hai bên cho phép chọn điểm vận hành, ưu tiên ít bỏ sót (9) hoặc ít báo nhầm (7). Điểm vận hành sẽ chọn trên val ở A5.
 > Mọi run được ghi trong MLflow (`mlflow ui --backend-store-uri sqlite:///mlflow.db`, experiment `safesight-a4`).
 
 ## 1. Thí nghiệm head-check (R2 → R3)
@@ -73,15 +78,15 @@ Chạy bộ phân loại trên đúng các ca detector đã sai (định vị b�
 3. **Nhiễu nhãn SH17:** một phần đầu `no_helmet` thực ra có mũ không được gán nhãn (7/7 ca ở mục 1.4) → một số "bỏ sót" và "báo nhầm" của cả hai hệ thống là do nhãn.
 4. **Ít đầu đội mũ trong test** (107) → khoảng tin cậy specificity rộng.
 
-## 2. Kế hoạch các run còn lại (ROADMAP mục 2.11)
+## 2. Các run (ROADMAP mục 2.11)
 
 | Run | Hệ thống | Trạng thái |
 |---|---|---|
 | R1 | Detector YOLO26n v0.1 | ✅ |
 | R2 | Detector YOLO26s v0.1 | ✅ |
 | R3 | R2 + head-check | ✅ |
-| R4 | Detector v0.2 (Construction-PPE + SH17-train) | ⏳ huấn luyện lại (xem 2.1) |
-| R5 | R4 + head-check | ⏳ |
+| R4 | Detector v0.2 (Construction-PPE + SH17-train) | ✅ (mục 3) |
+| R5 | R4 + head-check (2 luật kết hợp) | ✅ (mục 3) |
 
 ### 2.1 Lần chạy thử v0.2 – chọn mô hình sai miền
 
@@ -97,3 +102,61 @@ Lần đầu tinh chỉnh `v0.1-s` trên Construction-PPE + toàn bộ SH17-trai
 - **Sửa:** `src/safesight/data/split_fit.py` tách ~12% nhiếp ảnh gia của SH17-train làm val (779 ảnh, 195 nhiếp ảnh gia; fit còn 5.676 ảnh). Val mới = val Construction-PPE + val SH17 (979 ảnh). SH17-test vẫn chưa được dùng để chọn bất cứ thứ gì.
 - Lần chạy thử này **không được đánh giá trên SH17-test**, để kết quả R4 không bị chọn theo tập kiểm tra.
 - 4 ảnh SH17 lỗi định dạng (`pexels-photo-43481**`) bị Ultralytics bỏ qua, ảnh hưởng không đáng kể.
+
+## 3. R4 – v0.2 học thêm ảnh nhà máy, R5 – kết hợp với head-check
+
+**Huấn luyện:**
+- Tinh chỉnh từ `v0.1-s` trên Construction-PPE train cộng SH17 fit (6.476 ảnh), 30 epoch, ~75 phút.
+- Chọn mô hình trên val gộp (Construction-PPE val cộng SH17 val, 979 ảnh). mAP50 trên val gộp tăng đều từ 0,720 lên **0,779**, tốt nhất ở epoch 29–30, nên có thể chưa bão hòa.
+
+### 3.1 mAP (Ultralytics val)
+
+| Tập | v0.1-s mAP50 | v0.2-s mAP50 | v0.1-s mAP50-95 | v0.2-s mAP50-95 |
+|---|---|---|---|---|
+| **SH17-test** (nhà máy, nhiếp ảnh gia chưa thấy) | 0,462 | **0,634** | 0,291 | **0,463** |
+| Construction-PPE val (công trường) | **0,814** | 0,803 | **0,601** | 0,589 |
+
+- **SH17-test, theo lớp:** `no_helmet` 0,726 → **0,910**; `helmet` 0,322 → 0,585; `gloves` 0,303 → 0,495; `Person` 0,802 → 0,898.
+  - **Đạt mục tiêu khác miền ≥ 0,60** đặt ở Phase 1 (0,634).
+- **Construction-PPE:** gần như giữ nguyên (−0,011). Riêng **`no_goggle` giảm 0,567 → 0,446** và `forklift` giảm 0,851 → 0,816.
+  - Đây là cái giá của việc ảnh SH17 không có nhãn kính và xe nâng, nên các vật đó bị học thành nền.
+  - Với 82 đối tượng `no_goggle`, mức giảm này cần kiểm chứng thêm.
+- **Tốc độ không đổi:** cùng kiến trúc, 6,1 ms mỗi ảnh trên GPU.
+
+### 3.2 Theo từng đầu (cùng giao thức mục 1.2)
+
+| Hệ thống | Sensitivity [CI 95%] | Specificity [CI 95%] | Bỏ sót (FN) | Báo nhầm (FP) |
+|---|---|---|---|---|
+| R2 · Detector v0.1-s | 0,916 [0,902; 0,929] | 0,850 [0,785; 0,917] | 187 | 16 |
+| R3 · Head-check | 0,984 [0,977; 0,990] | 0,879 [0,820; 0,932] | 35 | 13 |
+| **R4 · Detector v0.2-s** | **0,990 [0,986; 0,994]** | 0,832 [0,752; 0,916] | 22 | 18 |
+| R5a · v0.2 + head-check – *cả hai đồng ý mới coi là có mũ* | **0,996 [0,993; 0,998]** | 0,776 [0,687; 0,860] | **9** | 24 |
+| R5b · v0.2 + head-check – *một bên nói có mũ là đủ* | 0,979 [0,970; 0,986] | **0,935 [0,890; 0,976]** | 48 | **7** |
+
+Hai luật kết hợp được định trước, không chọn theo kết quả test.
+
+**Đọc kết quả:**
+- **R2 → R4: dữ liệu đúng miền là yếu tố chính.** Bỏ sót giảm 187 → 22 (−88%) mà không cần bước thêm. Đây là câu trả lời cho giới hạn 2 ở mục 1.5.
+- **R4 so với R3:** detector v0.2 có sensitivity cao hơn head-check đứng riêng (0,990 so với 0,984, CI chạm nhau). Vì vậy **head-check không còn nên thay thế detector** như cách `HeadCheck` đang làm khi chạy thật.
+- **R5: hai mô hình sai ở những chỗ khác nhau**, nên kết hợp tạo ra hai điểm vận hành rõ ràng:
+  - *R5a – ưu tiên an toàn:* bỏ sót giảm thêm 22 → 9 (−59%), đổi lại báo nhầm tăng 18 → 24.
+  - *R5b – ưu tiên ít làm phiền:* báo nhầm giảm 18 → 7 (−61%), đổi lại bỏ sót tăng 22 → 48.
+  - CI specificity rất rộng vì chỉ có 107 đầu đội mũ, nên chưa kết luận chắc chắn về báo nhầm.
+- **Hệ quả cho sản phẩm:**
+  - Dùng **v0.2** làm detector mặc định.
+  - Đổi head-check từ "thay thế" sang "**kết hợp**", luật chọn được theo từng camera.
+  - Ngưỡng và luật chọn trên val theo ngân sách báo động ở A5.
+
+### 3.3 Giới hạn bổ sung
+
+1. **SH17-test không còn thật sự "khác miền"** với v0.2. Cùng nguồn Pexels, chỉ khác nhiếp ảnh gia, nên đây là tổng quát hóa sang người chụp mới, chưa phải sang camera nhà máy thật. Video camera thật (A6) là phép thử còn thiếu.
+2. **Trọng số v0.2 dùng dữ liệu SH17 (CC BY-NC-SA 4.0)**, nên chỉ dùng phi thương mại. v0.1 (CC BY 4.0) vẫn là phương án nếu cần dùng thương mại.
+3. Mỗi cấu hình chỉ huấn luyện **một seed**, chưa đo độ dao động giữa các lần huấn luyện.
+
+### 3.4 MLflow
+
+Experiment `safesight-a4`:
+- **Run mAP:** `eval-<mô hình>-<tập>`, gồm mAP tổng, mAP50 và recall từng lớp, thời gian suy luận.
+- **Run theo đầu:** `detector-*`, `detector+head-check-*`, `fusion-and-*`, gồm sensitivity và specificity kèm CI.
+- **Run huấn luyện:** Ultralytics ghi tự động vào experiment `runs/train`.
+- Mọi run có tag `git_commit`. Có 2 run trùng tên `*-v0.2-s` do chạy lại lúc thêm luật kết hợp; lấy run mới nhất.

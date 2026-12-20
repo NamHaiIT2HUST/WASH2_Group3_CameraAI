@@ -112,3 +112,12 @@ def test_gallery_helpers(tmp_path):
     from pathlib import Path
     assert save_crops(img, Path("x.jpg"), errs, "helmet", out, 0) == 1
     assert len(list(out.glob("*.jpg"))) == 1
+
+
+def test_run_metrics_flattens_overall_and_classes():
+    from src.safesight.evaluate import run_metrics
+
+    r = {"overall": {"Box-P": 0.9, "Box-R": 0.8, "mAP50": 0.7, "mAP50-95": 0.5},
+         "classes": [{"Class": "Person", "mAP50": 0.95, "Box-R": 0.9}], "speed_ms": {"inference": 6.1}}
+    m = run_metrics(r)
+    assert m["mAP50_95"] == 0.5 and m["box_P"] == 0.9 and m["person_mAP50"] == 0.95 and m["inference_ms"] == 6.1
