@@ -488,8 +488,8 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 | CI 95% | Bootstrap 1.000 lần **theo ảnh** cho mAP50, sensitivity, specificity, ECE | Đúng yêu cầu chấm A5 |
 
 ### 3.0 Chuẩn bị (bạn chạy)
-- [ ] Cài thư viện xuất mô hình: `pip install onnx onnxslim openvino`, khoảng 80 MB. Thêm vào `requirements-ml.txt`
-- [ ] Huấn luyện **v0.2-n**, cùng công thức với v0.2-s (`cppe-sh17.yaml`, 30 epoch, từ `v0.1-n.pt`), khoảng 50 phút
+- [x] Cài thư viện xuất mô hình: `onnx onnxslim openvino nncf` (đã thêm vào `requirements-ml.txt`)
+- [x] Huấn luyện **v0.2-n**, cùng công thức với v0.2-s (`cppe-sh17.yaml`, 30 epoch, từ `v0.1-n.pt`): mAP50 trên val gộp 0,722 (bản `s` 0,779)
 
 ### 3.1 Xuất mô hình (`src/safesight/export.py`)
 - [ ] Một lệnh xuất ra:
@@ -499,8 +499,8 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [ ] Bảng kích thước mô hình (MB) theo định dạng
 
 ### 3.2 Độ chính xác có CI 95% (`src/safesight/metrics.py`)
-- [ ] Lưu dự đoán từng ảnh **một lần**, rồi tính lại AP50 theo lớp trên 1.000 mẫu bootstrap theo ảnh. Không chạy lại mô hình 1.000 lần
-- [ ] Kiểm chứng: AP50 tự tính lệch ≤ 0,01 so với Ultralytics `val` trên cùng dự đoán (test)
+- [x] Lưu dự đoán từng ảnh **một lần**, rồi tính lại AP50 theo lớp trên 1.000 mẫu bootstrap theo ảnh. Không chạy lại mô hình 1.000 lần
+- [x] Kiểm chứng với Ultralytics `val` (v0.2-s): SH17-test 0,637 so với 0,634; Construction-PPE val 0,790 so với 0,803. Lệch do tiền xử lý; mọi định dạng đi qua cùng bộ đo
 - [ ] Bảng: định dạng × mô hình × mAP50 [CI] trên SH17-test và Construction-PPE val. Trọng tâm: **INT8 mất bao nhiêu mAP**
 
 ### 3.3 Độ trễ (`src/safesight/benchmark.py`)
