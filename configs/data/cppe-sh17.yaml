@@ -1,0 +1,27 @@
+# Huấn luyện v0.2: Construction-PPE (công trường) + SH17-train đã chuyển đổi (nhà máy, chia theo nhiếp ảnh gia).
+# Chọn mô hình trên val Construction-PPE; đánh giá khác miền trên SH17-test (configs/data/sh17-cppe.yaml).
+#
+# Lưu ý nhãn không đầy đủ: ảnh SH17 chỉ có nhãn Person, helmet, no_helmet, vest, gloves → ủng, kính, xe nâng,
+# no_vest, no_gloves, no_goggle, no_boots trong ảnh SH17 bị coi là nền khi huấn luyện. Thí nghiệm R4 đo cái giá
+# này bằng AP từng lớp trên val Construction-PPE so với v0.1.
+# Dữ liệu SH17 là CC BY-NC-SA 4.0 → trọng số v0.2 chỉ dùng phi thương mại.
+
+path: data/raw  # tính từ gốc repo (luôn chạy lệnh tại gốc repo)
+train:
+  - construction-ppe/images/train
+  - sh17-cppe/images/train
+val: construction-ppe/images/val
+
+names:
+  0: helmet
+  1: gloves
+  2: vest
+  3: boots
+  4: goggles
+  5: Person
+  6: no_helmet
+  7: no_goggle
+  8: no_gloves
+  9: no_boots
+  10: forklift
+  11: no_vest

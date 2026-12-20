@@ -433,11 +433,11 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 **Căn cứ:** kiểm tra 60 ca lỗi `helmet` trên SH17 (báo cáo A3 mục 5.1): một nửa là mô hình coi **mũ lưỡi trai, mũ vải, khăn hijab** là mũ bảo hộ → người không được bảo vệ mà không bị cảnh báo.
 
 - [x] `src/safesight/data/make_head_crops.py`: cắt vùng đầu từ nhãn có sẵn → 2 lớp `helmet` / `no_helmet` (Construction-PPE: `helmet`, `no_helmet`; SH17-train: `helmet`, `head` không mũ – trong đó có rất nhiều mũ thường, khăn, tóc làm **mẫu âm khó**); giữ đúng cách chia train/test theo nguồn
-- [ ] Huấn luyện bộ phân loại nhỏ `yolo26n-cls` trên ảnh cắt 128×128 (vài MB, ~1 – 2 ms/ảnh)
+- [x] Huấn luyện `yolo26n-cls` trên ảnh cắt 128×128: 3,2 MB, 3 phút, top-1 val 0,974 → `models/head-check.pt`
 - [x] `src/safesight/head_check.py`: với mỗi người trong vùng giám sát, cắt vùng đầu → phân loại → **bỏ phiếu theo `track_id`** qua K khung → kết hợp với kết quả detector trong `rules.py`
 - [x] `src/safesight/eval_head.py` (+ `stats.py` bootstrap CI 95%, `tracking.py` ghi MLflow): so detector và head-check trên từng đầu có nhãn; `detect.py --head-check <weights>`
-- [ ] Đánh giá trên SH17-test: tỷ lệ báo nhầm `helmet` (riêng nhóm mũ thường và nhóm khăn trùm đầu), recall `no_helmet`, trước / sau head-check
-- [ ] Kiểm tra lại 60 ca trong `audit-helmet` để xác nhận cải thiện
+- [x] Đánh giá trên SH17-test (`docs/experiments/a4-integration.md`): sensitivity "không đội mũ" 0,916 → **0,984**, bỏ sót giảm 81%; specificity 0,850 → 0,879 (CI chồng lấn)
+- [x] Kiểm tra lại 60 ca của A3: sửa đúng 35/42 ca (khăn hijab 8/8, mũ thường 12/17, mũ thật bị thiếu nhãn 7/7)
 
 ### 2.11 Bài nộp A4 (26/12)
 

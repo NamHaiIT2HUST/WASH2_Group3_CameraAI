@@ -76,6 +76,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--device", default=None)
     ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--batch", type=int, default=16)
+    ap.add_argument("--mlflow", action="store_true", help="Ghi mỗi cặp (mô hình, tập) thành một run MLflow")
+    ap.add_argument("--experiment", default="safesight-a4")
     args = ap.parse_args(argv)
 
     results = []

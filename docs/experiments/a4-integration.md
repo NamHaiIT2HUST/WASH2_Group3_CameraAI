@@ -1,0 +1,81 @@
+# A4 – Tích hợp end-to-end & experiment tracking
+
+> Trạng thái: **đang thực hiện** – mục 1 (head-check) đã có kết quả; các run v0.2, dashboard và video demo đang làm.
+> Mọi run được ghi trong MLflow (`mlflow ui --backend-store-uri sqlite:///mlflow.db`, experiment `safesight-a4`).
+
+## 1. Thí nghiệm head-check (R2 → R3)
+
+### 1.1 Vấn đề
+
+Kiểm tra 60 ca lỗi `helmet` ở A3 (`a3-prototype.md` mục 5.1): **50%** là detector coi mũ lưỡi trai, mũ vải, **khăn hijab** là mũ bảo hộ → người không được bảo vệ mà không bị cảnh báo, và thiên lệch với người đội khăn trùm đầu.
+
+### 1.2 Phương pháp
+
+- **Dữ liệu** (`src/safesight/data/make_head_crops.py`): cắt vùng đầu vuông (nới 30% mỗi phía, 128×128) từ nhãn `helmet` / `no_helmet`.
+  - Construction-PPE train/val → train/val; SH17-train (chia theo nhiếp ảnh gia) → train (~10% → val); **SH17-test → test**.
+  - Đầu `no_helmet` của SH17 gồm rất nhiều mũ thường, khăn trùm, tóc → **mẫu âm khó** mà dữ liệu công trường thiếu.
+  - Giới hạn `no_helmet` ≤ 2 × `helmet` ở train/val; bỏ đầu < 12 px.
+
+  | Split | helmet | no_helmet | Bỏ (quá nhỏ) |
+  |---|---|---|---|
+  | train | 1.846 | 3.687 | 353 |
+  | val | 388 | 745 | 91 |
+  | test (SH17) | 107 | 2.239 | 166 |
+
+- **Mô hình:** `yolo26n-cls` (1,5 triệu tham số, 3,2 MB), `imgsz=128`, AdamW, dừng sớm ở epoch 25 (tốt nhất epoch 15), 3 phút trên GPU; **top-1 trên val 0,974**.
+- **Khi chạy** (`src/safesight/head_check.py`): mỗi người → hộp đầu (ưu tiên hộp detector trong vùng đầu, nếu không có thì ước lượng) → phân loại → **trung bình xác suất theo `track_id` qua 8 khung** → thay kết quả `helmet` / `no_helmet` của detector trước khi vào luật an toàn.
+- **Đánh giá** (`src/safesight/eval_head.py`): mỗi đầu có nhãn trong SH17-test là một mẫu (định vị theo nhãn). Detector: "có mũ" nếu một hộp `helmet` che ≥ 30% đầu và tin cậy hơn hộp `no_helmet` che đầu đó. Head-check: bộ phân loại trên ảnh cắt quanh đầu. **Lớp dương = không đội mũ.** CI 95% bằng bootstrap 1.000 lần theo ảnh.
+
+### 1.3 Kết quả trên SH17-test (2.346 đầu, 1.398 ảnh)
+
+| Hệ thống | Sensitivity – phát hiện người không đội mũ [CI 95%] | Specificity – không báo nhầm người đội mũ [CI 95%] | Bỏ sót (FN) | Báo nhầm (FP) |
+|---|---|---|---|---|
+| R2 · Detector YOLO26s v0.1 | 0,916 [0,902; 0,929] | 0,850 [0,785; 0,917] | 187 | 16 |
+| **R3 · + Head-check (ngưỡng 0,5)** | **0,984 [0,977; 0,990]** | **0,879 [0,820; 0,932]** | **35** | **13** |
+
+**Số người không đội mũ bị bỏ sót giảm 81% (187 → 35)**, khoảng tin cậy của sensitivity không chồng lấn → cải thiện có ý nghĩa thống kê. Specificity tăng nhẹ (0,850 → 0,879) nhưng khoảng tin cậy chồng lấn (chỉ 107 đầu đội mũ trong test) → **chưa kết luận được** về báo nhầm.
+
+**Quét ngưỡng head-check**
+
+| Ngưỡng (xác suất có mũ) | Sensitivity | Specificity |
+|---|---|---|
+| 0,30 | 0,979 | 0,925 |
+| 0,40 | 0,981 | 0,897 |
+| 0,50 | 0,984 | 0,879 |
+| 0,60 | 0,986 | 0,860 |
+| 0,70 | 0,989 | 0,813 |
+
+Ngưỡng 0,3 cho specificity cao hơn mà sensitivity vẫn ≥ 0,97. Bảng này đo **trên test** nên chỉ để tham khảo; ngưỡng chính thức sẽ chọn trên val theo ngân sách báo động ở A5.
+
+### 1.4 Kiểm tra lại 60 ca lỗi của A3 theo nhóm
+
+Chạy bộ phân loại trên đúng các ca detector đã sai (định vị bằng hộp của ca lỗi):
+
+| Nhóm (theo kiểm tra tay ở A3) | Head-check đúng |
+|---|---|
+| **Khăn hijab / khăn quấn đầu** | **8 / 8** |
+| Mũ thường (lưỡi trai, vải, len, Noel) | 12 / 17 |
+| Tóc / đầu tối màu, chụp tai | 4 / 4 |
+| **Mũ bảo hộ thật nhưng nhãn SH17 thiếu** | **7 / 7** (head-check nói "có mũ" – đúng thực tế) |
+| Mũ bảo hộ thật bị mờ / che | 3 / 5 |
+| Người tí hon (< 12 px) | ngoài phạm vi |
+| **Tổng** | **35 / 42 (83%)** |
+
+→ Head-check **xử lý được lỗ hổng an toàn và thiên lệch với khăn hijab** trên các ca đã quan sát; mũ thường vẫn còn 5/17 ca sai → hướng cải thiện: thêm mẫu mũ thường.
+
+### 1.5 Giới hạn của thí nghiệm này
+
+1. **Định vị theo nhãn:** đánh giá dùng hộp đầu của nhãn; khi chạy thật hộp đầu lấy từ detector / ước lượng nên kết quả thực tế có thể thấp hơn. Đo end-to-end trên video ở mục sau.
+2. **Không chỉ do kiến trúc:** bộ phân loại học thêm ảnh SH17-train (đúng miền nhà máy), còn detector v0.1 chỉ học ảnh công trường. Run R4 (detector v0.2 cũng học SH17-train) tách bạch hai yếu tố "thêm dữ liệu đúng miền" và "bước kiểm tra vùng đầu".
+3. **Nhiễu nhãn SH17:** một phần đầu `no_helmet` thực ra có mũ không được gán nhãn (7/7 ca ở mục 1.4) → một số "bỏ sót" và "báo nhầm" của cả hai hệ thống là do nhãn.
+4. **Ít đầu đội mũ trong test** (107) → khoảng tin cậy specificity rộng.
+
+## 2. Kế hoạch các run còn lại (ROADMAP mục 2.11)
+
+| Run | Hệ thống | Trạng thái |
+|---|---|---|
+| R1 | Detector YOLO26n v0.1 | ⏳ ghi MLflow |
+| R2 | Detector YOLO26s v0.1 | ✅ |
+| R3 | R2 + head-check | ✅ |
+| R4 | Detector v0.2 (Construction-PPE + SH17-train) | ⏳ huấn luyện |
+| R5 | R4 + head-check | ⏳ |
