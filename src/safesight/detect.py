@@ -22,7 +22,7 @@ import cv2
 from .config import load_class_map, load_zones
 from .draw import alert_lines, draw_overlay
 from .events import violation_confidence
-from .privacy import head_box, pixelate_regions
+from .privacy import pixelate_regions, privacy_boxes
 from .rules import AlarmDebouncer, Violation, check_frame
 
 WINDOW = "SafeSight Edge"
@@ -122,7 +122,7 @@ def run(
                         events.add(v, cam.camera, detections, frame)  # tự làm mờ đầu trước khi ghi
 
             if blur:
-                frame = pixelate_regions(frame, [head_box(d.box) for d in detections if d.name == "person"])
+                frame = pixelate_regions(frame, privacy_boxes(detections, frame.shape[0]))
             now = time.perf_counter()
             inst = 1.0 / max(now - last, 1e-6)
             fps_ema = inst if fps_ema is None else 0.9 * fps_ema + 0.1 * inst

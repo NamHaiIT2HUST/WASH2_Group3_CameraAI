@@ -1,7 +1,9 @@
 import numpy as np
+import pytest
 from PIL import Image
 
-from src.safesight.privacy import head_box, pixelate_regions, strip_metadata
+from src.safesight.privacy import head_box, pixelate_regions, privacy_boxes, strip_metadata
+from src.safesight.rules import Detection
 
 
 def _noise_image(h=120, w=160, seed=0):
@@ -40,3 +42,16 @@ def test_strip_metadata_removes_exif(tmp_path):
     with Image.open(dst) as clean:
         assert not clean.getexif()
         assert clean.size == (160, 120)
+
+
+def test_privacy_boxes_cover_close_up_face_and_head_items():
+    # Ngồi sát webcam 640x480: hộp người từ y=80 tới mép dưới, rộng 550 px → 30% chiều cao chỉ tới y≈200 (tóc)
+    close = Detection("person", 0.9, (75, 80, 625, 480))
+    (x1, y1, x2, y2), = privacy_boxes([close], 480)
+    assert (x1, y1, x2) == (75, 80, 625) and y2 == pytest.approx(80 + 0.6 * 550)  # trùm tới cằm (y ≈ 410)
+    # Người đứng xa, thấy cả người → giữ 30% trên
+    far = Detection("person", 0.9, (100, 40, 160, 240))
+    assert privacy_boxes([far], 480) == [(100, 40, 160, 100)]
+    # Hộp no_helmet luôn được làm mờ (nới 30%), hộp áo thì không
+    boxes = privacy_boxes([Detection("no_helmet", 0.9, (200, 100, 300, 200)), Detection("vest", 0.9, (0, 0, 9, 9))], 480)
+    assert boxes == [(170, 70, 330, 230)]

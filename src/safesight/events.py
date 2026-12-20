@@ -20,7 +20,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .privacy import head_box, pixelate_regions
+from .privacy import pixelate_regions, privacy_boxes
 from .rules import PERSON_CLASSES, Box, Detection, Violation, overlap_ratio
 
 STATUSES = ("mới", "xác nhận", "bác bỏ")
@@ -74,9 +74,9 @@ def violation_confidence(v: Violation, detections: list[Detection]) -> float:
     return person.conf
 
 
-def evidence_crop(frame: np.ndarray, person: Box, persons: list[Box], pad: float = 0.25) -> np.ndarray:
-    """Vùng quanh người vi phạm, đầu của mọi người đã bị pixelate."""
-    blurred = pixelate_regions(frame, [head_box(b) for b in persons])
+def evidence_crop(frame: np.ndarray, person: Box, detections: list[Detection], pad: float = 0.25) -> np.ndarray:
+    """Vùng quanh người vi phạm, đầu / mặt của mọi người đã bị pixelate (`privacy.privacy_boxes`)."""
+    blurred = pixelate_regions(frame, privacy_boxes(detections, frame.shape[0]))
     h, w = frame.shape[:2]
     x1, y1, x2, y2 = person
     px, py = (x2 - x1) * pad, (y2 - y1) * pad
@@ -116,8 +116,7 @@ class EventStore:
             if frame is not None and person is not None:
                 path = self.snapshot_dir / time.strftime("%Y-%m-%d", time.localtime(t)) / f"{event_id}.jpg"
                 path.parent.mkdir(parents=True, exist_ok=True)
-                persons = [d.box for d in detections if d.name in PERSON_CLASSES]
-                cv2.imwrite(str(path), evidence_crop(frame, person.box, persons))
+                cv2.imwrite(str(path), evidence_crop(frame, person.box, detections))
                 con.execute("UPDATE events SET snapshot = ? WHERE id = ?", (str(path), event_id))
         return event_id
 

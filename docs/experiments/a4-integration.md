@@ -195,7 +195,20 @@ camera / video ─► YOLO26s v0.2 + ByteTrack ─► head-check (kết hợp "a
 - **Dashboard:** đã kiểm tra trên trình duyệt. Chọn cảnh báo thì ảnh hiện ra; bác bỏ thì trạng thái và tỷ lệ bị bác bỏ cập nhật đúng.
 - **Test tự động:** 71 test, gồm ghi và đọc nhật ký, làm mờ ảnh bằng chứng, xóa sau 30 ngày, các chế độ kết hợp, và cả pipeline có ghi sự kiện.
 
-### 4.3 Kịch bản video demo 1 phút (webcam)
+### 4.3 Lỗi quyền riêng tư phát hiện khi thử webcam (đã sửa)
+
+**Lỗi:** ngồi sát webcam thì ảnh bằng chứng **vẫn thấy rõ mặt**.
+- Vùng làm mờ là 30% phía trên hộp người.
+- Người ngồi gần chỉ lộ nửa trên, hộp người kéo xuống tới mép dưới khung hình, nên 30% đó chỉ trùm lên tóc và tường.
+- Các ảnh Pexels chụp người đứng xa nên test cũ không bắt được lỗi này.
+
+**Sửa:** `privacy.privacy_boxes`, dùng chung cho video hiển thị và ảnh bằng chứng.
+1. Người bị cắt ở mép dưới khung hình: vùng đầu cao bằng 0,6 lần bề rộng hộp người.
+2. Luôn làm mờ thêm các hộp `helmet` / `no_helmet` / kính của detector, nới rộng 30%, vì đó chính là vị trí đầu.
+
+Đã thêm test cho trường hợp ngồi sát camera. KPI "100% ảnh bằng chứng đã làm mờ mặt" cần kiểm tra lại trên video webcam (A6).
+
+### 4.4 Kịch bản video demo 1 phút (webcam)
 
 Hai terminal: `python -m src.safesight.dashboard` và `python -m src.safesight.detect --source 0 --head-check models/head-check.pt`.
 
@@ -210,7 +223,7 @@ Hai terminal: `python -m src.safesight.dashboard` và `python -m src.safesight.d
 
 Nếu không có mũ bảo hộ thật, cảnh "đội đúng mũ thì hết cảnh báo" được thay bằng video Pexels ở giây 55–60.
 
-### 4.4 Tự review PR (checklist)
+### 4.5 Tự review PR (checklist)
 
 - [x] Không commit dữ liệu, video, trọng số, `mlflow.db`, `runs/` (`.gitignore`)
 - [x] Ảnh bằng chứng luôn qua `evidence_crop`, nên đầu đã bị làm mờ trước khi ghi đĩa. Có test kiểm tra

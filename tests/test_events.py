@@ -22,7 +22,7 @@ def test_violation_confidence():
 def test_evidence_crop_blurs_heads():
     rng = np.random.default_rng(0)
     frame = rng.integers(0, 255, (480, 640, 3), dtype=np.uint8)
-    crop = evidence_crop(frame, PERSON.box, [PERSON.box], pad=0)
+    crop = evidence_crop(frame, PERSON.box, [PERSON], pad=0)
     assert crop.shape[:2] == (400, 100)
     head = crop[:100]
     assert len(np.unique(head.reshape(-1, 3), axis=0)) <= 8 * 8 + 16  # đã pixelate
