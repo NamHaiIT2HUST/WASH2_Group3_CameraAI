@@ -1,6 +1,6 @@
 # A4 – Tích hợp end-to-end & experiment tracking
 
-> Trạng thái: **đang thực hiện** – thí nghiệm R1–R5 xong (mục 1–3); dashboard và video demo đang làm.
+> Trạng thái: thí nghiệm R1–R5 (mục 1–3) và hệ thống end-to-end (mục 4) đã xong; còn video demo webcam (mục 4.3).
 
 **Tóm tắt kết luận**
 1. Khi detector chỉ học ảnh công trường (v0.1), head-check giảm 81% số người không đội mũ bị bỏ sót trên ảnh nhà máy.
@@ -166,3 +166,55 @@ Experiment `safesight-a4`:
 *Từ trái sang: R5 fusion-and (v0.2 + head-check), R4 detector v0.2-s, R1 detector v0.1-n, R3 v0.1-s + head-check, R2 detector v0.1-s.*
 
 - Ghi chú: Có 2 run trùng tên `*-v0.2-s` do chạy lại lúc thêm luật kết hợp; lấy run mới nhất.
+
+## 4. Hệ thống end-to-end
+
+### 4.1 Luồng xử lý
+
+```
+camera / video ─► YOLO26s v0.2 + ByteTrack ─► head-check (kết hợp "and") ─► luật vùng + trạng thái máy
+   ─► lọc báo động theo đợt (5/8 khung, kết thúc sau ~2 s vắng) ─► cảnh báo trên màn hình (kèm độ tin cậy)
+   ─► nhật ký SQLite + ảnh bằng chứng đã làm mờ đầu ─► dashboard Gradio (cán bộ an toàn / quản lý)
+```
+
+| Thành phần | File | Ghi chú |
+|---|---|---|
+| Kết hợp head-check | `head_check.py` (`fuse`, `detector_verdict`) | `--head-mode and` (mặc định, ưu tiên an toàn) / `or` / `override`, theo mục 3.2 |
+| Độ tin cậy cảnh báo | `events.violation_confidence` | Hộp `no_<PPE>` trên người nếu có, ngược lại theo hộp người. Dưới 0,5 → "cần người xem" |
+| Nhật ký | `events.py` | SQLite `runs/events/events.db`. Ảnh: vùng quanh người, **đầu mọi người bị pixelate trước khi ghi**, không EXIF. Tự xóa sau 30 ngày |
+| Dashboard | `dashboard.py` | Chỉ nghe `127.0.0.1`. Tab **Cán bộ an toàn**: bảng cảnh báo, ảnh, xác nhận/bác bỏ có tên người xem và ghi chú. Tab **Quản lý**: theo vùng/loại/ca/ngày, **tỷ lệ bị bác bỏ** (ước lượng tỷ lệ báo nhầm) |
+| Thông báo | `draw.py`, `dashboard.py` | "Hỗ trợ an toàn – không thay thế cán bộ an toàn" luôn hiển thị trên video và dashboard |
+
+### 4.2 Chạy thử trên video Pexels (GPU Quadro RTX 3000)
+
+- **Tốc độ:** 300 khung, **18 FPS** cả pipeline: detector v0.2-s, ByteTrack, head-check, luật, vẽ và ghi sự kiện.
+- **Sự kiện:** ghi được 4, đủ ảnh bằng chứng đã làm mờ đầu.
+  - "Thiếu mũ bảo hộ", độ tin cậy 0,55.
+  - "Thiếu áo phản quang", độ tin cậy 0,95.
+  - 2 lần "vào vùng cấm khi máy chạy", độ tin cậy 0,95.
+- **Dashboard:** đã kiểm tra trên trình duyệt. Chọn cảnh báo thì ảnh hiện ra; bác bỏ thì trạng thái và tỷ lệ bị bác bỏ cập nhật đúng.
+- **Test tự động:** 71 test, gồm ghi và đọc nhật ký, làm mờ ảnh bằng chứng, xóa sau 30 ngày, các chế độ kết hợp, và cả pipeline có ghi sự kiện.
+
+### 4.3 Kịch bản video demo 1 phút (webcam)
+
+Hai terminal: `python -m src.safesight.dashboard` và `python -m src.safesight.detect --source 0 --head-check models/head-check.pt`.
+
+| Giây | Cảnh | Kỳ vọng |
+|---|---|---|
+| 0–8 | Giới thiệu: cửa sổ demo + dòng "Hỗ trợ an toàn – không thay thế cán bộ an toàn" | Vùng `khu-may-dap` màu vàng (máy dừng) |
+| 8–20 | Bước vào nửa dưới khung hình, **không đội mũ** | Sau ~0,5 s: "Người #n · thiếu mũ bảo hộ · tin cậy …" |
+| 20–30 | Đội **mũ lưỡi trai** / quấn khăn | Vẫn cảnh báo thiếu mũ bảo hộ (head-check không coi mũ thường là mũ bảo hộ) |
+| 30–40 | Bấm `m` (máy chạy) | Vùng chuyển đỏ, thêm "vào vùng cấm khi máy chạy" |
+| 40–55 | Chuyển sang dashboard: cảnh báo mới nhất, ảnh đã làm mờ đầu, bấm **Xác nhận** / **Bác bỏ**; tab Quản lý | Trạng thái và tỷ lệ bị bác bỏ cập nhật |
+| 55–60 | (Tùy chọn) video Pexels có mũ + áo | Không cảnh báo |
+
+Nếu không có mũ bảo hộ thật, cảnh "đội đúng mũ thì hết cảnh báo" được thay bằng video Pexels ở giây 55–60.
+
+### 4.4 Tự review PR (checklist)
+
+- [x] Không commit dữ liệu, video, trọng số, `mlflow.db`, `runs/` (`.gitignore`)
+- [x] Ảnh bằng chứng luôn qua `evidence_crop`, nên đầu đã bị làm mờ trước khi ghi đĩa. Có test kiểm tra
+- [x] Dashboard chỉ nghe `127.0.0.1`. Chỉ phục vụ thư mục ảnh bằng chứng (`allowed_paths`)
+- [x] Thí nghiệm có kiểm soát: cùng tập test, đổi một yếu tố mỗi run. Luật kết hợp định trước. Không chọn mô hình theo test
+- [x] Kết quả âm được ghi rõ: lần thử v0.2 sai thiết kế; head-check không còn hơn detector khi có dữ liệu đúng miền
+- [ ] CI xanh trên PR

@@ -412,16 +412,17 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [ ] Độ tin cậy thấp: nhãn "cần người xem", không bật còi
 
 ### 2.6 Lưu sự kiện (`events.py`)
-- [ ] SQLite `events.db`: `id, time, camera, zone, track_id, kind, confidence, snapshot_path, status (mới / xác nhận / bác bỏ), reviewer`
-- [ ] Ảnh bằng chứng: cắt quanh người vi phạm, **làm mờ đầu/mặt trước khi ghi đĩa**
-- [ ] Tự xóa sự kiện quá 30 ngày; test ghi/đọc/xóa
+- [x] SQLite `events.db`: `id, time, camera, zone, track_id, kind, confidence, snapshot_path, status (mới / xác nhận / bác bỏ), reviewer`
+- [x] Ảnh bằng chứng: cắt quanh người vi phạm, **làm mờ đầu/mặt trước khi ghi đĩa**
+- [x] Tự xóa sự kiện quá 30 ngày; test ghi/đọc/xóa
 
-### 2.7 Pipeline & giao diện (`app.py`, `ui.py`)
-- [ ] `app.py` ghép: nguồn → phát hiện + tracking → luật → debouncer → cảnh báo → lưu
-- [ ] Gradio 2 vai trò:
-  - **Cán bộ an toàn:** xem trực tiếp, danh sách cảnh báo, xác nhận/bác bỏ (human-in-the-loop)
-  - **Quản lý:** tỷ lệ tuân thủ theo vùng/ca, vi phạm theo loại, tỷ lệ cảnh báo bị bác bỏ
-- [ ] Dòng "Khu vực có camera AI giám sát an toàn" luôn hiển thị
+### 2.7 Pipeline & giao diện (`detect.py`, `dashboard.py`)
+- [x] `detect.py` ghép: nguồn → phát hiện + tracking → head-check → luật → debouncer → cảnh báo → lưu sự kiện
+- [x] Gradio 2 vai trò (`dashboard.py`, đọc cùng `events.db`, tự làm mới 5 giây, chỉ nghe 127.0.0.1):
+  - **Cán bộ an toàn:** danh sách cảnh báo + ảnh bằng chứng + độ tin cậy, xác nhận/bác bỏ (human-in-the-loop). Xem trực tiếp ở cửa sổ `detect.py`
+  - **Quản lý:** vi phạm theo vùng/loại/ca/ngày, **tỷ lệ cảnh báo bị bác bỏ**
+  - [ ] Tỷ lệ tuân thủ theo vùng/ca cần số người-giờ quan sát (không chỉ số vi phạm) → Phase 4
+- [x] Dòng "Khu vực có camera AI giám sát" + "Hỗ trợ an toàn – không thay thế cán bộ an toàn" luôn hiển thị
 
 ### 2.8 Cải thiện mô hình (v0.2)
 - [ ] Tải SH17; `src/safesight/data/map_classes.py` ánh xạ lớp SH17 → bộ lớp chung (SH17 không có lớp `no_*`: suy ra "thiếu mũ" từ lớp `Head` không có `Helmet` đè lên)
@@ -455,12 +456,12 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [x] Lần thử v0.2 chọn mô hình bằng val công trường → giữ epoch 1; đã tách val SH17 (`split_fit.py`) để chạy lại R4
 - [x] R4: v0.2 → SH17-test mAP50 0,462 → 0,634 (đạt mục tiêu ≥ 0,60), Construction-PPE 0,814 → 0,803; bỏ sót người không mũ 187 → 22
 - [x] R5: v0.2 + head-check, 2 luật kết hợp: ưu tiên an toàn (bỏ sót 9) / ưu tiên ít báo nhầm (báo nhầm 7)
-- [ ] `HeadCheck` khi chạy thật: đổi từ "thay thế detector" sang **kết hợp** (`--head-mode and|or`), mặc định dùng `models/v0.2-s.pt`
+- [x] `HeadCheck` khi chạy thật: đổi từ "thay thế detector" sang **kết hợp** (`--head-mode and|or|override`, mặc định `and`), mặc định dùng `models/v0.2-s.pt`
 - [x] MLflow ghi đủ **params** (mô hình, dữ liệu, imgsz, ngưỡng, seed, commit), **metrics** (mAP50, mAP50-95, AP theo lớp, tỷ lệ báo nhầm `helmet` theo nhóm), **artifacts** (trọng số, bảng kết quả, biểu đồ); `mlflow ui` → chụp màn hình so sánh các run
-- [ ] UI: dòng **"Hỗ trợ an toàn – không thay thế cán bộ an toàn"** luôn hiển thị; mỗi hộp và mỗi cảnh báo **hiện confidence**
+- [x] UI: dòng **"Hỗ trợ an toàn – không thay thế cán bộ an toàn"** luôn hiển thị; mỗi hộp và mỗi cảnh báo **hiện confidence** (dưới 0,5 → "cần người xem")
 - [ ] Video demo **1 phút từ webcam thật**: không đội mũ trong vùng → cảnh báo; bấm `m` bật máy → cảnh báo vùng cấm; dashboard hiện sự kiện; kèm 1 cảnh Pexels có mũ + áo để thấy không báo nhầm
 - [ ] PR có review (self-review dạng Comment theo checklist) + CI xanh
-- [ ] Kết luận thí nghiệm ghi trong `docs/experiments/a4-integration.md`
+- [x] Kết luận thí nghiệm ghi trong `docs/experiments/a4-integration.md`
 
 ### 2.9 Tài liệu nền cho đề tài mới
 - [ ] `docs/dataset_card.md`: dataset, licence, phân bố lớp, cách tách tập, giới hạn

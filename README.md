@@ -68,8 +68,15 @@ Lệnh tải dữ liệu: xem [docs/ROADMAP.md](docs/ROADMAP.md#9-dữ-liệu--l
 ├── requirements.txt            # Lõi + test (dùng cho CI)
 ├── requirements-ml.txt         # Huấn luyện, suy luận, demo
 ├── src/safesight/
-│   ├── rules.py                # Gán PPE theo cơ thể, luật vùng, lọc báo động N/M khung
-│   └── privacy.py              # Làm mờ mặt, xóa EXIF
+│   ├── detect.py               # Demo thời gian thực: camera → phát hiện → luật → cảnh báo → nhật ký
+│   ├── detector.py             # Bọc YOLO26 + ByteTrack, ánh xạ lớp
+│   ├── head_check.py           # Kiểm tra lại vùng đầu (mũ thường, khăn ≠ mũ bảo hộ), kết hợp với detector
+│   ├── rules.py                # Gán PPE theo cơ thể, luật vùng, lọc báo động theo đợt
+│   ├── events.py               # Nhật ký vi phạm SQLite + ảnh bằng chứng đã làm mờ, tự xóa sau 30 ngày
+│   ├── dashboard.py            # Gradio: cán bộ an toàn (xác nhận/bác bỏ) + quản lý (thống kê)
+│   ├── privacy.py              # Làm mờ mặt, xóa EXIF
+│   ├── evaluate.py, eval_head.py, stats.py, tracking.py   # Đánh giá, CI bootstrap, MLflow
+│   └── data/                   # Công cụ dữ liệu: thống kê, chuyển SH17, tách tập, cắt vùng đầu
 ├── tests/                      # pytest, chạy tự động trên GitHub Actions
 ├── notebooks/
 ├── docs/
@@ -113,17 +120,22 @@ pytest -v
 Cần `pip install -r requirements-ml.txt` và trọng số mô hình trong `models/` (không có trong repo).
 
 ```bash
-# Demo trên webcam: [m] bật/tắt máy, [q] thoát
-python -m src.safesight.detect --source 0 --weights models/v0.1-s.pt
+# Demo trên webcam (mặc định models/v0.2-s.pt): [m] bật/tắt máy, [q] thoát.
+# Mỗi đợt vi phạm được ghi vào runs/events/events.db kèm ảnh đã làm mờ đầu.
+python -m src.safesight.detect --source 0 --head-check models/head-check.pt
+
+# Dashboard (terminal thứ hai): http://127.0.0.1:7860 – cán bộ an toàn xác nhận/bác bỏ, quản lý xem thống kê
+python -m src.safesight.dashboard
 
 # Demo trên video, máy tự đổi trạng thái mỗi 3 giây, ghi video đã làm mờ vùng đầu
-python -m src.safesight.detect --source video.mp4 --weights models/v0.1-s.pt --no-show --machine-schedule 3 --save runs/demo/out.mp4
+python -m src.safesight.detect --source video.mp4 --no-show --machine-schedule 3 --save runs/demo/out.mp4
 
 # AP theo lớp trên tập cùng nguồn và tập khác miền
 python -m src.safesight.evaluate --weights models/v0.1-n.pt models/v0.1-s.pt --data configs/data/construction-ppe.yaml configs/data/sh17-cppe.yaml --out runs/eval/v0.1
 ```
 
 Kết quả prototype v0.1 và phân tích lỗi: [docs/experiments/a3-prototype.md](docs/experiments/a3-prototype.md).
+Thí nghiệm A4 (v0.2, head-check, MLflow): [docs/experiments/a4-integration.md](docs/experiments/a4-integration.md).
 
 ## Ví dụ dùng luật an toàn
 

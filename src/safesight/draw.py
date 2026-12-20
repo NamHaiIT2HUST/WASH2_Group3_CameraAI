@@ -19,6 +19,8 @@ from .rules import Detection, Violation, Zone, group_by_person
 GREEN, RED, YELLOW, WHITE, ORANGE = (40, 170, 40), (40, 40, 220), (0, 200, 255), (255, 255, 255), (0, 140, 255)
 FONT_CANDIDATES = ["arial.ttf", "segoeui.ttf", "DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
 
+DISCLAIMER = "Hỗ trợ an toàn – không thay thế cán bộ an toàn"
+REVIEW_BELOW = 0.5  # cùng ngưỡng với events.REVIEW_BELOW
 PPE_TEXT = {"helmet": "mũ bảo hộ", "vest": "áo phản quang", "gloves": "găng tay", "goggles": "kính bảo hộ", "boots": "ủng"}
 
 
@@ -37,10 +39,10 @@ def _font(size: int):
     return None
 
 
-def describe(track_id: int | None, zone: str, kinds: list[str]) -> str:
+def describe(track_id: int | None, zone: str, kinds: list[str], conf: float | None = None) -> str:
     """Một dòng mô tả mọi vi phạm của một người trong một vùng.
 
-    Ví dụ: `Người #7 · khu-may-dap · thiếu mũ bảo hộ, áo phản quang · vào vùng cấm khi máy chạy`
+    Ví dụ: `Người #7 · khu-may-dap · thiếu mũ bảo hộ, áo phản quang · vào vùng cấm khi máy chạy · tin cậy 0.82`
     """
     parts = [f"Người #{track_id}" if track_id is not None else "Người", zone]
     missing = [PPE_TEXT.get(k.split(":", 1)[1], k.split(":", 1)[1]) for k in kinds if k.startswith("missing:")]
@@ -48,11 +50,18 @@ def describe(track_id: int | None, zone: str, kinds: list[str]) -> str:
         parts.append("thiếu " + ", ".join(missing))
     if "intrusion" in kinds:
         parts.append("vào vùng cấm khi máy chạy")
+    if conf is not None:
+        parts.append(f"tin cậy {conf:.2f}" + (" (cần người xem)" if conf < REVIEW_BELOW else ""))
     return " · ".join(parts)
 
 
-def alert_lines(violations: list[Violation]) -> list[str]:
-    return [describe(tid, zone, kinds) for tid, zone, kinds in group_by_person(violations)]
+def alert_lines(violations: list[Violation], confidences: dict[Violation, float] | None = None) -> list[str]:
+    """Một dòng mỗi (người, vùng); độ tin cậy của dòng = cao nhất trong các vi phạm của người đó."""
+    lines = []
+    for tid, zone, kinds in group_by_person(violations):
+        confs = [confidences[Violation(tid, k, zone)] for k in kinds if confidences and Violation(tid, k, zone) in confidences]
+        lines.append(describe(tid, zone, kinds, max(confs) if confs else None))
+    return lines
 
 
 def _put_texts(img: np.ndarray, items: list[tuple[str, tuple[int, int], int, tuple[int, int, int]]]) -> np.ndarray:
@@ -77,6 +86,7 @@ def draw_overlay(
     machine_running: dict[str, bool],
     alerts: list[Violation],
     fps: float | None = None,
+    confidences: dict[Violation, float] | None = None,
 ) -> np.ndarray:
     """Trả về khung hình đã vẽ (có thể là mảng mới; `frame` cũng bị vẽ đè)."""
     h, w = frame.shape[:2]
@@ -110,7 +120,7 @@ def draw_overlay(
         texts.append((f"{label} {d.conf:.2f}", (x1, ty), int(15 * scale), color))
 
     # Bảng cảnh báo
-    lines = alert_lines(alerts)
+    lines = alert_lines(alerts, confidences)
     if lines:
         cv2.rectangle(frame, (0, 0), (w, 4 + int(26 * scale) * (len(lines) + 1)), (0, 0, 120), -1)
         texts.append(("CẢNH BÁO AN TOÀN", (10, 4), int(20 * scale), WHITE))
@@ -118,7 +128,7 @@ def draw_overlay(
             texts.append((line, (10, 4 + int(26 * scale) * (i + 1)), int(18 * scale), WHITE))
 
     # Chân trang
-    footer = "Khu vực có camera AI giám sát an toàn · [m] bật/tắt máy · [q] thoát"
+    footer = f"Khu vực có camera AI giám sát · {DISCLAIMER} · [m] máy · [q] thoát"
     if fps is not None:
         footer = f"{fps:4.1f} FPS · " + footer
     texts.append((footer, (10, h - int(26 * scale)), int(16 * scale), ORANGE))

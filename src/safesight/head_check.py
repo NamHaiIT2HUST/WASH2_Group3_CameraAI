@@ -9,7 +9,12 @@ Luồng cho mỗi người trong khung hình:
      ước lượng từ phần trên của hộp người.
   2. Cắt ảnh vuông quanh đầu → bộ phân loại → xác suất có mũ bảo hộ.
   3. Bỏ phiếu theo `track_id` qua K khung gần nhất (trung bình xác suất) để ổn định.
-  4. Thay kết quả `helmet` / `no_helmet` của detector cho người đó bằng kết luận của head-check.
+  4. Kết hợp với kết luận của detector cho người đó theo `mode`:
+     - `and` (mặc định, ưu tiên an toàn): chỉ coi là đội mũ khi CẢ detector và head-check đồng ý.
+     - `or` (ưu tiên ít báo nhầm): một bên nói có mũ là đủ.
+     - `override`: chỉ dùng head-check (cách của v0.1).
+     Kết quả trên SH17-test với detector v0.2 (docs/experiments/a4-integration.md mục 3.2):
+     `and` bỏ sót 9 / báo nhầm 24, `or` bỏ sót 48 / báo nhầm 7, detector một mình 22 / 18.
 """
 
 from __future__ import annotations
@@ -27,6 +32,7 @@ from .rules import PERSON_CLASSES, Box, Detection, body_region, overlap_ratio
 HEAD_CLASSES = ("helmet", "no_helmet")
 HEAD_REGION = (0.0, 0.35)   # vùng đầu trên hộp người (giống rules.PPE_BODY_REGION["helmet"])
 HEAD_HEIGHT = 0.22          # chiều cao đầu ước lượng, tỷ lệ theo chiều cao hộp người
+MODES = ("and", "or", "override")
 
 
 def estimate_head_box(person: Box) -> Box:
@@ -44,6 +50,39 @@ def head_box_for(person: Detection, items: list[Detection]) -> tuple[Box, bool]:
     if cands:
         return max(cands, key=lambda d: d.conf).box, True
     return estimate_head_box(person.box), False
+
+
+def detector_verdict(person: Detection, items: list[Detection]) -> tuple[bool, float]:
+    """(detector có nói đội mũ không, độ tin cậy của hộp quyết định) – cùng quy tắc với eval_head.py."""
+    region = body_region(person.box, *HEAD_REGION)
+    best = {"helmet": 0.0, "no_helmet": 0.0}
+    for d in items:
+        if d.name in best and overlap_ratio(d.box, region) >= 0.5:
+            best[d.name] = max(best[d.name], d.conf)
+    says_helmet = best["helmet"] > 0 and best["helmet"] >= best["no_helmet"]
+    return says_helmet, best["helmet"] if says_helmet else best["no_helmet"]
+
+
+def fuse(prob: float, det_helmet: bool, det_conf: float, threshold: float = 0.5,
+         mode: str = "and") -> tuple[str, float]:
+    """Kết luận cuối (helmet / no_helmet, độ tin cậy). Độ tin cậy lấy từ bên quyết định kết luận."""
+    clf_helmet = prob >= threshold
+    clf_conf = prob if clf_helmet else 1 - prob
+    if mode == "override":
+        helmet = clf_helmet
+    elif mode == "and":
+        helmet = clf_helmet and det_helmet
+    elif mode == "or":
+        helmet = clf_helmet or det_helmet
+    else:
+        raise ValueError(f"mode phải là một trong {MODES}, nhận: {mode}")
+    if helmet == clf_helmet == det_helmet:  # hai bên đồng ý
+        conf = max(clf_conf, det_conf)
+    elif helmet == clf_helmet:
+        conf = clf_conf
+    else:  # detector quyết định; không có hộp nào ở đầu → 0,5 (không chắc)
+        conf = det_conf if det_conf > 0 else 0.5
+    return ("helmet" if helmet else "no_helmet"), conf
 
 
 def square_crop(img: np.ndarray, box: Box, margin: float = 0.3, size: int = 128) -> np.ndarray:
@@ -118,24 +157,28 @@ class HeadVoter:
         return float(np.mean(q))
 
 
-def apply_verdicts(detections: list[Detection], verdicts: list[tuple[Detection, Box, float]],
-                   threshold: float = 0.5) -> list[Detection]:
-    """Thay helmet/no_helmet trong vùng đầu của mỗi người đã kiểm tra bằng một hộp theo kết luận head-check."""
-    checked = [(p, body_region(p.box, *HEAD_REGION)) for p, _, _ in verdicts]
+def apply_verdicts(detections: list[Detection], verdicts: list[tuple[Detection, Box, str, float]]) -> list[Detection]:
+    """Thay helmet/no_helmet trong vùng đầu của mỗi người đã kiểm tra bằng một hộp theo kết luận cuối.
+
+    verdicts: [(người, hộp đầu, "helmet" | "no_helmet", độ tin cậy)].
+    """
+    checked = [body_region(p.box, *HEAD_REGION) for p, *_ in verdicts]
     kept = [d for d in detections
-            if not (d.name in HEAD_CLASSES and any(overlap_ratio(d.box, r) >= 0.5 for _, r in checked))]
-    for person, hbox, prob in verdicts:
-        name, conf = ("helmet", prob) if prob >= threshold else ("no_helmet", 1 - prob)
+            if not (d.name in HEAD_CLASSES and any(overlap_ratio(d.box, r) >= 0.5 for r in checked))]
+    for person, hbox, name, conf in verdicts:
         kept.append(Detection(name, conf, hbox, person.track_id))
     return kept
 
 
 class HeadCheck:
-    """Gói đầy đủ: lấy hộp đầu → phân loại theo lô → bỏ phiếu theo track → thay kết quả detector."""
+    """Gói đầy đủ: lấy hộp đầu → phân loại theo lô → bỏ phiếu theo track → kết hợp với detector."""
 
     def __init__(self, classifier: HeadClassifier, threshold: float = 0.5, window: int = 8,
-                 margin: float = 0.3, min_side: float = 12.0):
+                 margin: float = 0.3, min_side: float = 12.0, mode: str = "and"):
+        if mode not in MODES:
+            raise ValueError(f"mode phải là một trong {MODES}, nhận: {mode}")
         self.classifier, self.threshold, self.margin, self.min_side = classifier, threshold, margin, min_side
+        self.mode = mode
         self.voter = HeadVoter(window=window)
 
     def __call__(self, frame: np.ndarray, detections: list[Detection]) -> list[Detection]:
@@ -149,5 +192,8 @@ class HeadCheck:
                 jobs.append((p, hbox))
         probs = self.classifier.prob_helmet(
             [square_crop(frame, hbox, self.margin, self.classifier.imgsz) for _, hbox in jobs])
-        verdicts = [(p, hbox, self.voter.vote(p.track_id, pr)) for (p, hbox), pr in zip(jobs, probs)]
-        return apply_verdicts(detections, verdicts, self.threshold)
+        verdicts = []
+        for (p, hbox), pr in zip(jobs, probs):
+            name, conf = fuse(self.voter.vote(p.track_id, pr), *detector_verdict(p, items), self.threshold, self.mode)
+            verdicts.append((p, hbox, name, conf))
+        return apply_verdicts(detections, verdicts)

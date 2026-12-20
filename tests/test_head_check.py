@@ -9,7 +9,9 @@ from src.safesight.head_check import (
     HeadClassifier,
     HeadVoter,
     apply_verdicts,
+    detector_verdict,
     estimate_head_box,
+    fuse,
     head_box_for,
     square_crop,
 )
@@ -72,17 +74,34 @@ def test_voter_averages_per_track_and_forgets():
 def test_apply_verdicts_replaces_detector_helmet():
     cap_as_helmet = Detection("helmet", 0.85, (130, 50, 170, 90))
     vest = Detection("vest", 0.9, (110, 150, 190, 300))
-    out = apply_verdicts([PERSON, cap_as_helmet, vest], [(PERSON, cap_as_helmet.box, 0.1)])
+    out = apply_verdicts([PERSON, cap_as_helmet, vest], [(PERSON, cap_as_helmet.box, "no_helmet", 0.9)])
     names = sorted(d.name for d in out)
     assert names == ["no_helmet", "person", "vest"]
     nh = next(d for d in out if d.name == "no_helmet")
     assert nh.conf == pytest.approx(0.9) and nh.track_id == 3
-    assert sorted(d.name for d in apply_verdicts([PERSON], [(PERSON, (130, 50, 170, 90), 0.8)])) == ["helmet", "person"]
+    assert sorted(d.name for d in apply_verdicts([PERSON], [(PERSON, (130, 50, 170, 90), "helmet", 0.8)])) == ["helmet", "person"]
+
+
+def test_detector_verdict_and_fusion_modes():
+    helmet = Detection("helmet", 0.8, (130, 50, 170, 90))
+    assert detector_verdict(PERSON, [helmet]) == (True, 0.8)
+    assert detector_verdict(PERSON, [helmet, Detection("no_helmet", 0.9, (130, 50, 170, 90))]) == (False, 0.9)
+    assert detector_verdict(PERSON, []) == (False, 0.0)
+    # Mũ lưỡi trai: detector nói có mũ (0.8), bộ phân loại nói không (p = 0.2)
+    assert fuse(0.2, True, 0.8, mode="and") == ("no_helmet", pytest.approx(0.8))
+    assert fuse(0.2, True, 0.8, mode="or") == ("helmet", pytest.approx(0.8))
+    assert fuse(0.2, True, 0.8, mode="override") == ("no_helmet", pytest.approx(0.8))
+    # Hai bên đồng ý có mũ → lấy độ tin cậy cao hơn
+    assert fuse(0.9, True, 0.6, mode="and") == ("helmet", pytest.approx(0.9))
+    # Detector không thấy gì ở đầu, bộ phân loại nói có mũ: `and` → không chắc chắn (0.5)
+    assert fuse(0.9, False, 0.0, mode="and") == ("no_helmet", 0.5)
+    with pytest.raises(ValueError):
+        fuse(0.5, True, 0.5, mode="xor")
 
 
 def test_head_check_end_to_end_with_fake_classifier():
     frame = np.zeros((480, 640, 3), np.uint8)
-    hc = HeadCheck(HeadClassifier(model=FakeClsModel([0.2])), threshold=0.5)
+    hc = HeadCheck(HeadClassifier(model=FakeClsModel([0.2])), threshold=0.5, mode="override")
     cut = Detection("person", 0.9, (300, 0, 400, 400), track_id=9)  # bị cắt mất đầu → không kiểm tra
     out = hc(frame, [PERSON, Detection("helmet", 0.9, (130, 50, 170, 90)), cut])
     assert sorted(d.name for d in out) == ["no_helmet", "person", "person"]
