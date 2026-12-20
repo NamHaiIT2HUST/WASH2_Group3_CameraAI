@@ -60,6 +60,23 @@ gantt
     Dry-run                     :milestone, 2027-01-24, 0d
 ```
 
+### Bản đồ bài nộp (theo yêu cầu LMS khóa DA3)
+
+ROADMAP là nơi chỉ đạo chính; bảng dưới gắn **đúng tên sản phẩm và tiêu chí chấm** của từng bài vào phase tương ứng để không sót khi nộp. Mỗi bài nộp bằng link (repo / file trong repo / YouTube không công khai).
+
+| Bài (hạn) | Sản phẩm phải có | Tiêu chí chấm (điểm) | Phase / mục |
+|---|---|---|---|
+| **A4** (26/12) | Link PR đã review + CI xanh · ảnh chụp MLflow ≥ 4 run so sánh · video demo end-to-end 1 phút | Demo từ **camera thật** (30) · UI cảnh báo + hiển thị confidence (15) · tracking đủ params/metrics/artifacts (20) · code review + CI + test (20) · thí nghiệm có kiểm soát, kết luận rõ (15) | Phase 2 · 2.11 |
+| **A5** (02/01) | `docs/benchmark.md` · script benchmark tái lập · bảng định dạng × thiết bị × mAP × p50/p95 × FPS · reliability diagram | Metric đúng định nghĩa, **có CI 95%** (25) · sensitivity/specificity với ngưỡng được biện luận (15) · calibration đo và thảo luận (15) · latency đúng phương pháp: warm-up, p50/p95, cùng imgsz (25) · so sánh ≥ 2 định dạng/thiết bị, kết luận chọn cấu hình (20) | Phase 3 · 3.5 |
+| **A6** (09/01) | `docs/robustness.md` · bảng suy giảm **5 điều kiện** · tổng hợp user test 3 – 5 người · danh sách **issue cải tiến** đã tạo | Thiết kế bộ test biến đổi (20) · đo và diễn giải suy giảm (25) · **phân tích nhóm con / thiên lệch** (20) · user test có kịch bản, tuân thủ riêng tư (20) · hành động cải tiến cụ thể (15) | Phase 4 · 4.6 |
+| **A7** (23/01) | GitHub release v1.0 · `docs/model_card.md` · technical write-up **PDF 4 – 6 trang** (khung TRIPOD+AI rút gọn) · video 2 phút | Người ngoài cài và chạy được theo README (25) · model card trung thực về giới hạn, out-of-scope (20) · write-up đủ phương pháp / kết quả / CI (25) · pháp lý – đạo đức đúng văn bản (15) · video rõ, đúng thời lượng (15) | Phase 5 · 5.5 |
+| **Dry-run** (24/01, lộ trình chung) | Slide PDF · video buổi dry-run · checklist dry-run · `docs/qa-bank.md` ≥ 15 câu · **3 issue cải thiện đã đóng** trước Demo Day | Cấu trúc vấn đề → giải pháp → demo → kết quả → kế hoạch, đúng giờ 10 phút (30) · demo live thành công, có dự phòng (30) · trả lời Q&A ngắn, có số liệu (20) · tiếp thu feedback (20) | Phase 5 · 5.6 |
+
+**Hệ quả với cách làm:**
+- A6 và dry-run cần **GitHub issue** → dùng lại Issues (tạo trên web), mỗi việc cải tiến một issue, PR ghi `Closes #<số>`.
+- A4 chấm "demo từ camera thật" → demo chính dùng **webcam laptop** (người không đội mũ = vi phạm thật, không cần đồ bảo hộ); video Pexels làm cảnh bổ sung.
+- A5 / A7 cần **khoảng tin cậy 95%** → mọi chỉ số chính tính bằng bootstrap theo ảnh (1.000 lần lấy mẫu lại).
+
 **Nhịp làm việc:** việc nhỏ (tài liệu, sửa lặt vặt) commit thẳng lên `main`; task chính của phase → nhánh `feat/<tên>` → PR có mô tả + CI xanh → merge → đánh dấu checklist ở file này (quy ước chi tiết: README mục *Quy ước làm việc*).
 
 **Definition of Done cho mọi task code:** có test (hoặc lý do không test được), CI xanh, có hướng dẫn chạy trong README/docstring, không commit dữ liệu/trọng số/bí mật.
@@ -421,6 +438,24 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [ ] Đánh giá trên SH17-test: tỷ lệ báo nhầm `helmet` (riêng nhóm mũ thường và nhóm khăn trùm đầu), recall `no_helmet`, trước / sau head-check
 - [ ] Kiểm tra lại 60 ca trong `audit-helmet` để xác nhận cải thiện
 
+### 2.11 Bài nộp A4 (26/12)
+
+**Thí nghiệm có kiểm soát (≥ 4 run trong MLflow)** – cùng tập SH17-test và val Construction-PPE, cùng `imgsz=640`, cùng seed; chỉ đổi một yếu tố mỗi lần:
+
+| Run | Thay đổi | Câu hỏi trả lời |
+|---|---|---|
+| R1 | YOLO26n v0.1 (baseline) | Mốc so sánh |
+| R2 | YOLO26s v0.1 | Mô hình lớn hơn có giúp khác miền không? |
+| R3 | R2 + head-check | Head-check giảm báo nhầm `helmet` (mũ thường, khăn) bao nhiêu? |
+| R4 | v0.2 (thêm SH17-train cho lớp có nhãn đủ) | Dữ liệu đúng miền giúp bao nhiêu? |
+| R5 | R4 + head-check | Hai cải tiến có cộng dồn không? |
+
+- [ ] MLflow ghi đủ **params** (mô hình, dữ liệu, imgsz, ngưỡng, seed, commit), **metrics** (mAP50, mAP50-95, AP theo lớp, tỷ lệ báo nhầm `helmet` theo nhóm), **artifacts** (trọng số, bảng kết quả, biểu đồ); `mlflow ui` → chụp màn hình so sánh các run
+- [ ] UI: dòng **"Hỗ trợ an toàn – không thay thế cán bộ an toàn"** luôn hiển thị; mỗi hộp và mỗi cảnh báo **hiện confidence**
+- [ ] Video demo **1 phút từ webcam thật**: không đội mũ trong vùng → cảnh báo; bấm `m` bật máy → cảnh báo vùng cấm; dashboard hiện sự kiện; kèm 1 cảnh Pexels có mũ + áo để thấy không báo nhầm
+- [ ] PR có review (self-review dạng Comment theo checklist) + CI xanh
+- [ ] Kết luận thí nghiệm ghi trong `docs/experiments/a4-integration.md`
+
 ### 2.9 Tài liệu nền cho đề tài mới
 - [ ] `docs/dataset_card.md`: dataset, licence, phân bố lớp, cách tách tập, giới hạn
 - [ ] `docs/data_policy.md`: hình ảnh công nhân là dữ liệu cá nhân → thông báo, làm mờ, chỉ lưu vi phạm, thời hạn xóa (kế thừa bản EndoLens ở tag `archive/endolens`)
@@ -453,10 +488,16 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [ ] Ngưỡng riêng từng lớp theo ngân sách báo động (mục 3.5), chọn trên val, báo cáo trên test
 - [ ] Calibration (temperature scaling), biểu đồ reliability, ECE trước/sau INT8
 
-### 3.5 Bài nộp A5
-- [ ] `docs/experiments/a5-benchmark.md`: bảng số liệu, biểu đồ, cấu hình phần cứng, lệnh tái lập; ghi rõ số đo thật / số trích dẫn
+### 3.5 Bài nộp A5 (02/01)
 
-**Xong khi:** CPU ≥ 5 FPS và p95 ≤ 200 ms end-to-end; mAP@0.5 INT8 giảm ≤ 3 điểm so với FP32.
+- [ ] `docs/benchmark.md` (tên file theo yêu cầu bài) gồm:
+  - Định nghĩa metric: mAP50 / mAP50-95 (theo lớp); **sensitivity / specificity mức người** cho vi phạm "thiếu mũ" (đúng = người không đội mũ được cảnh báo; sai = người đội mũ bị cảnh báo); tất cả kèm **CI 95% bootstrap** 1.000 lần theo ảnh
+  - **Chọn ngưỡng có biện luận**: chọn trên val theo ngân sách báo động (≤ 2 báo động giả/giờ) hoặc ưu tiên sensitivity ≥ 0,90; báo cáo specificity tương ứng trên test
+  - **Calibration**: ECE (10 bin), **reliability diagram** trước / sau temperature scaling, trước / sau INT8
+  - **Latency**: 20 khung warm-up + 200 khung đo, cùng `imgsz`, đo end-to-end; p50 / p95 / FPS
+  - Bảng **định dạng × thiết bị × mAP × p50 / p95 × FPS**: PyTorch / ONNX / OpenVINO INT8 trên CPU laptop (+ GPU laptop; + Pi 5 nếu có) – tối thiểu 2 định dạng × 2 thiết bị
+  - **Kết luận chọn cấu hình** cho demo và cho thiết bị biên
+- [ ] `src/safesight/benchmark.py` tái lập được bằng một lệnh
 
 ---
 
@@ -492,10 +533,13 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [ ] 3 – 5 người vai cán bộ an toàn: theo dõi, duyệt 10 cảnh báo, xem thống kê
 - [ ] Đo: thời gian duyệt 1 cảnh báo, số thao tác sai, mức tin tưởng (1 – 5), điểm SUS; sửa giao diện theo góp ý
 
-### 4.6 Bài nộp A6
-- [ ] `docs/experiments/a6-robustness-user-test.md`
+### 4.6 Bài nộp A6 (09/01)
 
-**Xong khi:** suy giảm ≤ 15%; ≤ 2 báo động giả/giờ; 30 phút không lỗi; SUS ≥ 70.
+- [ ] `docs/robustness.md` (tên file theo yêu cầu bài) gồm:
+  - Bảng suy giảm **5 điều kiện**: thiếu sáng · nhiễu cảm biến · mờ chuyển động · nén JPEG / độ phân giải thấp · **đổi thiết bị** (webcam laptop vs camera điện thoại); mAP và sensitivity/specificity "thiếu mũ" so với ảnh gốc, kèm CI
+  - **Phân tích nhóm con / thiên lệch**: báo nhầm `helmet` ở người đội **khăn trùm đầu** so với mũ thường và đầu trần (từ kết quả kiểm tra A3); theo kích thước người (gần / xa); theo màu mũ (sáng / tối – lỗi demo A3)
+  - **User test 3 – 5 người** có kịch bản viết sẵn, phiếu đồng ý, không lưu ảnh mặt (chỉ ghi thao tác, thời gian, SUS)
+  - **Danh sách issue cải tiến** đã tạo trên GitHub (mỗi phát hiện quan trọng → 1 issue có nhãn, người phụ trách)
 
 ---
 
@@ -521,6 +565,23 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [ ] Kịch bản demo 3 phút + video quay sẵn dự phòng
 - [ ] Q&A: quyền riêng tư công nhân, báo động giả, vì sao không dùng cloud, chi phí triển khai
 - [ ] 24/01 dry-run
+
+### 5.5 Bài nộp A7 (23/01)
+
+- [ ] **GitHub release v1.0**: tag, changelog, trọng số đính kèm release, hướng dẫn cài từ README
+- [ ] `docs/model_card.md`: mục đích, người dùng, **out-of-scope** (không chấm công / xử phạt / nhận diện danh tính), dữ liệu, chỉ số theo lớp + nhóm con + điều kiện kèm CI, giới hạn đã biết (khoảng cách miền, khăn trùm đầu, mũ tối màu), rủi ro
+- [ ] **Technical write-up PDF 4 – 6 trang** theo TRIPOD+AI rút gọn: bối cảnh, dữ liệu & tách tập, mô hình, head-check, phương pháp đánh giá, kết quả + CI, độ bền & công bằng, triển khai edge, pháp lý – đạo đức (Luật ATVSLĐ 84/2015, Thông tư 25/2022, Luật 91/2025, NĐ 356/2025, Luật AI 134/2025), hạn chế
+- [ ] Video 2 phút
+- [ ] Peer review: người ngoài cài và chạy theo README, bấm giờ
+
+### 5.6 Dry-run trước pre-jury (24/01)
+
+- [ ] Slide PDF, cấu trúc **vấn đề → giải pháp → demo → kết quả → kế hoạch**, vừa 10 phút + 5 phút Q&A
+- [ ] Demo live bằng webcam + **video dự phòng** quay sẵn
+- [ ] Checklist dry-run (thiết bị, mạng, trọng số, kịch bản, video dự phòng) đã tick
+- [ ] `docs/qa-bank.md` ≥ 15 câu hỏi kèm câu trả lời có số liệu (riêng tư công nhân, báo nhầm, khăn trùm đầu, khoảng cách miền, chi phí, vì sao không dùng cloud…)
+- [ ] **3 issue cải thiện đã đóng** trước Demo Day
+- [ ] Quay video buổi dry-run
 
 ---
 
