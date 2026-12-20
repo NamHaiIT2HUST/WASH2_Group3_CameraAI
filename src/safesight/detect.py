@@ -1,7 +1,10 @@
 """Demo thời gian thực: camera / video → phát hiện PPE → luật an toàn → cảnh báo trên màn hình.
 
-    python -m src.safesight.detect --source 0 --weights models/v0.1-s.pt
-    python -m src.safesight.detect --source video.mp4 --weights models/v0.1-s.pt --save runs/demo/out.mp4
+    python -m src.safesight.detect --source 0 --head-check models/head-check.pt
+    python -m src.safesight.detect --source video.mp4 --save runs/demo/out.mp4
+
+Mỗi đợt vi phạm được ghi vào nhật ký `runs/events/events.db` kèm ảnh bằng chứng đã làm mờ đầu
+(xem trên dashboard: `python -m src.safesight.dashboard`). Tắt bằng `--no-events`.
 
 Phím: `m` bật/tắt trạng thái máy (mô phỏng), `q` / Esc / nút đóng cửa sổ để thoát; Ctrl+C trong terminal cũng dừng êm.
 Quyền riêng tư: mặc định làm mờ vùng đầu của mọi người trước khi hiển thị và trước khi ghi video.
@@ -18,7 +21,8 @@ import cv2
 
 from .config import load_class_map, load_zones
 from .draw import alert_lines, draw_overlay
-from .privacy import head_box, pixelate_regions
+from .events import violation_confidence
+from .privacy import pixelate_regions, privacy_boxes
 from .rules import AlarmDebouncer, Violation, check_frame
 
 WINDOW = "SafeSight Edge"
@@ -52,6 +56,10 @@ def check_display() -> None:
         ) from e
 
 
+def is_live(source: str) -> bool:
+    return source.isdigit() or source.lower().startswith(("rtsp://", "http://", "https://"))
+
+
 def log(message: str) -> None:
     print(f"{time.strftime('%H:%M:%S')}  {message}", flush=True)
 
@@ -68,8 +76,11 @@ def run(
     max_frames: int | None = None,
     debounce: tuple[int, int] = (5, 8),
     machine_schedule: float | None = None,
+    head_check=None,
     release_seconds: float = 2.0,
+    events=None,
 ) -> RunStats:
+    """`events`: EventStore (hoặc None) – mỗi đợt vi phạm mới được ghi kèm ảnh bằng chứng đã làm mờ."""
     cam = load_zones(zones_path)
     if show:
         check_display()
@@ -80,6 +91,7 @@ def run(
     zones, machine = None, {}
     debouncer = AlarmDebouncer(n=debounce[0], m=debounce[1], release=max(1, int(src_fps * release_seconds)))
     writer, stats = None, RunStats()
+    live, written = is_live(source), 0  # camera trực tiếp: ghi theo đồng hồ thật để video không bị tua nhanh
     t0 = last = time.perf_counter()
     fps_ema = None
     try:
@@ -102,22 +114,32 @@ def run(
                     machine = {name: state for name in machine}
                     log(f"Máy: {'ĐANG CHẠY' if state else 'DỪNG'} (theo lịch)")
             detections = detector.predict(frame, track=track)
+            if head_check is not None:
+                detections = head_check(frame, detections)
             new = debouncer.update(check_frame(detections, zones, machine))
+            confidences = {v: violation_confidence(v, detections) for v in debouncer.active}
             if new:
                 stats.alerts += [(time.perf_counter() - t0, v) for v in new]
-                for line in alert_lines(new):
+                for line in alert_lines(new, confidences):
                     log(f"CẢNH BÁO  {line}")
+                if events is not None:
+                    for v in new:
+                        events.add(v, cam.camera, detections, frame)  # tự làm mờ đầu trước khi ghi
 
             if blur:
-                frame = pixelate_regions(frame, [head_box(d.box) for d in detections if d.name == "person"])
+                frame = pixelate_regions(frame, privacy_boxes(detections, frame.shape[0]))
             now = time.perf_counter()
             inst = 1.0 / max(now - last, 1e-6)
             fps_ema = inst if fps_ema is None else 0.9 * fps_ema + 0.1 * inst
             last = now
-            vis = draw_overlay(frame, detections, zones, machine, debouncer.active, fps_ema)
+            vis = draw_overlay(frame, detections, zones, machine, debouncer.active, fps_ema, confidences)
 
             if writer is not None:
-                writer.write(vis)
+                # File video: mỗi khung ghi một lần. Camera: xử lý chậm hơn FPS camera → lặp khung cho khớp thời gian thật
+                copies = max(0, int((now - t0) * src_fps) + 1 - written) if live else 1
+                for _ in range(copies):
+                    writer.write(vis)
+                written += copies
             stats.frames += 1
             if show:
                 cv2.imshow(WINDOW, vis)
@@ -149,7 +171,7 @@ def run(
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="SafeSight Edge – demo phát hiện PPE thời gian thực")
     ap.add_argument("--source", default="0", help="0 = webcam, hoặc đường dẫn video / URL camera IP")
-    ap.add_argument("--weights", required=True, help="File trọng số YOLO (.pt)")
+    ap.add_argument("--weights", default="models/v0.2-s.pt", help="File trọng số YOLO (.pt), mặc định v0.2-s")
     ap.add_argument("--classes", default="configs/classes.yaml")
     ap.add_argument("--dataset", default="construction-ppe", help="Nguồn dữ liệu mô hình được huấn luyện (khóa trong classes.yaml)")
     ap.add_argument("--zones", default="configs/zones.example.yaml")
@@ -161,6 +183,13 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--machine-schedule", type=float, default=None, metavar="GIÂY",
                     help="Tự đổi trạng thái máy mỗi GIÂY giây theo thời gian video (dừng → chạy → dừng ...), dùng cho demo")
     ap.add_argument("--no-blur", action="store_true", help="Không làm mờ vùng đầu (chỉ dùng khi gỡ lỗi)")
+    ap.add_argument("--head-check", default=None, metavar="WEIGHTS", help="Bật kiểm tra lại vùng đầu bằng bộ phân loại (.pt)")
+    ap.add_argument("--head-threshold", type=float, default=0.5, help="Xác suất có mũ tối thiểu để coi là đội mũ bảo hộ")
+    ap.add_argument("--head-mode", choices=["and", "or", "override"], default="and",
+                    help="Kết hợp với detector: and = cả hai đồng ý mới là có mũ (ưu tiên an toàn), "
+                         "or = một bên nói có là đủ (ít báo nhầm), override = chỉ dùng head-check")
+    ap.add_argument("--events", default="runs/events/events.db", help="Nhật ký vi phạm SQLite")
+    ap.add_argument("--no-events", action="store_true", help="Không ghi nhật ký vi phạm")
     ap.add_argument("--save", default=None, help="Ghi video kết quả (.mp4)")
     ap.add_argument("--no-show", action="store_true", help="Không mở cửa sổ hiển thị")
     args = ap.parse_args(argv)
@@ -169,8 +198,21 @@ def main(argv: list[str] | None = None) -> None:
 
     class_map = load_class_map(args.classes, args.dataset)
     detector = Detector(args.weights, class_map, conf=args.conf, imgsz=args.imgsz, device=args.device)
+    head_check = None
+    if args.head_check:
+        from .head_check import HeadCheck, HeadClassifier
+
+        head_check = HeadCheck(HeadClassifier(args.head_check, device=args.device), threshold=args.head_threshold,
+                               mode=args.head_mode)
+    events = None
+    if not args.no_events:
+        from .events import EventStore
+
+        events = EventStore(args.events)
     print("SafeSight Edge – demo phát hiện PPE")
     print(f"  Mô hình : {args.weights}  (ngưỡng {args.conf}, imgsz {args.imgsz})")
+    print(f"  Head-check: {args.head_check + f' (ngưỡng {args.head_threshold}, kết hợp {args.head_mode})' if args.head_check else 'tắt'}")
+    print(f"  Nhật ký : {'tắt' if events is None else args.events}")
     print(f"  Nguồn   : {'webcam ' + args.source if args.source.isdigit() else args.source}")
     print(f"  Vùng    : {args.zones}  ·  máy {'đang chạy' if args.machine_on else 'dừng'} lúc bắt đầu")
     print(f"  Riêng tư: {'TẮT làm mờ (gỡ lỗi)' if args.no_blur else 'làm mờ vùng đầu'}"
@@ -180,7 +222,7 @@ def main(argv: list[str] | None = None) -> None:
     print()
 
     stats = run(args.source, detector, args.zones, track=not args.no_track, machine_running=args.machine_on,
-                machine_schedule=args.machine_schedule,
+                machine_schedule=args.machine_schedule, head_check=head_check, events=events,
                 blur=not args.no_blur, save=args.save, show=not args.no_show)
     print()
     log(f"{'Đã dừng' if stats.stopped_by_user else 'Hết video'}: {stats.frames} khung trong {stats.seconds:.0f} giây, "

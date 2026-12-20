@@ -91,6 +91,7 @@ def test_draw_overlay_and_texts():
     assert draw_overlay(np.zeros((100, 100, 3), np.uint8), [], [], {}, []).shape == (100, 100, 3)
     assert alert_lines([alert, Violation(7, "intrusion", "khu-may"), Violation(7, "missing:vest", "khu-may")]) == [
         "Người #7 · khu-may · thiếu mũ bảo hộ, áo phản quang · vào vùng cấm khi máy chạy"]
+    assert alert_lines([alert], {alert: 0.42}) == ["Người #7 · khu-may · thiếu mũ bảo hộ · tin cậy 0.42 (cần người xem)"]
     assert strip_accents("Đi vào vùng cấm") == "Di vao vung cam"
 
 
@@ -116,6 +117,22 @@ def test_run_raises_alerts_and_saves_video(tmp_path):
     cap.release()
 
 
+def test_run_logs_events_with_blurred_snapshots(tmp_path):
+    from src.safesight.events import EventStore
+
+    video = tmp_path / "in.avi"
+    _make_video(video)
+    store = EventStore(tmp_path / "events.db")
+    det = Detector(None, CLASS_MAP, model=FakeModel(ROWS))
+    run(str(video), det, CONFIGS / "zones.example.yaml", machine_running=True, show=False, debounce=(3, 5),
+        events=store)
+    evs = {e["kind"]: e for e in store.list()}
+    assert set(evs) == {"intrusion", "missing:helmet"}
+    assert evs["missing:helmet"]["confidence"] == pytest.approx(0.80)  # hộp no_helmet
+    assert evs["intrusion"]["severity"] == "nghiêm trọng" and evs["intrusion"]["camera"] == "cam-01"
+    assert all(Path(e["snapshot"]).exists() for e in evs.values())
+
+
 def test_run_machine_off_only_missing_ppe(tmp_path):
     video = tmp_path / "in.avi"
     _make_video(video, frames=6)
@@ -136,3 +153,9 @@ def test_run_machine_schedule_toggles_by_video_time(tmp_path):
     stats = run(str(video), det, CONFIGS / "zones.example.yaml", show=False, debounce=(3, 5), machine_schedule=1.0)
     first = {v.kind: t for t, v in stats.alerts}
     assert set(first) == {"missing:helmet", "intrusion"}  # máy chỉ chạy từ giây thứ 1 → có cảnh báo xâm nhập
+
+
+def test_is_live():
+    from src.safesight.detect import is_live
+
+    assert is_live("0") and is_live("rtsp://cam/1") and not is_live("video.mp4")
