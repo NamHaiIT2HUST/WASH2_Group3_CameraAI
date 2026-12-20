@@ -68,6 +68,7 @@ def run(
     max_frames: int | None = None,
     debounce: tuple[int, int] = (5, 8),
     machine_schedule: float | None = None,
+    head_check=None,
     release_seconds: float = 2.0,
 ) -> RunStats:
     cam = load_zones(zones_path)
@@ -102,6 +103,8 @@ def run(
                     machine = {name: state for name in machine}
                     log(f"Máy: {'ĐANG CHẠY' if state else 'DỪNG'} (theo lịch)")
             detections = detector.predict(frame, track=track)
+            if head_check is not None:
+                detections = head_check(frame, detections)
             new = debouncer.update(check_frame(detections, zones, machine))
             if new:
                 stats.alerts += [(time.perf_counter() - t0, v) for v in new]
@@ -161,6 +164,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--machine-schedule", type=float, default=None, metavar="GIÂY",
                     help="Tự đổi trạng thái máy mỗi GIÂY giây theo thời gian video (dừng → chạy → dừng ...), dùng cho demo")
     ap.add_argument("--no-blur", action="store_true", help="Không làm mờ vùng đầu (chỉ dùng khi gỡ lỗi)")
+    ap.add_argument("--head-check", default=None, metavar="WEIGHTS", help="Bật kiểm tra lại vùng đầu bằng bộ phân loại (.pt)")
+    ap.add_argument("--head-threshold", type=float, default=0.5, help="Xác suất có mũ tối thiểu để coi là đội mũ bảo hộ")
     ap.add_argument("--save", default=None, help="Ghi video kết quả (.mp4)")
     ap.add_argument("--no-show", action="store_true", help="Không mở cửa sổ hiển thị")
     args = ap.parse_args(argv)
@@ -169,8 +174,14 @@ def main(argv: list[str] | None = None) -> None:
 
     class_map = load_class_map(args.classes, args.dataset)
     detector = Detector(args.weights, class_map, conf=args.conf, imgsz=args.imgsz, device=args.device)
+    head_check = None
+    if args.head_check:
+        from .head_check import HeadCheck, HeadClassifier
+
+        head_check = HeadCheck(HeadClassifier(args.head_check, device=args.device), threshold=args.head_threshold)
     print("SafeSight Edge – demo phát hiện PPE")
     print(f"  Mô hình : {args.weights}  (ngưỡng {args.conf}, imgsz {args.imgsz})")
+    print(f"  Head-check: {args.head_check + f' (ngưỡng {args.head_threshold})' if args.head_check else 'tắt'}")
     print(f"  Nguồn   : {'webcam ' + args.source if args.source.isdigit() else args.source}")
     print(f"  Vùng    : {args.zones}  ·  máy {'đang chạy' if args.machine_on else 'dừng'} lúc bắt đầu")
     print(f"  Riêng tư: {'TẮT làm mờ (gỡ lỗi)' if args.no_blur else 'làm mờ vùng đầu'}"
@@ -180,7 +191,7 @@ def main(argv: list[str] | None = None) -> None:
     print()
 
     stats = run(args.source, detector, args.zones, track=not args.no_track, machine_running=args.machine_on,
-                machine_schedule=args.machine_schedule,
+                machine_schedule=args.machine_schedule, head_check=head_check,
                 blur=not args.no_blur, save=args.save, show=not args.no_show)
     print()
     log(f"{'Đã dừng' if stats.stopped_by_user else 'Hết video'}: {stats.frames} khung trong {stats.seconds:.0f} giây, "

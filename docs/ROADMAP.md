@@ -432,9 +432,10 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 
 **Căn cứ:** kiểm tra 60 ca lỗi `helmet` trên SH17 (báo cáo A3 mục 5.1): một nửa là mô hình coi **mũ lưỡi trai, mũ vải, khăn hijab** là mũ bảo hộ → người không được bảo vệ mà không bị cảnh báo.
 
-- [ ] `src/safesight/data/make_head_crops.py`: cắt vùng đầu từ nhãn có sẵn → 2 lớp `helmet` / `no_helmet` (Construction-PPE: `helmet`, `no_helmet`; SH17-train: `helmet`, `head` không mũ – trong đó có rất nhiều mũ thường, khăn, tóc làm **mẫu âm khó**); giữ đúng cách chia train/test theo nguồn
-- [ ] Huấn luyện bộ phân loại nhỏ `yolo26n-cls` trên ảnh cắt 96×96 (vài MB, ~1 – 2 ms/ảnh)
-- [ ] `src/safesight/head_check.py`: với mỗi người trong vùng giám sát, cắt vùng đầu → phân loại → **bỏ phiếu theo `track_id`** qua K khung → kết hợp với kết quả detector trong `rules.py`
+- [x] `src/safesight/data/make_head_crops.py`: cắt vùng đầu từ nhãn có sẵn → 2 lớp `helmet` / `no_helmet` (Construction-PPE: `helmet`, `no_helmet`; SH17-train: `helmet`, `head` không mũ – trong đó có rất nhiều mũ thường, khăn, tóc làm **mẫu âm khó**); giữ đúng cách chia train/test theo nguồn
+- [ ] Huấn luyện bộ phân loại nhỏ `yolo26n-cls` trên ảnh cắt 128×128 (vài MB, ~1 – 2 ms/ảnh)
+- [x] `src/safesight/head_check.py`: với mỗi người trong vùng giám sát, cắt vùng đầu → phân loại → **bỏ phiếu theo `track_id`** qua K khung → kết hợp với kết quả detector trong `rules.py`
+- [x] `src/safesight/eval_head.py` (+ `stats.py` bootstrap CI 95%, `tracking.py` ghi MLflow): so detector và head-check trên từng đầu có nhãn; `detect.py --head-check <weights>`
 - [ ] Đánh giá trên SH17-test: tỷ lệ báo nhầm `helmet` (riêng nhóm mũ thường và nhóm khăn trùm đầu), recall `no_helmet`, trước / sau head-check
 - [ ] Kiểm tra lại 60 ca trong `audit-helmet` để xác nhận cải thiện
 
