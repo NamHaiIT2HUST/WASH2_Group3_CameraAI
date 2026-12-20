@@ -67,6 +67,7 @@ def run(
     show: bool = True,
     max_frames: int | None = None,
     debounce: tuple[int, int] = (5, 8),
+    machine_schedule: float | None = None,
     release_seconds: float = 2.0,
 ) -> RunStats:
     cam = load_zones(zones_path)
@@ -94,6 +95,12 @@ def run(
                     Path(save).parent.mkdir(parents=True, exist_ok=True)
                     writer = cv2.VideoWriter(str(save), cv2.VideoWriter_fourcc(*"mp4v"), src_fps, (w, h))
 
+            if machine_schedule:
+                # Mô phỏng chu kỳ máy: dừng `machine_schedule` giây rồi chạy `machine_schedule` giây, lặp lại
+                state = int(stats.frames / src_fps // machine_schedule) % 2 == 1
+                if state != any(machine.values()):
+                    machine = {name: state for name in machine}
+                    log(f"Máy: {'ĐANG CHẠY' if state else 'DỪNG'} (theo lịch)")
             detections = detector.predict(frame, track=track)
             new = debouncer.update(check_frame(detections, zones, machine))
             if new:
@@ -151,6 +158,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--device", default=None, help="0 = GPU, cpu = CPU (mặc định: tự chọn)")
     ap.add_argument("--no-track", action="store_true", help="Tắt ByteTrack (mọi người dùng chung một ID)")
     ap.add_argument("--machine-on", action="store_true", help="Bắt đầu với trạng thái máy đang chạy")
+    ap.add_argument("--machine-schedule", type=float, default=None, metavar="GIÂY",
+                    help="Tự đổi trạng thái máy mỗi GIÂY giây theo thời gian video (dừng → chạy → dừng ...), dùng cho demo")
     ap.add_argument("--no-blur", action="store_true", help="Không làm mờ vùng đầu (chỉ dùng khi gỡ lỗi)")
     ap.add_argument("--save", default=None, help="Ghi video kết quả (.mp4)")
     ap.add_argument("--no-show", action="store_true", help="Không mở cửa sổ hiển thị")
@@ -171,6 +180,7 @@ def main(argv: list[str] | None = None) -> None:
     print()
 
     stats = run(args.source, detector, args.zones, track=not args.no_track, machine_running=args.machine_on,
+                machine_schedule=args.machine_schedule,
                 blur=not args.no_blur, save=args.save, show=not args.no_show)
     print()
     log(f"{'Đã dừng' if stats.stopped_by_user else 'Hết video'}: {stats.frames} khung trong {stats.seconds:.0f} giây, "

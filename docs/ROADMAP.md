@@ -192,7 +192,7 @@ flowchart LR
 
 ---
 
-## Phase 1 · Prototype v0.1 (19 – 22/12) → A3
+## Phase 1 · Prototype v0.1 (19 – 22/12) → A3 ✅
 
 **Mục tiêu:** mô hình phát hiện PPE đầu tiên chạy trên webcam cùng luật an toàn, có số liệu đánh giá **trung thực** (tập test khác nguồn) và video demo để nộp A3.
 
@@ -281,7 +281,7 @@ python -m src.safesight.data.check_split data/raw/construction-ppe/images/train 
 
 - [x] Lệnh kiểm tra GPU in ra `True Quadro RTX 3000` (torch 2.11 + CUDA 12.8, ultralytics 8.4.249)
 - [x] Thống kê và kết quả `check_split` đã ghi vào [experiments/a3-prototype.md](experiments/a3-prototype.md) mục 2.1: 800 train / 200 val, không có tập test, không rò rỉ train ↔ val
-- [ ] Xem `runs/stats/construction-ppe/samples.jpg` để kiểm tra nhãn bằng mắt
+- [x] Kiểm tra nhãn bằng mắt (thay bằng thư viện ca sai + kiểm tra 60 ca `helmet`, mục 1.5)
 
 ### 1.3 Tập test khác nguồn: SH17 chia theo nhiếp ảnh gia 🧑‍💻 viết · 🙋 chạy (D2 – D3)
 
@@ -335,14 +335,15 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   - Phím: `m` bật/tắt trạng thái máy, `q` / Esc thoát; `--machine-on`, `--no-track`, `--no-show`
   - Luồng: khung → `Detector` (ByteTrack) → `check_frame` → `AlarmDebouncer` → `draw` → hiển thị; **mặc định làm mờ vùng đầu trước khi hiển thị và ghi video** (`--no-blur` chỉ để gỡ lỗi)
 - [x] Test: `Detector` với mô hình giả (trả kết quả cố định); `draw` không lỗi với khung trống / nhiều hộp; `detect` chạy hết một video tổng hợp 10 khung ở chế độ không hiển thị
-- [ ] 🙋 Chạy và quay màn hình:
+- [x] Thêm `--machine-schedule` (máy tự đổi trạng thái theo thời gian video) và luật bỏ qua mũ/kính khi đầu nằm ngoài khung hình
+- [x] Chạy trên 3 video Pexels (thay cho webcam vì chưa có đồ bảo hộ), ghép video demo `runs/demo/a3-demo.mp4` (43,6 giây):
   ```bash
   python -m src.safesight.detect --source 0 --weights models/v0.1-n.pt --zones configs/zones.example.yaml --save data/demo/a3-demo.mp4
   ```
 
 ### 1.7 Báo cáo & nộp A3 🧑‍💻 viết · 🙋 nộp (D3 – D4)
 
-- [ ] 🧑‍💻 `docs/experiments/a3-prototype.md`:
+- [x] 🧑‍💻 `docs/experiments/a3-prototype.md`:
   1. Mục tiêu & phạm vi prototype
   2. Dữ liệu: Construction-PPE (thống kê, mất cân bằng lớp), tập test tự quay (kịch bản, số ảnh, cách tách tránh rò rỉ)
   3. Cấu hình huấn luyện (mô hình, epoch, imgsz, seed, phần cứng)
@@ -350,7 +351,8 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   5. Phân tích lỗi: 20 ca sai theo nhóm nguyên nhân, kèm ảnh đã làm mờ
   6. Demo: luồng xử lý, FPS đo được, link video
   7. Hạn chế & kế hoạch Phase 2
-- [ ] 🙋 Video demo 1 – 2 phút (theo kịch bản v01 – v05, có bật/tắt máy bằng phím `m`); tải lên YouTube (không công khai) hoặc Drive
+- [x] Video demo `runs/demo/a3-demo.mp4` (3 cảnh Pexels, máy chạy theo lịch 3 giây)
+- [ ] 🙋 Tải video demo lên YouTube (không công khai) hoặc Google Drive
 - [ ] 🙋 Nộp LMS: link repo + link video + link báo cáo; tích các mục Phase 1 trong file này
 
 ### 1.8 Rủi ro riêng của Phase 1

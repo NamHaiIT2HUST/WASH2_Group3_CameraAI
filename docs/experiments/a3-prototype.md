@@ -1,9 +1,30 @@
-# A3 – Prototype v0.1: phát hiện PPE trên webcam
+# A3 – Prototype v0.1: SafeSight Edge
 
-> Trạng thái: **đang thực hiện** – mục 2 đã có số liệu; các mục còn lại điền khi có kết quả huấn luyện, đánh giá và demo.
+> Camera AI phát hiện công nhân thiếu đồ bảo hộ và người vào vùng nguy hiểm khi máy chạy.
+> Trạng thái: **hoàn thành** (20/12/2026) · Mã nguồn: thư mục `src/safesight/` · Video demo: `runs/demo/a3-demo.mp4` (link nộp kèm trên LMS).
+
+## Tóm tắt
+
+| Hạng mục | Kết quả |
+|---|---|
+| Mô hình | YOLO26n và YOLO26s, huấn luyện 100 epoch trên Construction-PPE (GPU Quadro RTX 3000) |
+| Độ chính xác cùng nguồn (val công trường, 12 lớp) | mAP50 **0,762** (n) / **0,814** (s) – đạt mục tiêu ≥ 0,60 |
+| Độ chính xác khác miền (SH17 nhà máy, 5 lớp, test chia theo nhiếp ảnh gia) | mAP50 **0,445** (n) / **0,462** (s) – **chưa đạt** ≥ 0,60; `person` 0,80, `no_helmet` 0,73 |
+| Phát hiện chính | Mô hình coi **mọi vật trên đầu** (mũ lưỡi trai, mũ vải, **khăn hijab**) là mũ bảo hộ: 50% số ca lỗi `helmet` được kiểm tra |
+| Hệ thống | Phát hiện → gán PPE theo vùng cơ thể → luật vùng + trạng thái máy → cảnh báo theo đợt vi phạm → làm mờ vùng đầu → video có chú thích tiếng Việt |
+| Demo | 3 video Pexels, 43,6 giây; đúng 6/8 cảnh báo, 1 báo nhầm "thiếu mũ" (mũ tối màu nhìn từ sau) |
+| Kiểm thử | 50 test tự động, CI trên Python 3.11 – 3.13 |
 
 ## 1. Mục tiêu & phạm vi
-_(điền ở mục 1.7 ROADMAP)_
+
+**Mục tiêu prototype v0.1:** có mô hình phát hiện PPE đầu tiên chạy trên video cùng luật an toàn, kèm số liệu đánh giá trung thực, để kiểm chứng hướng đi trước khi tích hợp hệ thống hoàn chỉnh (A4).
+
+| Trong phạm vi v0.1 | Để sau |
+|---|---|
+| Phát hiện người, mũ, áo phản quang, găng, kính, xe nâng | Dashboard, nhật ký sự kiện (A4) |
+| Luật: PPE đúng vùng cơ thể, vùng cấm khi máy chạy | Ngưỡng theo lớp, INT8, chạy trên thiết bị biên (A5) |
+| Cảnh báo theo đợt vi phạm, làm mờ vùng đầu | Thử nghiệm người dùng, video tự quay (A6) |
+| Đánh giá cùng nguồn và **khác miền** | |
 
 ## 2. Dữ liệu
 
@@ -190,7 +211,35 @@ Cắt riêng 60 ca lỗi đầu tiên có dính `helmet` (`error_gallery --audit
 **Hướng xử lý (Phase 2):** bước **kiểm tra lại vùng đầu** – bộ phân loại nhỏ chạy trên ảnh cắt vùng đầu của từng người, được huấn luyện với **mẫu âm khó** (mũ lưỡi trai, mũ vải, mũ len, khăn trùm đầu, chụp tai, tóc) lấy từ chính các ca `no_helmet` của SH17 và Construction-PPE; đo cải thiện bằng tỷ lệ báo nhầm `helmet` trên nhóm "mũ thường" và nhóm "khăn trùm đầu" riêng biệt.
 
 ## 6. Demo
-_(điền sau mục 1.6)_
+
+**Luồng xử lý** (`python -m src.safesight.detect`): khung hình → YOLO26s + ByteTrack (gắn ID từng người) → gán PPE theo vùng cơ thể (`rules.py`) → luật vùng + trạng thái máy → **cảnh báo theo đợt vi phạm** (bắt đầu khi vi phạm có ở 5/8 khung, kết thúc khi vắng ~2 giây, mỗi đợt báo một lần, gộp theo người) → **làm mờ vùng đầu** → vẽ vùng, hộp, bảng cảnh báo tiếng Việt → ghi video.
+
+Không có đồ bảo hộ để tự quay nên dùng 3 video miễn phí trên Pexels; trạng thái máy tự đổi mỗi 3 giây (`--machine-schedule 3`) để mô phỏng chu kỳ máy dập.
+
+```bash
+python -m src.safesight.detect --source data/raw/demo-videos/pexels-8964929.mp4 --weights models/v0.1-s.pt --device 0 --no-show --machine-schedule 3 --save runs/demo/pexels-8964929.mp4
+```
+
+| Cảnh | Nội dung video | Cảnh báo của hệ thống | Đánh giá |
+|---|---|---|---|
+| 1 | Thợ xây cận cảnh, đủ mũ (có người quấn khăn dưới mũ), áo, găng | 2 × "vào vùng cấm khi máy chạy" khi máy chạy | ✅ Đúng. Bản đầu báo nhầm "thiếu mũ" cho người bị khung hình cắt mất đầu → **đã sửa luật**: người có hộp chạm mép trên không bị kết luận về mũ/kính |
+| 2 | Công nhân đội mũ tối màu, mặc áo phản quang, đi quay lưng | 4 × "vào vùng cấm" theo các chu kỳ máy chạy; 1 × "thiếu mũ bảo hộ" | ⚠️ Cảnh báo vùng cấm đúng; **"thiếu mũ" là báo nhầm** – mũ tối màu nhìn từ phía sau không được nhận ra. Một lần cảnh báo vùng cấm bị lặp trong cùng chu kỳ do người không được phát hiện liên tục > 2 giây |
+| 3 | Công nhân đội mũ vàng, **không mặc áo phản quang** | "thiếu áo phản quang"; "vào vùng cấm" khi máy chạy | ✅ Đúng |
+
+**Tốc độ end-to-end** (gồm giải mã video, suy luận, luật, vẽ chữ tiếng Việt, ghi video; GPU Quadro RTX 3000): 12,8 FPS (video 1080p), 14,9 FPS (1080p), 5,5 FPS (4K – giải mã và thu nhỏ ảnh 4K chiếm phần lớn thời gian). Suy luận YOLO26s chỉ ~8 ms/ảnh → phần còn lại (vẽ, ghi video, khung hình lớn) là việc tối ưu ở Phase 3.
 
 ## 7. Hạn chế & kế hoạch Phase 2
-_(điền ở mục 1.7)_
+
+**Hạn chế**
+1. **Khoảng cách miền lớn:** mAP50 5 lớp giảm 0,83 → 0,45 khi chuyển từ ảnh công trường sang ảnh nhà máy; mô hình lớn hơn (s) gần như không giúp (+0,017).
+2. **Nhầm vật trên đầu thành mũ bảo hộ** (mũ thường, khăn hijab) → người không được bảo vệ mà không bị cảnh báo; đồng thời là **thiên lệch** với người đội khăn trùm đầu.
+3. **Mũ tối màu nhìn từ phía sau** bị bỏ sót (demo cảnh 2).
+4. **Lớp `no_*` có recall thấp** (0,26 – 0,66 trên val), ít mẫu huấn luyện.
+5. **Chưa có video thật tại hiện trường**: demo dùng video Pexels; tập test khác miền dùng SH17 (nhãn mũ thiếu ~12% theo kiểm tra 60 ca).
+6. FPS end-to-end mới đo trên GPU laptop; chưa tối ưu và chưa đo trên CPU / thiết bị biên.
+
+**Kế hoạch Phase 2 (A4, 22 – 26/12)**
+- **Head-check (tính mới):** bộ phân loại nhỏ trên ảnh cắt vùng đầu, học với **mẫu âm khó** (mũ thường, khăn, tóc – lấy từ các đầu `no_helmet` của SH17 và Construction-PPE), bỏ phiếu theo `track_id`; đo tỷ lệ báo nhầm `helmet` riêng nhóm mũ thường và nhóm khăn trùm đầu trước / sau.
+- **Mô hình v0.2:** thêm dữ liệu đúng miền (SH17-train) cho các lớp có nhãn đầy đủ (`person`, `no_helmet`); lưu ý SH17 không có nhãn ủng, kính, `no_vest`… nên không đưa thẳng vào huấn luyện 12 lớp.
+- **Hệ thống end-to-end:** nhật ký vi phạm (SQLite) + ảnh bằng chứng đã làm mờ, dashboard Gradio 2 vai trò, cấu hình vùng theo camera.
+- Ghi lại số đo trước / sau cho từng thay đổi trên cùng tập SH17-test.

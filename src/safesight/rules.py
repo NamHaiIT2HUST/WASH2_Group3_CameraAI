@@ -26,6 +26,8 @@ PPE_BODY_REGION: dict[str, tuple[float, float]] = {
     "boots": (0.75, 1.0),
 }
 PERSON_CLASSES = {"person"}
+# PPE đeo trên đầu: không đánh giá được khi đầu nằm ngoài khung hình
+HEAD_PPE = {"helmet", "goggles"}
 
 
 @dataclass(frozen=True)
@@ -118,8 +120,13 @@ def check_frame(
     zones: list[Zone],
     machine_running: dict[str, bool] | None = None,
     min_conf: float = 0.4,
+    edge_margin: float = 2.0,
 ) -> list[Violation]:
-    """Trả về vi phạm trong một khung hình."""
+    """Trả về vi phạm trong một khung hình.
+
+    Người có hộp chạm mép trên khung hình (y1 ≤ `edge_margin` pixel) bị cắt mất đầu → không kết luận về
+    mũ / kính (tránh báo "thiếu mũ" khi camera chỉ thấy thân người).
+    """
     machine_running = machine_running or {}
     dets = [d for d in detections if d.conf >= min_conf]
     persons = [d for d in dets if d.name in PERSON_CLASSES]
@@ -130,12 +137,15 @@ def check_frame(
         foot = foot_point(person.box)
         worn = assign_ppe(person, items)
         flagged_missing = explicit_missing(person, items)
+        head_visible = person.box[1] > edge_margin
         for zone in zones:
             if not point_in_polygon(foot, zone.polygon):
                 continue
             if zone.no_entry_when_running and machine_running.get(zone.name, False):
                 violations.append(Violation(person.track_id, "intrusion", zone.name))
             for ppe in sorted(zone.required_ppe):
+                if ppe in HEAD_PPE and not head_visible:
+                    continue
                 if ppe not in worn or ppe in flagged_missing:
                     violations.append(Violation(person.track_id, f"missing:{ppe}", zone.name))
     return violations
