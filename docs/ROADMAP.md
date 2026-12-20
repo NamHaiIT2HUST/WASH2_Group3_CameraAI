@@ -353,7 +353,7 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   7. Hạn chế & kế hoạch Phase 2
 - [x] Video demo (3 cảnh Pexels, máy chạy theo lịch 3 giây): https://www.youtube.com/watch?v=UnRKG-iDPjQ
 - [x] 🙋 Tải video demo lên YouTube
-- [ ] 🙋 Nộp LMS: link repo + link video + link báo cáo; tích các mục Phase 1 trong file này
+- [x] Báo cáo + video đã hoàn thành trong repo (LMS đóng nhận bài A3 do quá hạn 19/12) → gửi link trực tiếp cho mentor
 
 ### 1.8 Rủi ro riêng của Phase 1
 
