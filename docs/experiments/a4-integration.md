@@ -30,10 +30,13 @@ Kiểm tra 60 ca lỗi `helmet` ở A3 (`a3-prototype.md` mục 5.1): **50%** l�
 
 | Hệ thống | Sensitivity – phát hiện người không đội mũ [CI 95%] | Specificity – không báo nhầm người đội mũ [CI 95%] | Bỏ sót (FN) | Báo nhầm (FP) |
 |---|---|---|---|---|
+| R1 · Detector YOLO26n v0.1 | 0,927 [0,914; 0,939] | 0,748 [0,654; 0,845] | 164 | 27 |
 | R2 · Detector YOLO26s v0.1 | 0,916 [0,902; 0,929] | 0,850 [0,785; 0,917] | 187 | 16 |
 | **R3 · + Head-check (ngưỡng 0,5)** | **0,984 [0,977; 0,990]** | **0,879 [0,820; 0,932]** | **35** | **13** |
 
-**Số người không đội mũ bị bỏ sót giảm 81% (187 → 35)**, khoảng tin cậy của sensitivity không chồng lấn → cải thiện có ý nghĩa thống kê. Specificity tăng nhẹ (0,850 → 0,879) nhưng khoảng tin cậy chồng lấn (chỉ 107 đầu đội mũ trong test) → **chưa kết luận được** về báo nhầm.
+Với giao thức định vị theo nhãn, kết quả head-check **không phụ thuộc detector** (chạy với v0.1-n hay v0.1-s đều ra đúng 35 FN / 13 FP) → bảng đo riêng bộ phân loại; ảnh hưởng của việc detector tìm sai đầu sẽ đo end-to-end trên video.
+
+**Số người không đội mũ bị bỏ sót giảm 81% (187 → 35)** so với detector `s`, 79% (164 → 35) so với detector `n`, khoảng tin cậy của sensitivity không chồng lấn → cải thiện có ý nghĩa thống kê. Specificity tăng nhẹ (0,850 → 0,879) nhưng khoảng tin cậy chồng lấn (chỉ 107 đầu đội mũ trong test) → **chưa kết luận được** về báo nhầm.
 
 **Quét ngưỡng head-check**
 
@@ -74,8 +77,23 @@ Chạy bộ phân loại trên đúng các ca detector đã sai (định vị b�
 
 | Run | Hệ thống | Trạng thái |
 |---|---|---|
-| R1 | Detector YOLO26n v0.1 | ⏳ ghi MLflow |
+| R1 | Detector YOLO26n v0.1 | ✅ |
 | R2 | Detector YOLO26s v0.1 | ✅ |
 | R3 | R2 + head-check | ✅ |
-| R4 | Detector v0.2 (Construction-PPE + SH17-train) | ⏳ huấn luyện |
+| R4 | Detector v0.2 (Construction-PPE + SH17-train) | ⏳ huấn luyện lại (xem 2.1) |
 | R5 | R4 + head-check | ⏳ |
+
+### 2.1 Lần chạy thử v0.2 – chọn mô hình sai miền
+
+Lần đầu tinh chỉnh `v0.1-s` trên Construction-PPE + toàn bộ SH17-train, **chọn mô hình bằng val Construction-PPE**, `patience=10`:
+
+| Epoch | 1 | 2 | 5 | 10 | 11 |
+|---|---|---|---|---|---|
+| mAP50 val Construction-PPE | **0,777** | 0,752 | 0,757 | 0,773 | 0,773 |
+
+- Early stopping dừng ở epoch 11 và **giữ epoch 1**, mô hình mới học SH17 được một epoch. Từ epoch 2, mAP vẫn đang tăng lại.
+- Mọi epoch đều thấp hơn v0.1-s (0,814) trên val công trường. Nguyên nhân dự kiến: ảnh SH17 chiếm 89% dữ liệu và **không có nhãn** ủng, kính, xe nâng, `no_*`, nên các vật đó bị học thành nền. Ví dụ: `no_goggle` giảm 0,567 → 0,398, `no_vest` giảm 0,719 → 0,642.
+- **Lỗi thiết kế:** val chỉ có ảnh công trường nên đo sai mục tiêu (thích nghi với nhà máy). Dùng SH17-test để chọn thì lại rò rỉ tập kiểm tra.
+- **Sửa:** `src/safesight/data/split_fit.py` tách ~12% nhiếp ảnh gia của SH17-train làm val (779 ảnh, 195 nhiếp ảnh gia; fit còn 5.676 ảnh). Val mới = val Construction-PPE + val SH17 (979 ảnh). SH17-test vẫn chưa được dùng để chọn bất cứ thứ gì.
+- Lần chạy thử này **không được đánh giá trên SH17-test**, để kết quả R4 không bị chọn theo tập kiểm tra.
+- 4 ảnh SH17 lỗi định dạng (`pexels-photo-43481**`) bị Ultralytics bỏ qua, ảnh hưởng không đáng kể.

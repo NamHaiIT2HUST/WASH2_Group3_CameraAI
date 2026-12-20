@@ -138,8 +138,8 @@ def main(argv: list[str] | None = None) -> None:
         all_probs.append(probs)
         n_heads += len(heads)
 
-    results = {"Detector (v0.1)": summarize(np.array(det_counts)),
-               f"Head-check (ngưỡng {args.threshold})": summarize(np.array(head_counts))}
+    det_name, head_name = f"Detector ({Path(args.detector).stem})", f"Head-check (ngưỡng {args.threshold})"
+    results = {det_name: summarize(np.array(det_counts)), head_name: summarize(np.array(head_counts))}
     sweep = threshold_sweep(all_gt, all_probs, [0.3, 0.4, 0.5, 0.6, 0.7, 0.8])
     meta = {"data": args.data, "split": split, "heads": n_heads, "images": len(det_counts), "min_side": args.min_side}
     out = Path(args.out)
@@ -155,9 +155,9 @@ def main(argv: list[str] | None = None) -> None:
 
         base = {"data": args.data, "split": split, "detector": args.detector, "conf": args.conf,
                 "imgsz": args.imgsz, "min_side": args.min_side, "protocol": "per-head oracle localization"}
-        for name, extra in (("Detector (v0.1)", {"system": "detector"}),
-                            (f"Head-check (ngưỡng {args.threshold})",
-                             {"system": "detector+head-check", "head_weights": args.head, "threshold": args.threshold})):
+        for name, extra in ((det_name, {"system": "detector"}),
+                            (head_name, {"system": "detector+head-check", "head_weights": args.head,
+                                         "threshold": args.threshold})):
             r = results[name]
             metrics = {"sensitivity": r["sensitivity"][0], "sensitivity_ci_low": r["sensitivity"][1],
                        "sensitivity_ci_high": r["sensitivity"][2], "specificity": r["specificity"][0],

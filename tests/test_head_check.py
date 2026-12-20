@@ -145,3 +145,23 @@ def test_make_head_crops_end_to_end(tmp_path):
     assert n("train", "helmet") == 2 and n("train", "no_helmet") <= 4  # cân bằng 2:1
     assert n("test", "helmet") == 1 and n("test", "no_helmet") == 1
     assert (out / "report.json").exists()
+
+
+def test_split_fit_keeps_photographers_together(tmp_path):
+    import json
+    from pathlib import Path
+
+    from src.safesight.data.split_fit import split_fit
+
+    raw, conv = tmp_path / "raw", tmp_path / "conv"
+    (raw / "meta-data").mkdir(parents=True)
+    (conv / "images" / "train").mkdir(parents=True)
+    for i in range(100):  # nhóm 2 ảnh ≤ 3% tổng → được vào val
+        Image.fromarray(np.zeros((8, 8, 3), np.uint8)).save(conv / "images" / "train" / f"im{i}.jpg")
+        (raw / "meta-data" / f"im{i}.json").write_text(json.dumps({"photographer_id": i // 2}))
+    rep = split_fit(raw, conv, val_frac=0.2)
+    fit = (conv / "train_fit.txt").read_text().split()
+    val = (conv / "train_val.txt").read_text().split()
+    assert rep["fit"] + rep["val"] == 100 and len(fit) == rep["fit"] and val[0].startswith("./images/train/")
+    owner = lambda line: int(Path(line).stem[2:]) // 2
+    assert not {owner(l) for l in fit} & {owner(l) for l in val}

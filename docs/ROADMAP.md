@@ -448,9 +448,12 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 | R1 | YOLO26n v0.1 (baseline) | Mốc so sánh |
 | R2 | YOLO26s v0.1 | Mô hình lớn hơn có giúp khác miền không? |
 | R3 | R2 + head-check | Head-check giảm báo nhầm `helmet` (mũ thường, khăn) bao nhiêu? |
-| R4 | v0.2 (thêm SH17-train cho lớp có nhãn đủ) | Dữ liệu đúng miền giúp bao nhiêu? |
+| R4 | v0.2 (thêm SH17-train; chọn mô hình trên val công trường + val SH17 theo nhiếp ảnh gia) | Dữ liệu đúng miền giúp bao nhiêu? |
 | R5 | R4 + head-check | Hai cải tiến có cộng dồn không? |
 
+- [x] R1–R3 đã ghi MLflow (`eval_head --mlflow`, `evaluate --mlflow`)
+- [x] Lần thử v0.2 chọn mô hình bằng val công trường → giữ epoch 1; đã tách val SH17 (`split_fit.py`) để chạy lại R4
+- [ ] R4: huấn luyện lại v0.2 → đánh giá SH17-test + val Construction-PPE; R5: v0.2 + head-check
 - [ ] MLflow ghi đủ **params** (mô hình, dữ liệu, imgsz, ngưỡng, seed, commit), **metrics** (mAP50, mAP50-95, AP theo lớp, tỷ lệ báo nhầm `helmet` theo nhóm), **artifacts** (trọng số, bảng kết quả, biểu đồ); `mlflow ui` → chụp màn hình so sánh các run
 - [ ] UI: dòng **"Hỗ trợ an toàn – không thay thế cán bộ an toàn"** luôn hiển thị; mỗi hộp và mỗi cảnh báo **hiện confidence**
 - [ ] Video demo **1 phút từ webcam thật**: không đội mũ trong vùng → cảnh báo; bấm `m` bật máy → cảnh báo vùng cấm; dashboard hiện sự kiện; kèm 1 cảnh Pexels có mũ + áo để thấy không báo nhầm
