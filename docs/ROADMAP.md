@@ -492,19 +492,20 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [x] Huấn luyện **v0.2-n**, cùng công thức với v0.2-s (`cppe-sh17.yaml`, 30 epoch, từ `v0.1-n.pt`): mAP50 trên val gộp 0,722 (bản `s` 0,779)
 
 ### 3.1 Xuất mô hình (`src/safesight/export.py`)
-- [ ] Một lệnh xuất ra:
+- [x] Một lệnh xuất ra (`export.py`):
   - detector v0.2-s / v0.2-n sang ONNX, OpenVINO FP16 và OpenVINO INT8. Dữ liệu hiệu chuẩn INT8 lấy từ val, không lấy từ test
   - head-check sang ONNX / OpenVINO
 - [ ] `detect.py --weights` nhận được `.onnx` và thư mục `_openvino_model` (Ultralytics tự chọn backend); thêm `--threads` để giới hạn luồng CPU
-- [ ] Bảng kích thước mô hình (MB) theo định dạng
+- [x] Bảng kích thước mô hình (MB) theo định dạng: s 20,3 (pt) → 10,5 (INT8); n 5,5 → 3,3; head-check 3,2 → 1,9
 
 ### 3.2 Độ chính xác có CI 95% (`src/safesight/metrics.py`)
 - [x] Lưu dự đoán từng ảnh **một lần**, rồi tính lại AP50 theo lớp trên 1.000 mẫu bootstrap theo ảnh. Không chạy lại mô hình 1.000 lần
 - [x] Kiểm chứng với Ultralytics `val` (v0.2-s): SH17-test 0,637 so với 0,634; Construction-PPE val 0,790 so với 0,803. Lệch do tiền xử lý; mọi định dạng đi qua cùng bộ đo
-- [ ] Bảng: định dạng × mô hình × mAP50 [CI] trên SH17-test và Construction-PPE val. Trọng tâm: **INT8 mất bao nhiêu mAP**
+- [x] Bảng: định dạng × mô hình × mAP50 [CI] trên SH17-test và Construction-PPE val. Trọng tâm: **INT8 mất bao nhiêu mAP**
+  - Hiệu số ghép cặp (`paired_difference`, SH17-test): INT8 − FP32 = s −0,006 [−0,017; +0,004], n −0,007 [−0,018; +0,001] → **không mất có ý nghĩa**; n − s = −0,055 [−0,087; −0,034]
 
 ### 3.3 Độ trễ (`src/safesight/benchmark.py`)
-- [ ] Bộ khung cố định: 200 ảnh SH17-test và 200 khung video Pexels, lưu danh sách để tái lập
+- [x] Bộ khung cố định: 220 khung đầu của video Pexels 1080p (`configs/benchmark.yaml`), nạp sẵn vào RAM
 - [ ] Phương pháp:
   - **20 khung warm-up**, rồi **200 khung đo**, cùng `imgsz` (640, thêm 480), `batch=1`
   - Đo **end-to-end**: đọc ảnh → tiền xử lý → mô hình → hậu xử lý → head-check → luật

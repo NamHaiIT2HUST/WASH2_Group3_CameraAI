@@ -126,6 +126,25 @@ def bootstrap_map(p: Predictions, n_boot: int = 1000, alpha: float = 0.05, seed:
             "per_class": per_class, "n_images": p.n_images, "n_boot": n_boot}
 
 
+def paired_difference(a: Predictions, b: Predictions, n_boot: int = 1000, alpha: float = 0.05, seed: int = 0) -> dict:
+    """mAP50(b) − mAP50(a) với CI 95% bootstrap GHÉP CẶP: cả hai mô hình dùng chung từng mẫu ảnh lấy lại.
+
+    Hai bộ dự đoán phải trên cùng tập ảnh theo cùng thứ tự (cùng `collect` trên cùng data.yaml).
+    CI của hiệu số hẹp hơn nhiều so với so hai CI riêng lẻ, vì biến thiên do "ảnh khó / ảnh dễ" bị triệt tiêu.
+    """
+    if a.n_images != b.n_images or not np.array_equal(a.gt_counts, b.gt_counts):
+        raise ValueError("Hai bộ dự đoán không cùng tập ảnh / nhãn")
+    rng = np.random.default_rng(seed)
+    present = ~np.isnan(ap50_per_class(a))
+    point = float(np.nanmean(ap50_per_class(b)[present]) - np.nanmean(ap50_per_class(a)[present]))
+    diffs = np.empty(n_boot)
+    for i in range(n_boot):
+        w = np.bincount(rng.integers(0, a.n_images, a.n_images), minlength=a.n_images).astype(float)
+        diffs[i] = np.nanmean(ap50_per_class(b, w)[present]) - np.nanmean(ap50_per_class(a, w)[present])
+    lo, hi = np.percentile(diffs, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    return {"delta": point, "ci": (float(lo), float(hi)), "n_boot": n_boot}
+
+
 def collect(weights: str, data_yaml: str, device=None, imgsz: int = 640, conf: float = 0.001) -> Predictions:
     """Chạy mô hình trên split test (nếu có) hoặc val của `data_yaml`, ghép với nhãn."""
     import cv2

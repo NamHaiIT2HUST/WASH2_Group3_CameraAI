@@ -74,3 +74,16 @@ def test_export_kwargs_and_size(tmp_path):
     (tmp_path / "m").mkdir()
     (tmp_path / "m" / "a.bin").write_bytes(b"x" * 2_000_000)
     assert size_mb(tmp_path / "m") == pytest.approx(2.0)
+
+
+def test_paired_difference():
+    from src.safesight.metrics import paired_difference
+
+    p = _toy()
+    same = paired_difference(p, p, n_boot=100)
+    assert same["delta"] == 0 and same["ci"] == (0.0, 0.0)
+    better = Predictions(p.img, p.cls, p.conf, np.ones_like(p.tp), p.gt_counts, p.names)  # mọi dự đoán đều đúng
+    d = paired_difference(p, better, n_boot=200)
+    assert d["delta"] > 0 and d["ci"][0] > 0
+    with pytest.raises(ValueError):
+        paired_difference(p, _toy(n_img=10))

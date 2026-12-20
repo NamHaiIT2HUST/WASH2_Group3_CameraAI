@@ -1,0 +1,32 @@
+# Benchmark độ trễ A5: python -m src.safesight.benchmark --config configs/benchmark.yaml --mlflow
+# Khung: video công nhân Pexels 1920×1080 (giống camera thật), 20 khung warm-up + 200 khung đo, batch 1, imgsz 640.
+# Head-check luôn dùng CÙNG định dạng với detector (PyTorch ↔ PyTorch, INT8 ↔ INT8 …), chế độ kết hợp "and".
+# cores: giới hạn số nhân vật lý (proxy cho Raspberry Pi 5 = 4 nhân); bỏ trống = toàn bộ CPU.
+
+source: data/raw/demo-videos/pexels-5434219.mp4
+n_warmup: 20
+n_measure: 200
+zones: configs/zones.example.yaml
+out: runs/benchmark
+experiment: safesight-a5
+
+runs:
+  # GPU laptop (Quadro RTX 3000) – chỉ PyTorch
+  - {name: s-pt-gpu,     format: PyTorch FP32,  device: 0,   weights: models/v0.2-s.pt,                  head_check: models/head-check.pt}
+  - {name: n-pt-gpu,     format: PyTorch FP32,  device: 0,   weights: models/v0.2-n.pt,                  head_check: models/head-check.pt}
+  # CPU laptop, toàn bộ 6 nhân / 12 luồng
+  - {name: s-pt-cpu,     format: PyTorch FP32,  device: cpu, weights: models/v0.2-s.pt,                  head_check: models/head-check.pt}
+  - {name: s-onnx-cpu,   format: ONNX FP32,     device: cpu, weights: models/v0.2-s.onnx,                head_check: models/head-check.onnx}
+  - {name: s-ov-cpu,     format: OpenVINO FP32, device: cpu, weights: models/v0.2-s_openvino_model,      head_check: models/head-check_openvino_model}
+  - {name: s-int8-cpu,   format: OpenVINO INT8, device: cpu, weights: models/v0.2-s_int8_openvino_model, head_check: models/head-check_int8_openvino_model}
+  - {name: n-pt-cpu,     format: PyTorch FP32,  device: cpu, weights: models/v0.2-n.pt,                  head_check: models/head-check.pt}
+  - {name: n-onnx-cpu,   format: ONNX FP32,     device: cpu, weights: models/v0.2-n.onnx,                head_check: models/head-check.onnx}
+  - {name: n-ov-cpu,     format: OpenVINO FP32, device: cpu, weights: models/v0.2-n_openvino_model,      head_check: models/head-check_openvino_model}
+  - {name: n-int8-cpu,   format: OpenVINO INT8, device: cpu, weights: models/v0.2-n_int8_openvino_model, head_check: models/head-check_int8_openvino_model}
+  # CPU giới hạn 4 nhân vật lý (proxy Pi 5)
+  - {name: s-ov-4c,      format: OpenVINO FP32, device: cpu, cores: 4, weights: models/v0.2-s_openvino_model,      head_check: models/head-check_openvino_model}
+  - {name: s-int8-4c,    format: OpenVINO INT8, device: cpu, cores: 4, weights: models/v0.2-s_int8_openvino_model, head_check: models/head-check_int8_openvino_model}
+  - {name: n-pt-4c,      format: PyTorch FP32,  device: cpu, cores: 4, weights: models/v0.2-n.pt,                  head_check: models/head-check.pt}
+  - {name: n-onnx-4c,    format: ONNX FP32,     device: cpu, cores: 4, weights: models/v0.2-n.onnx,                head_check: models/head-check.onnx}
+  - {name: n-ov-4c,      format: OpenVINO FP32, device: cpu, cores: 4, weights: models/v0.2-n_openvino_model,      head_check: models/head-check_openvino_model}
+  - {name: n-int8-4c,    format: OpenVINO INT8, device: cpu, cores: 4, weights: models/v0.2-n_int8_openvino_model, head_check: models/head-check_int8_openvino_model}

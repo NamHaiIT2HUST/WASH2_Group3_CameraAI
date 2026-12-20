@@ -45,6 +45,7 @@ class Detector:
 
             model = YOLO(str(weights))
         self.model = model
+        self.last_speed: dict[str, float] = {}  # ms: preprocess / inference / postprocess của khung gần nhất
         self.conf, self.imgsz, self.device, self.tracker = conf, imgsz, device, tracker
         names = model.names
         names = names if isinstance(names, dict) else dict(enumerate(names))
@@ -63,6 +64,7 @@ class Detector:
             results = self.model.track(frame, persist=True, tracker=self.tracker, **kwargs)
         else:
             results = self.model.predict(frame, **kwargs)
+        self.last_speed = dict(getattr(results[0], "speed", None) or {})
         boxes = results[0].boxes
         if boxes is None or len(_np(boxes.cls)) == 0:
             return []
