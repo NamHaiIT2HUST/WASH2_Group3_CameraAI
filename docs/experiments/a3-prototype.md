@@ -1,7 +1,7 @@
 # A3 – Prototype v0.1: SafeSight Edge
 
 > Camera AI phát hiện công nhân thiếu đồ bảo hộ và người vào vùng nguy hiểm khi máy chạy.
-> Trạng thái: **hoàn thành** (20/12/2026) · Mã nguồn: thư mục `src/safesight/` · Video demo: `runs/demo/a3-demo.mp4` (link nộp kèm trên LMS).
+> Trạng thái: **hoàn thành** (20/12/2026) · Mã nguồn: thư mục `src/safesight/` · Video demo: https://www.youtube.com/watch?v=UnRKG-iDPjQ
 
 ## Tóm tắt
 

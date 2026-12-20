@@ -351,8 +351,8 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   5. Phân tích lỗi: 20 ca sai theo nhóm nguyên nhân, kèm ảnh đã làm mờ
   6. Demo: luồng xử lý, FPS đo được, link video
   7. Hạn chế & kế hoạch Phase 2
-- [x] Video demo `runs/demo/a3-demo.mp4` (3 cảnh Pexels, máy chạy theo lịch 3 giây)
-- [ ] 🙋 Tải video demo lên YouTube (không công khai) hoặc Google Drive
+- [x] Video demo (3 cảnh Pexels, máy chạy theo lịch 3 giây): https://www.youtube.com/watch?v=UnRKG-iDPjQ
+- [x] 🙋 Tải video demo lên YouTube
 - [ ] 🙋 Nộp LMS: link repo + link video + link báo cáo; tích các mục Phase 1 trong file này
 
 ### 1.8 Rủi ro riêng của Phase 1
