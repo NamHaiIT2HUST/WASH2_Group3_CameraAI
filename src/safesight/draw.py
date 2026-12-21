@@ -64,19 +64,46 @@ def alert_lines(violations: list[Violation], confidences: dict[Violation, float]
     return lines
 
 
+_MEASURE = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+
+
+@lru_cache(maxsize=2048)
+def _sprite(text: str, size: int, color: tuple[int, int, int]) -> tuple[np.ndarray, np.ndarray, int, int]:
+    """Ảnh của một dòng chữ có viền đen: (màu BGR float, alpha 0..1, dx, dy so với điểm neo).
+
+    Nhãn lặp lại gần như y nguyên giữa các khung (tên vùng, chân trang, dòng cảnh báo, "no_helmet 0.83"), nên
+    vẽ font một lần rồi dùng lại. Vẽ font mới mỗi khung tốn ~13 ms trên khung 1080p (A5, docs/benchmark.md).
+    """
+    font = _font(size)
+    x1, y1, x2, y2 = _MEASURE.textbbox((0, 0), text, font=font, stroke_width=2)
+    im = Image.new("RGBA", (max(1, x2 - x1 + 2), max(1, y2 - y1 + 2)), (0, 0, 0, 0))
+    b, g, r = color
+    ImageDraw.Draw(im).text((1 - x1, 1 - y1), text, font=font, fill=(r, g, b, 255), stroke_width=2,
+                            stroke_fill=(0, 0, 0, 255))
+    rgba = np.asarray(im, dtype=np.float32)
+    return rgba[..., 2::-1].copy(), rgba[..., 3:] / 255.0, x1 - 1, y1 - 1
+
+
 def _put_texts(img: np.ndarray, items: list[tuple[str, tuple[int, int], int, tuple[int, int, int]]]) -> np.ndarray:
-    """Vẽ nhiều dòng chữ trong một lần chuyển sang Pillow. items: (chữ, (x, y), cỡ, màu BGR)."""
+    """Vẽ chữ (tiếng Việt) bằng Pillow. items: (chữ, (x, y), cỡ, màu BGR). Dán ảnh chữ đã cache (`_sprite`)."""
     if not items:
         return img
     if _font(16) is None:
         for text, (x, y), size, color in items:
             cv2.putText(img, strip_accents(text), (x, y + size), cv2.FONT_HERSHEY_SIMPLEX, size / 30, color, 1, cv2.LINE_AA)
         return img
-    pil = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
-    draw = ImageDraw.Draw(pil)
-    for text, (x, y), size, (b, g, r) in items:
-        draw.text((x, y), text, font=_font(size), fill=(r, g, b), stroke_width=2, stroke_fill=(0, 0, 0))
-    return cv2.cvtColor(np.asarray(pil), cv2.COLOR_RGB2BGR)
+    h, w = img.shape[:2]
+    for text, (x, y), size, color in items:
+        bgr, alpha, dx, dy = _sprite(text, size, tuple(int(c) for c in color))
+        x0, y0 = x + dx, y + dy
+        x1, y1 = max(0, x0), max(0, y0)
+        x2, y2 = min(w, x0 + bgr.shape[1]), min(h, y0 + bgr.shape[0])
+        if x2 <= x1 or y2 <= y1:
+            continue
+        sb, sa = bgr[y1 - y0:y2 - y0, x1 - x0:x2 - x0], alpha[y1 - y0:y2 - y0, x1 - x0:x2 - x0]
+        roi = img[y1:y2, x1:x2]
+        roi[:] = (roi * (1 - sa) + sb * sa).astype(np.uint8)
+    return img
 
 
 def draw_overlay(
@@ -93,17 +120,20 @@ def draw_overlay(
     scale = max(0.6, w / 1280)
     texts = []
 
-    # Vùng: vàng khi máy dừng, đỏ khi máy chạy
-    overlay = frame.copy()
+    # Vùng: vàng khi máy dừng, đỏ khi máy chạy; tô mờ chỉ trong hình chữ nhật bao quanh vùng
     for z in zones:
         pts = np.array(z.polygon, np.int32)
         color = RED if machine_running.get(z.name) else YELLOW
-        cv2.fillPoly(overlay, [pts], color)
+        x1, y1 = max(0, pts[:, 0].min()), max(0, pts[:, 1].min())
+        x2, y2 = min(w, pts[:, 0].max() + 1), min(h, pts[:, 1].max() + 1)
+        if x2 > x1 and y2 > y1:
+            roi = frame[y1:y2, x1:x2]
+            tinted = roi.copy()
+            cv2.fillPoly(tinted, [pts - (x1, y1)], color)
+            cv2.addWeighted(tinted, 0.15, roi, 0.85, 0, dst=roi)
         cv2.polylines(frame, [pts], True, color, 2)
         state = "MÁY ĐANG CHẠY" if machine_running.get(z.name) else "máy dừng"
-        x, y = pts[:, 0].min() + 8, pts[:, 1].min() + 6
-        texts.append((f"{z.name} – {state}", (int(x), int(y)), int(18 * scale), color))
-    cv2.addWeighted(overlay, 0.15, frame, 0.85, 0, dst=frame)
+        texts.append((f"{z.name} – {state}", (int(x1 + 8), int(y1 + 6)), int(18 * scale), color))
 
     # Hộp phát hiện
     for d in detections:
@@ -128,8 +158,12 @@ def draw_overlay(
             texts.append((line, (10, 4 + int(26 * scale) * (i + 1)), int(18 * scale), WHITE))
 
     # Chân trang
-    footer = f"Khu vực có camera AI giám sát · {DISCLAIMER} · [m] máy · [q] thoát"
-    if fps is not None:
+    # FPS tách khỏi dòng chân trang để dòng chân trang (không đổi) được cache
+    footer, size, fx = f"Khu vực có camera AI giám sát · {DISCLAIMER} · [m] máy · [q] thoát", int(16 * scale), 10
+    if fps is not None and _font(size) is not None:
+        texts.append((f"{fps:4.1f} FPS ·", (fx, h - int(26 * scale)), size, ORANGE))
+        fx += int(_MEASURE.textlength("000.0 FPS · ", font=_font(size)))
+    elif fps is not None:
         footer = f"{fps:4.1f} FPS · " + footer
-    texts.append((footer, (10, h - int(26 * scale)), int(16 * scale), ORANGE))
+    texts.append((footer, (fx, h - int(26 * scale)), size, ORANGE))
     return _put_texts(frame, texts)

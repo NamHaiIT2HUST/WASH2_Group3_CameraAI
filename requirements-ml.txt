@@ -3,5 +3,9 @@
 ultralytics>=8.4
 lap>=0.5.12          # ByteTrack (tránh Ultralytics tự cài giữa lúc chạy)
 onnxruntime>=1.20
+onnx>=1.17             # xuất ONNX (A5)
+onnxslim>=0.1
+openvino>=2024.0       # suy luận CPU Intel, FP32 / INT8
+nncf>=2.14             # lượng tử hóa INT8 cho OpenVINO
 gradio>=5
 mlflow>=2.18
