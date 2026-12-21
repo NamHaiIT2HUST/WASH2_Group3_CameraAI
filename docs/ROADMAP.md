@@ -547,7 +547,7 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   - **kết luận chọn cấu hình** cho demo laptop và cho thiết bị biên,
   - giới hạn
 - [x] Tái lập: mục 8 của `docs/benchmark.md` (`benchmark.py --config configs/benchmark.yaml` cho độ trễ)
-- [ ] PR có self-review + CI xanh. Nộp link `docs/benchmark.md`, link PR và ảnh MLflow `safesight-a5`
+- [ ] PR có self-review + CI xanh. Nộp link `docs/benchmark.md` và link PR (MLflow `safesight-a5` ghi đủ run accuracy / latency / thresholds; run latency của lần đo đầu gắn tag `superseded`)
 
 ### Lịch
 

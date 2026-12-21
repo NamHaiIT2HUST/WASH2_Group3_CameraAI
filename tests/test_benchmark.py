@@ -26,7 +26,7 @@ def test_load_frames_dir_and_video(tmp_path):
 
 
 def test_physical_cores_distinct():
-    import psutil
+    psutil = pytest.importorskip("psutil")  # cài kèm Ultralytics (requirements-ml.txt), không có trên CI
 
     n = min(2, psutil.cpu_count(logical=False) or 1)
     cores = physical_cores(n)

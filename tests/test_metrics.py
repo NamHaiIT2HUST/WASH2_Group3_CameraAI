@@ -12,8 +12,14 @@ def test_box_iou_and_greedy_match():
     assert tp.tolist() == [True, False, True, False]  # nhãn đã ghép không ghép lại; sai lớp không tính
 
 
+def test_average_precision_hand_computed():
+    # 2 nhãn; dự đoán theo độ tin cậy giảm dần: đúng, sai, đúng → precision bao [1, 2/3, 2/3] tại recall [0.5, 0.5, 1]
+    # 101 điểm recall: 51 điểm (0..0.5) precision 1, 50 điểm (0.51..1) precision 2/3
+    assert average_precision(np.array([1, 0, 1]), 2) == pytest.approx((51 * 1 + 50 * 2 / 3) / 101)
+
+
 def test_average_precision_matches_ultralytics():
-    from ultralytics.utils.metrics import compute_ap
+    compute_ap = pytest.importorskip("ultralytics.utils.metrics").compute_ap  # chỉ có ở môi trường ML, không có trên CI
 
     rng = np.random.default_rng(1)
     tp = rng.random(50) < 0.6

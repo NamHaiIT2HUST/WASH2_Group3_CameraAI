@@ -35,15 +35,31 @@ def scale(p: np.ndarray, t: float) -> np.ndarray:
     return 1 / (1 + np.exp(-logit(p) / t))
 
 
-def fit_temperature(p: np.ndarray, y: np.ndarray) -> float:
-    """T tối thiểu NLL nhị phân của p'=sigmoid(logit(p)/T) so với nhãn y ∈ {0,1}."""
-    from scipy.optimize import minimize_scalar
+def fit_temperature(p: np.ndarray, y: np.ndarray, lo: float = 0.05, hi: float = 20.0, iters: int = 80) -> float:
+    """T tối thiểu NLL nhị phân của p'=sigmoid(logit(p)/T) so với nhãn y ∈ {0,1}.
 
-    def nll(t):
-        q = np.clip(scale(p, t), EPS, 1 - EPS)
+    Tìm kiếm tỷ lệ vàng trên log T (NLL lồi một đỉnh theo T) – chỉ cần NumPy.
+    """
+    z = logit(p)
+
+    def nll(log_t):
+        q = np.clip(1 / (1 + np.exp(-z / np.exp(log_t))), EPS, 1 - EPS)
         return -np.mean(y * np.log(q) + (1 - y) * np.log(1 - q))
 
-    return float(minimize_scalar(nll, bounds=(0.05, 20), method="bounded").x)
+    a, b = np.log(lo), np.log(hi)
+    g = (np.sqrt(5) - 1) / 2
+    c, d = b - g * (b - a), a + g * (b - a)
+    fc, fd = nll(c), nll(d)
+    for _ in range(iters):
+        if fc < fd:
+            b, d, fd = d, c, fc
+            c = b - g * (b - a)
+            fc = nll(c)
+        else:
+            a, c, fc = c, d, fd
+            d = a + g * (b - a)
+            fd = nll(d)
+    return float(np.exp((a + b) / 2))
 
 
 def ece(conf: np.ndarray, correct: np.ndarray, bins: int = 10, lo: float = 0.0) -> float:
