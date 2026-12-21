@@ -512,33 +512,33 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   - Ghi thời gian **từng giai đoạn** và **p50 / p95 / FPS**
 - [x] Ghi kèm: CPU %, RAM (psutil), kích thước mô hình, cấu hình máy, số luồng. Mỗi cấu hình là một run MLflow (experiment `safesight-a5`)
   - Mỗi cấu hình chạy trong **tiến trình riêng**. Lần đo đầu chạy chung một tiến trình nên bị nhiễu: ONNX / PyTorch 4 nhân thừa hưởng nhóm luồng 12 luồng, RAM bị cộng thư viện CUDA
-- [ ] Bảng **định dạng × thiết bị × mAP × p50 / p95 × FPS**: ít nhất 3 định dạng × 3 thiết bị
+- [x] Bảng **định dạng × thiết bị × mAP × p50 / p95 × FPS**: 4 định dạng × 3 thiết bị (`docs/benchmark.md` mục 3)
 
 ### 3.4 Ngưỡng có biện luận (`src/safesight/thresholds.py`)
-- [ ] Đơn vị đánh giá là **từng đầu / người** (giao thức của `eval_head.py`), lớp dương = không đội mũ
-- [ ] Quét trên val:
+- [x] Đơn vị đánh giá là **từng đầu / người** (giao thức của `eval_head.py`), lớp dương = không đội mũ
+- [x] Quét trên val (260 ảnh sạch với cả hai mô hình, 100 cấu hình):
   - ngưỡng tin cậy của detector (0,25 – 0,60),
   - ngưỡng head-check (0,3 – 0,8). Head-check chọn trên `head-crops/val`, tập nó chưa học,
   - luật kết hợp (`and` / `or`)
-- [ ] **Tiêu chí:** tối đa specificity với điều kiện **sensitivity ≥ 0,95**. Lý do: bỏ sót một người không đội mũ nguy hiểm hơn một lần báo nhầm
+- [x] **Tiêu chí:** tối đa specificity với điều kiện **sensitivity ≥ 0,95**. Lý do: bỏ sót một người không đội mũ nguy hiểm hơn một lần báo nhầm
   - Ngân sách "≤ 2 báo động giả / giờ" chưa đo được vì không có video dài. Phase 4 đo trên video 30 phút
-- [ ] Báo cáo sensitivity / specificity [CI] trên SH17-test tại ngưỡng đã chọn. Đặt ngưỡng đó làm mặc định trong `detect.py`
+- [x] Báo cáo sensitivity / specificity [CI] trên SH17-test tại ngưỡng đã chọn. Đặt ngưỡng đó làm mặc định trong `detect.py`: head-check override 0,30 → test sens 0,979 [0,971; 0,986], spec 0,925 [0,870; 0,968]
 
 ### 3.5 Hiệu chỉnh độ tin cậy (`src/safesight/calibration.py`)
-- [ ] **Head-check** (quyết định cảnh báo mũ):
+- [x] **Head-check** (quyết định cảnh báo mũ): ECE 0,007, T = 1,21
   - reliability diagram và **ECE 10 bin** trên test,
   - **temperature scaling** fit trên val,
   - so sánh trước / sau hiệu chỉnh, và PyTorch so với INT8
-- [ ] **Detector:** độ tin cậy của mỗi hộp so với việc hộp đó đúng hay sai (khớp IoU ≥ 0,5) cho `person`, `helmet`, `no_helmet`. Temperature fit trên logit(conf) ở val. Trước / sau INT8
-- [ ] Hình PNG trong `docs/experiments/img/`, kèm phần thảo luận: hiệu chỉnh xong thì "tin cậy 0,8" có đúng khoảng 80% hay không
+- [x] **Detector** (thiếu tự tin, T = 0,40; ECE 0,088 → 0,049; INT8 không xấu hơn): độ tin cậy của mỗi hộp so với việc hộp đó đúng hay sai (khớp IoU ≥ 0,5) cho `person`, `helmet`, `no_helmet`. Temperature fit trên logit(conf) ở val. Trước / sau INT8
+- [x] Hình PNG trong `docs/experiments/img/`, kèm phần thảo luận: hiệu chỉnh xong thì "tin cậy 0,8" có đúng khoảng 80% hay không
 
 ### 3.6 Tối ưu pipeline (nếu còn thời gian)
 - [x] **Nút thắt là khâu vẽ, không phải mô hình**: vẽ chữ tiếng Việt trên khung 1080p mất ~28 ms (chuyển cả khung sang Pillow + vẽ font mỗi khung). Sửa: chỉ chuyển mảnh quanh chữ + cache ảnh chữ → **~8 ms**; n-INT8 cả pipeline 49 → 30 ms
 - [ ] Tách luồng đọc camera và suy luận (hàng đợi 1 phần tử, bỏ khung cũ)
-- [ ] Chọn `imgsz` 480 hoặc 640 dựa trên bảng ở mục 3.3
+- [ ] Chọn `imgsz` 480 hoặc 640 dựa trên bảng ở mục 3.3 (chưa làm: mô hình xuất cố định 640; n-INT8 ở 640 đã đạt 32 FPS trên 4 nhân)
 
 ### 3.7 Bài nộp A5 (02/01)
-- [ ] `docs/benchmark.md`:
+- [x] `docs/benchmark.md`:
   - định nghĩa metric,
   - bảng độ chính xác có CI (3.2),
   - ngưỡng và lý do chọn (3.4),
@@ -546,7 +546,7 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   - bảng độ trễ (3.3),
   - **kết luận chọn cấu hình** cho demo laptop và cho thiết bị biên,
   - giới hạn
-- [ ] Tái lập bằng một lệnh: `python -m src.safesight.benchmark --config configs/benchmark.yaml`
+- [x] Tái lập: mục 8 của `docs/benchmark.md` (`benchmark.py --config configs/benchmark.yaml` cho độ trễ)
 - [ ] PR có self-review + CI xanh. Nộp link `docs/benchmark.md`, link PR và ảnh MLflow `safesight-a5`
 
 ### Lịch

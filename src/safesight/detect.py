@@ -184,8 +184,10 @@ def main(argv: list[str] | None = None) -> None:
                     help="Tự đổi trạng thái máy mỗi GIÂY giây theo thời gian video (dừng → chạy → dừng ...), dùng cho demo")
     ap.add_argument("--no-blur", action="store_true", help="Không làm mờ vùng đầu (chỉ dùng khi gỡ lỗi)")
     ap.add_argument("--head-check", default=None, metavar="WEIGHTS", help="Bật kiểm tra lại vùng đầu bằng bộ phân loại (.pt)")
-    ap.add_argument("--head-threshold", type=float, default=0.5, help="Xác suất có mũ tối thiểu để coi là đội mũ bảo hộ")
-    ap.add_argument("--head-mode", choices=["and", "or", "override"], default="and",
+    # Mặc định = cấu hình chọn trên val ở A5 (docs/benchmark.md mục 4): tối đa specificity với sensitivity ≥ 0,95.
+    # Ưu tiên an toàn hơn (ít bỏ sót hơn, báo nhầm nhiều hơn): --head-mode and --head-threshold 0.35 --conf 0.30
+    ap.add_argument("--head-threshold", type=float, default=0.30, help="Xác suất có mũ tối thiểu để coi là đội mũ bảo hộ")
+    ap.add_argument("--head-mode", choices=["and", "or", "override"], default="override",
                     help="Kết hợp với detector: and = cả hai đồng ý mới là có mũ (ưu tiên an toàn), "
                          "or = một bên nói có là đủ (ít báo nhầm), override = chỉ dùng head-check")
     ap.add_argument("--events", default="runs/events/events.db", help="Nhật ký vi phạm SQLite")

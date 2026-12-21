@@ -107,6 +107,7 @@ def run_one(run: dict, frames: list[np.ndarray], n_warmup: int, zones_path: str,
     from .head_check import HeadCheck, HeadClassifier
 
     proc = psutil.Process()
+    rss_base = proc.memory_info().rss / 1e6  # đã có bộ đệm khung, chưa có mô hình
     cores = run.get("cores")
     device = run.get("device", "cpu")
     detector = Detector(run["weights"], class_map, imgsz=run.get("imgsz", 640), device=device)
@@ -157,6 +158,8 @@ def run_one(run: dict, frames: list[np.ndarray], n_warmup: int, zones_path: str,
         "stages_p50": {s: float(np.percentile(times[s], 50)) for s in STAGES},
         "detector_split_p50": {k: float(np.median(v)) for k, v in speeds.items() if v},
         "cpu_percent": round(cpu, 1), "rss_mb_max": round(max(rss), 1) if rss else None,
+        # RAM do mô hình + runtime + pipeline (không tính bộ đệm khung nạp sẵn để đo)
+        "ram_model_mb": round(max(rss) - rss_base, 1) if rss else None,
     }
 
 
@@ -189,13 +192,13 @@ def to_markdown(results: list[dict], meta: dict) -> str:
     lines = [f"Máy: {meta['machine']['cpu']} · {meta['machine']['physical_cores']} nhân / "
              f"{meta['machine']['logical_cpus']} luồng · RAM {meta['machine']['ram_gb']} GB · GPU {meta['machine']['gpu']}",
              f"Khung: `{meta['source']}` · {meta['n_warmup']} warm-up + {meta['n_measure']} đo · batch 1", "",
-             "| Cấu hình | Định dạng | Thiết bị | Nhân | MB | p50 (ms) | p95 (ms) | FPS | Detector p50 | Head-check p50 | Luật p50 | Vẽ p50 | CPU % | RAM MB |",
+             "| Cấu hình | Định dạng | Thiết bị | Nhân | MB | p50 (ms) | p95 (ms) | FPS | Detector p50 | Head-check p50 | Luật p50 | Vẽ p50 | CPU % | RAM mô hình MB |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in results:
         t, s = r["total"], r["stages_p50"]
         lines.append(f"| {r['name']} | {r['format']} | {r['device']} | {r['cores']} | {r['model_mb']} | {t['p50']:.1f} | "
                      f"{t['p95']:.1f} | {t['fps']:.1f} | {s['detector']:.1f} | {s['head_check']:.1f} | {s['rules']:.2f} | "
-                     f"{s['render']:.1f} | {r['cpu_percent']} | {r['rss_mb_max']} |")
+                     f"{s['render']:.1f} | {r['cpu_percent']} | {r.get('ram_model_mb', r['rss_mb_max'])} |")
     return "\n".join(lines) + "\n"
 
 

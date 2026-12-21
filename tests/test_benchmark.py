@@ -39,5 +39,5 @@ def test_markdown_row():
     r = {"name": "n-int8-4c", "format": "OpenVINO INT8", "device": "cpu", "cores": 4, "model_mb": 3.3,
          "total": {"p50": 52.1, "p95": 61.4, "fps": 18.7, "mean": 53.5},
          "stages_p50": {"detector": 22.1, "head_check": 3.5, "rules": 0.03, "render": 26.5},
-         "cpu_percent": 22.9, "rss_mb_max": 800}
-    assert "| n-int8-4c | OpenVINO INT8 | cpu | 4 | 3.3 | 52.1 | 61.4 | 18.7 |" in to_markdown([r], meta)
+         "cpu_percent": 22.9, "rss_mb_max": 2200, "ram_model_mb": 800}
+    assert "| n-int8-4c | OpenVINO INT8 | cpu | 4 | 3.3 | 52.1 | 61.4 | 18.7 |" in to_markdown([r], meta) and "| 22.9 | 800 |" in to_markdown([r], meta)
