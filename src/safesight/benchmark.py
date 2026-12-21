@@ -7,8 +7,11 @@ Phương pháp:
   - Mỗi khung đo **end-to-end** bằng đồng hồ thật: detector (tiền xử lý + mô hình + hậu xử lý) → head-check →
     luật vùng + lọc báo động → làm mờ + vẽ khung hình. Ghi thêm thời gian từng giai đoạn.
   - Báo cáo p50 / p95 / trung bình (ms), FPS = 1000 / trung bình, CPU % và RAM của tiến trình, kích thước mô hình.
-  - "CPU 4 nhân": giới hạn tiến trình vào 4 nhân vật lý bằng CPU affinity (áp dụng cho mọi backend) – thay cho
-    Raspberry Pi 5 (4 nhân) khi chưa có thiết bị thật. Đây là PROXY, không phải số đo trên Pi.
+  - Mỗi cấu hình chạy trong MỘT TIẾN TRÌNH MỚI: không thừa hưởng nhóm luồng / CUDA / bộ nhớ của cấu hình trước
+    (lần đo đầu chạy chung một tiến trình → ONNX Runtime 4 nhân chậm bất thường, RAM bị cộng thư viện CUDA).
+  - "CPU 4 nhân": giới hạn tiến trình vào 4 nhân vật lý bằng CPU affinity NGAY KHI tiến trình bắt đầu, và đặt số
+    luồng của PyTorch / ONNX Runtime = 4 (OpenVINO tự đọc affinity). Thay cho Raspberry Pi 5 (4 nhân) khi chưa có
+    thiết bị thật – đây là PROXY, không phải số đo trên Pi.
 
     python -m src.safesight.benchmark --config configs/benchmark.yaml
 """
@@ -19,6 +22,9 @@ import argparse
 import json
 import os
 import platform
+import subprocess
+import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -101,59 +107,47 @@ def run_one(run: dict, frames: list[np.ndarray], n_warmup: int, zones_path: str,
     from .head_check import HeadCheck, HeadClassifier
 
     proc = psutil.Process()
-    all_cpus = list(range(psutil.cpu_count()))
     cores = run.get("cores")
-    proc.cpu_affinity(physical_cores(cores) if cores else all_cpus)
-    if cores:
-        try:
-            import torch
+    device = run.get("device", "cpu")
+    detector = Detector(run["weights"], class_map, imgsz=run.get("imgsz", 640), device=device)
+    hc = None
+    if run.get("head_check"):
+        hc = HeadCheck(HeadClassifier(run["head_check"], device=device), mode=run.get("head_mode", "and"))
+    h, w = frames[0].shape[:2]
+    zones = load_zones(zones_path).scaled(w, h)
+    machine = {z.name: True for z in zones}
+    debouncer = AlarmDebouncer()
 
-            torch.set_num_threads(cores)
-        except ImportError:
-            pass
-    try:
-        device = run.get("device", "cpu")
-        detector = Detector(run["weights"], class_map, imgsz=run.get("imgsz", 640), device=device)
-        hc = None
-        if run.get("head_check"):
-            hc = HeadCheck(HeadClassifier(run["head_check"], device=device), mode=run.get("head_mode", "and"))
-        h, w = frames[0].shape[:2]
-        zones = load_zones(zones_path).scaled(w, h)
-        machine = {z.name: True for z in zones}
-        debouncer = AlarmDebouncer()
-
-        times = {s: [] for s in (*STAGES, "total")}
-        speeds = {"preprocess": [], "inference": [], "postprocess": []}
-        rss = []
-        proc.cpu_percent(None)
-        t_start = None
-        for i, frame in enumerate(frames):
-            if i == n_warmup:
-                proc.cpu_percent(None)
-                t_start = time.perf_counter()
-            t0 = time.perf_counter()
-            dets = detector.predict(frame)
-            t1 = time.perf_counter()
-            if hc is not None:
-                dets = hc(frame, dets)
-            t2 = time.perf_counter()
-            debouncer.update(check_frame(dets, zones, machine))
-            t3 = time.perf_counter()
-            vis = pixelate_regions(frame, privacy_boxes(dets, h))
-            draw_overlay(vis, dets, zones, machine, debouncer.active)
-            t4 = time.perf_counter()
-            if i >= n_warmup:
-                for s, dt in zip((*STAGES, "total"), (t1 - t0, t2 - t1, t3 - t2, t4 - t3, t4 - t0)):
-                    times[s].append(dt * 1000)
-                for k in speeds:
-                    if k in detector.last_speed:
-                        speeds[k].append(detector.last_speed[k])
-                if i % 20 == 0:
-                    rss.append(proc.memory_info().rss / 1e6)
-        cpu = proc.cpu_percent(None) / psutil.cpu_count()  # % của toàn bộ CPU máy
-        wall = time.perf_counter() - t_start
-    finally:
-        proc.cpu_affinity(all_cpus)
+    times = {s: [] for s in (*STAGES, "total")}
+    speeds = {"preprocess": [], "inference": [], "postprocess": []}
+    rss = []
+    proc.cpu_percent(None)
+    t_start = None
+    for i, frame in enumerate(frames):
+        if i == n_warmup:
+            proc.cpu_percent(None)
+            t_start = time.perf_counter()
+        t0 = time.perf_counter()
+        dets = detector.predict(frame)
+        t1 = time.perf_counter()
+        if hc is not None:
+            dets = hc(frame, dets)
+        t2 = time.perf_counter()
+        debouncer.update(check_frame(dets, zones, machine))
+        t3 = time.perf_counter()
+        vis = pixelate_regions(frame, privacy_boxes(dets, h))
+        draw_overlay(vis, dets, zones, machine, debouncer.active)
+        t4 = time.perf_counter()
+        if i >= n_warmup:
+            for s, dt in zip((*STAGES, "total"), (t1 - t0, t2 - t1, t3 - t2, t4 - t3, t4 - t0)):
+                times[s].append(dt * 1000)
+            for k in speeds:
+                if k in detector.last_speed:
+                    speeds[k].append(detector.last_speed[k])
+            if i % 20 == 0:
+                rss.append(proc.memory_info().rss / 1e6)
+    cpu = proc.cpu_percent(None) / psutil.cpu_count()  # % của toàn bộ CPU máy
+    wall = time.perf_counter() - t_start
     return {
         "name": run["name"], "weights": run["weights"], "head_check": run.get("head_check"),
         "device": str(device), "cores": cores or "tất cả", "imgsz": run.get("imgsz", 640),
@@ -164,6 +158,31 @@ def run_one(run: dict, frames: list[np.ndarray], n_warmup: int, zones_path: str,
         "detector_split_p50": {k: float(np.median(v)) for k, v in speeds.items() if v},
         "cpu_percent": round(cpu, 1), "rss_mb_max": round(max(rss), 1) if rss else None,
     }
+
+
+def limit_cores(cores: int | None) -> None:
+    """Gọi đầu tiến trình con, TRƯỚC khi nạp mô hình: affinity + số luồng của PyTorch / ONNX Runtime."""
+    if not cores:
+        return
+    import psutil
+
+    psutil.Process().cpu_affinity(physical_cores(cores))
+    os.environ["OMP_NUM_THREADS"] = str(cores)
+    import torch
+
+    torch.set_num_threads(cores)
+    import ultralytics.nn.backends.onnx as ort_backend  # Ultralytics chỉ tự đọc affinity trên Linux
+
+    ort_backend.cpu_threads = lambda n: cores
+
+
+def run_child(cfg_path: str, name: str) -> dict:
+    """Chạy một cấu hình trong tiến trình Python mới, trả về kết quả."""
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "r.json"
+        cmd = [sys.executable, "-m", "src.safesight.benchmark", "--config", cfg_path, "--child", name, "--child-out", str(out)]
+        subprocess.run(cmd, check=True)
+        return json.loads(out.read_text(encoding="utf-8"))
 
 
 def to_markdown(results: list[dict], meta: dict) -> str:
@@ -184,14 +203,24 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Benchmark độ trễ end-to-end theo định dạng × thiết bị")
     ap.add_argument("--config", default="configs/benchmark.yaml")
     ap.add_argument("--only", nargs="*", help="Chỉ chạy các cấu hình có tên này")
+    ap.add_argument("--out", default=None, help="Thư mục kết quả (mặc định: `out` trong file cấu hình)")
     ap.add_argument("--mlflow", action="store_true")
+    ap.add_argument("--child", help=argparse.SUPPRESS)       # nội bộ: chạy một cấu hình trong tiến trình con
+    ap.add_argument("--child-out", help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
 
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     n_warmup, n_measure = int(cfg.get("n_warmup", 20)), int(cfg.get("n_measure", 200))
-    frames = load_frames(cfg["source"], n_warmup + n_measure)
-    class_map = load_class_map(cfg.get("classes", "configs/classes.yaml"), cfg.get("dataset", "construction-ppe"))
-    out = Path(cfg.get("out", "runs/benchmark"))
+    if args.child:
+        run = next(r for r in cfg["runs"] if r["name"] == args.child)
+        limit_cores(run.get("cores"))
+        frames = load_frames(cfg["source"], n_warmup + n_measure)
+        class_map = load_class_map(cfg.get("classes", "configs/classes.yaml"), cfg.get("dataset", "construction-ppe"))
+        r = run_one(run, frames, n_warmup, cfg.get("zones", "configs/zones.example.yaml"), class_map)
+        Path(args.child_out).write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+        return
+
+    out = Path(args.out or cfg.get("out", "runs/benchmark"))
     out.mkdir(parents=True, exist_ok=True)
     meta = {"machine": machine_info(), "source": cfg["source"], "n_warmup": n_warmup, "n_measure": n_measure,
             "config": args.config, "time": time.strftime("%Y-%m-%d %H:%M")}
@@ -204,8 +233,8 @@ def main(argv: list[str] | None = None) -> None:
         if missing:
             print(f"Bỏ qua {run['name']}: thiếu {missing}")
             continue
-        print(f"Đo {run['name']} ...", flush=True)
-        r = run_one(run, frames, n_warmup, cfg.get("zones", "configs/zones.example.yaml"), class_map)
+        print(f"Đo {run['name']} (tiến trình riêng) ...", flush=True)
+        r = run_child(args.config, run["name"])
         results.append(r)
         print(f"  p50 {r['total']['p50']:.1f} ms · p95 {r['total']['p95']:.1f} ms · {r['total']['fps']:.1f} FPS")
     (out / "benchmark.json").write_text(json.dumps({"meta": meta, "results": results}, ensure_ascii=False, indent=2),

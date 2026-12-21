@@ -506,11 +506,12 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 
 ### 3.3 Độ trễ (`src/safesight/benchmark.py`)
 - [x] Bộ khung cố định: 220 khung đầu của video Pexels 1080p (`configs/benchmark.yaml`), nạp sẵn vào RAM
-- [ ] Phương pháp:
+- [x] Phương pháp:
   - **20 khung warm-up**, rồi **200 khung đo**, cùng `imgsz` (640, thêm 480), `batch=1`
   - Đo **end-to-end**: đọc ảnh → tiền xử lý → mô hình → hậu xử lý → head-check → luật
   - Ghi thời gian **từng giai đoạn** và **p50 / p95 / FPS**
-- [ ] Ghi kèm: CPU %, RAM (psutil), kích thước mô hình, cấu hình máy, số luồng. Mỗi cấu hình là một run MLflow (experiment `safesight-a5`)
+- [x] Ghi kèm: CPU %, RAM (psutil), kích thước mô hình, cấu hình máy, số luồng. Mỗi cấu hình là một run MLflow (experiment `safesight-a5`)
+  - Mỗi cấu hình chạy trong **tiến trình riêng**. Lần đo đầu chạy chung một tiến trình nên bị nhiễu: ONNX / PyTorch 4 nhân thừa hưởng nhóm luồng 12 luồng, RAM bị cộng thư viện CUDA
 - [ ] Bảng **định dạng × thiết bị × mAP × p50 / p95 × FPS**: ít nhất 3 định dạng × 3 thiết bị
 
 ### 3.4 Ngưỡng có biện luận (`src/safesight/thresholds.py`)
@@ -532,6 +533,7 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [ ] Hình PNG trong `docs/experiments/img/`, kèm phần thảo luận: hiệu chỉnh xong thì "tin cậy 0,8" có đúng khoảng 80% hay không
 
 ### 3.6 Tối ưu pipeline (nếu còn thời gian)
+- [x] **Nút thắt là khâu vẽ, không phải mô hình**: vẽ chữ tiếng Việt trên khung 1080p mất ~28 ms (chuyển cả khung sang Pillow + vẽ font mỗi khung). Sửa: chỉ chuyển mảnh quanh chữ + cache ảnh chữ → **~8 ms**; n-INT8 cả pipeline 49 → 30 ms
 - [ ] Tách luồng đọc camera và suy luận (hàng đợi 1 phần tử, bỏ khung cũ)
 - [ ] Chọn `imgsz` 480 hoặc 640 dựa trên bảng ở mục 3.3
 
