@@ -167,3 +167,12 @@ def draw_overlay(
         footer = f"{fps:4.1f} FPS · " + footer
     texts.append((footer, (fx, h - int(26 * scale)), size, ORANGE))
     return _put_texts(frame, texts)
+
+
+def draw_notice(frame: np.ndarray, text: str) -> np.ndarray:
+    """Dải cảnh báo hệ thống màu cam phía trên chân trang (ví dụ: chất lượng hình ảnh thấp)."""
+    h, w = frame.shape[:2]
+    scale = max(0.6, w / 1280)
+    y = h - int(62 * scale)
+    cv2.rectangle(frame, (0, y), (w, y + int(30 * scale)), (0, 90, 200), -1)
+    return _put_texts(frame, [("CHÚ Ý: " + text, (10, y + int(5 * scale)), int(18 * scale), WHITE)])  # Arial không có ⚠

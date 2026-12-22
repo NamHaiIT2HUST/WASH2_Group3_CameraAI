@@ -604,8 +604,9 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 ### 4.3 Báo động giả & ổn định
 - [ ] Tải 8 – 12 video Pexels công nhân **đội đủ mũ** (xin phép trước, ghi tên file / dung lượng), ghép ≥ 30 phút → chạy `detect.py --no-show` → **báo động giả / giờ** (KPI ≤ 2), kèm danh sách khung gây báo nhầm
 - [ ] Chạy liên tục 30 phút (video lặp), ghi RAM / CPU mỗi 10 giây → biểu đồ: không rò rỉ bộ nhớ
-- [ ] `sources.py`: đọc camera có **tự kết nối lại** (giãn cách 1 → 2 → 4 … giây), báo "mất tín hiệu" trên khung hình
-- [ ] Test tự động cho lỗi: camera mất giữa chừng, khung hỏng (None / sai kích thước), thiếu file mô hình, ổ đĩa đầy khi ghi sự kiện, `events.db` bị khóa → **không sập, báo lỗi rõ**
+- [x] `sources.py`: đọc camera có **tự kết nối lại** (giãn cách 1 → 2 → 4 … giây), báo "mất tín hiệu" trên khung hình
+- [x] Test tự động cho lỗi: camera mất giữa chừng, khung hỏng (None / sai kích thước), thiếu file mô hình, ổ đĩa đầy khi ghi sự kiện, `events.db` bị khóa → **không sập, báo lỗi rõ**
+- [x] **Giám sát chất lượng khung hình** (`quality.py`, sửa lỗi im lặng thất bại ở 4.1): ngưỡng chọn trên 779 ảnh val sạch; cờ nhầm 4% trên test sạch; bắt 99–100% khung độ phân giải thấp, 100% nhiễu vừa / nặng, 90% thiếu sáng / mờ nặng; hiện dải "CHÚ Ý: chất lượng hình ảnh thấp – không đảm bảo phát hiện"
 
 ### 4.4 Sửa nhanh từ A5 (nhỏ, làm luôn)
 - [ ] Hiển thị **độ tin cậy đã hiệu chỉnh** (detector T = 0,40) cho người dùng; ngưỡng nội bộ giữ điểm thô

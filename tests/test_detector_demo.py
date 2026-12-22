@@ -156,6 +156,44 @@ def test_run_machine_schedule_toggles_by_video_time(tmp_path):
 
 
 def test_is_live():
-    from src.safesight.detect import is_live
+    from src.safesight.sources import is_live
 
     assert is_live("0") and is_live("rtsp://cam/1") and not is_live("video.mp4")
+
+
+def test_run_survives_camera_loss_and_event_write_errors(tmp_path):
+    from tests.test_sources_quality import FakeCap
+
+    frame = np.full((360, 640, 3), 120, np.uint8)
+    caps = [FakeCap([frame] * 6 + [False]), FakeCap([frame] * 6)]  # camera rơi rồi cắm lại
+
+    class BrokenStore:
+        def add(self, *a, **k):
+            raise OSError("No space left on device")
+
+    det = Detector(None, CLASS_MAP, model=FakeModel(ROWS))
+    stats = run("0", det, CONFIGS / "zones.example.yaml", machine_running=True, show=False, debounce=(3, 5),
+                events=BrokenStore(), opener=lambda s: caps.pop(0) if caps else FakeCap([], opened=False),
+                max_frames=12)
+    assert stats.frames == 12 and stats.lost_events == 1 and stats.reconnects == 1
+    assert stats.event_errors == 2 and {v.kind for _, v in stats.alerts} == {"intrusion", "missing:helmet"}
+
+
+def test_run_shows_quality_warning():
+    from src.safesight.quality import QualityMonitor
+    from tests.test_sources_quality import FakeCap
+
+    dark = np.zeros((360, 640, 3), np.uint8)
+    det = Detector(None, CLASS_MAP, model=FakeModel([]))
+    q = QualityMonitor(every=1, window=3, need=2)
+    stats = run("v.mp4", det, CONFIGS / "zones.example.yaml", show=False, quality=q,
+                opener=lambda s: FakeCap([dark] * 5))
+    assert stats.quality_warnings == 1 and q.active and "quá tối" in q.message
+
+
+def test_main_reports_missing_model_cleanly(capsys):
+    from src.safesight.detect import main
+
+    with pytest.raises(SystemExit) as e:
+        main(["--weights", "models/does-not-exist.pt", "--no-show"])
+    assert e.value.code == 2 and "LỖI" in capsys.readouterr().err
