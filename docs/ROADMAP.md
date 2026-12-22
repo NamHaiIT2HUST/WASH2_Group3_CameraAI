@@ -581,22 +581,25 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 | Issue cải tiến | Tạo trên web GitHub (chưa cài `gh`); mình soạn sẵn nội dung | |
 
 ### 4.1 Bộ test biến đổi (`src/safesight/robustness.py`)
-- [ ] 5 điều kiện × 3 mức, áp lên SH17-test (seed cố định):
+- [x] 5 điều kiện × 3 mức, áp lên SH17-test (seed cố định; `robustness.py`):
   1. **Thiếu sáng**: gamma 1,8 / 2,5 / 3,5 + giảm sáng
   2. **Nhiễu cảm biến**: Gauss σ 10 / 20 / 35 (kèm nhiễu muối tiêu nhẹ ở mức nặng)
   3. **Mờ chuyển động**: kernel 7 / 15 / 25 px, hướng ngẫu nhiên theo seed
   4. **Nén JPEG + độ phân giải thấp**: chất lượng 30 / 15 / 8; thu nhỏ 1/2 / 1/3 / 1/4 rồi phóng lại
   5. **Đổi thiết bị / miền camera**: (a) Construction-PPE val so với SH17-test (hai nguồn camera khác nhau, đã có); (b) bộ nhỏ ảnh webcam vs điện thoại tự chụp (tùy chọn, xem 4.6)
-- [ ] Bảng: điều kiện × mức → mAP50 [CI], Δ ghép cặp so với gốc [CI], sensitivity / specificity "thiếu mũ" [CI]; **tiêu chí KPI: suy giảm mAP ≤ 15%**
-- [ ] Hình: đường suy giảm theo mức độ cho từng điều kiện; 1 ảnh minh họa mỗi điều kiện
+- [x] Bảng: điều kiện × mức → mAP50 [CI], Δ ghép cặp so với gốc [CI], sensitivity / specificity "thiếu mũ" [CI]; **tiêu chí KPI: suy giảm mAP ≤ 15%**
+  - Đạt KPI chỉ ở thiếu sáng nhẹ / vừa, nhiễu nhẹ, mờ nhẹ. **Độ phân giải thấp + nén là lỗi lớn nhất** (480 px / JPEG 30 đã −26,5%; 240 px / JPEG 8 −98%)
+  - Thêm chỉ số cấp hệ thống **tìm thấy người**: 0,883 → 0,003 (độ phân giải thấp nặng), 0,40 (nhiễu nặng) → **im lặng thất bại**; giao thức theo đầu (vị trí từ nhãn) không thấy lỗi này
+- [x] Hình: đường suy giảm theo mức độ cho từng điều kiện; 1 ảnh minh họa mỗi điều kiện (đã làm mờ mặt)
 
 ### 4.2 Nhóm con / thiên lệch (`src/safesight/subgroups.py`)
-- [ ] **Theo kích thước đầu** (nhỏ < 24 px / vừa / lớn ≥ 64 px): sensitivity, specificity, CI
-- [ ] **Theo màu mũ** (đầu có mũ): sáng / tối theo độ sáng trung bình vùng mũ – kiểm lỗi demo A3 (mũ đen bị bỏ sót)
-- [ ] **Theo loại che đầu** (đầu không mũ): đầu trần / mũ thường (lưỡi trai, len…) / khăn trùm đầu / khác
+- [x] **Theo kích thước đầu** (nhỏ < 24 px / vừa / lớn ≥ 64 px): sensitivity, specificity, CI
+- [x] **Theo màu mũ** (đầu có mũ): sáng / tối theo độ sáng trung bình vùng mũ – kiểm lỗi demo A3 (mũ đen bị bỏ sót)
+- [x] **Theo loại che đầu** (đầu không mũ): đầu trần / mũ thường (lưỡi trai, len…) / khăn trùm đầu / khác
   - Nhãn: mình tạo **ảnh lưới** các đầu cắt từ SH17-test (đã làm mờ mặt) và gán nhóm; bạn kiểm tra lại ngẫu nhiên 10%
   - Chỉ số chính: **tỷ lệ báo nhầm "có mũ"** (= bỏ sót vi phạm) trong từng nhóm; so detector một mình với head-check
-- [ ] Kết luận: nhóm nào bị hệ thống bảo vệ kém hơn, mức chênh có ý nghĩa không (CI), hành động sửa
+- [x] Kết luận: cấu hình A5 dồn rủi ro lên **người ở xa** (đầu < 24 px: sensitivity 0,858 so với 0,972 của detector) và **người đội mũ thường** (bỏ sót 15,6% so với 8,5%); khăn trùm đầu 0 ca bỏ sót; mũ tối 0,885 so với sáng 0,974 (CI chồng lấn); 12/259 đầu "không mũ" thật ra đội mũ bảo hộ (lỗi nhãn)
+  - [ ] Bạn kiểm tra 26 nhãn trong `runs/eval/a6-subgroups/spotcheck.csv`
 
 ### 4.3 Báo động giả & ổn định
 - [ ] Tải 8 – 12 video Pexels công nhân **đội đủ mũ** (xin phép trước, ghi tên file / dung lượng), ghép ≥ 30 phút → chạy `detect.py --no-show` → **báo động giả / giờ** (KPI ≤ 2), kèm danh sách khung gây báo nhầm
