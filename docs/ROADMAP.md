@@ -547,7 +547,7 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   - **kết luận chọn cấu hình** cho demo laptop và cho thiết bị biên,
   - giới hạn
 - [x] Tái lập: mục 8 của `docs/benchmark.md` (`benchmark.py --config configs/benchmark.yaml` cho độ trễ)
-- [ ] PR có self-review + CI xanh. Nộp link `docs/benchmark.md` và link PR (MLflow `safesight-a5` ghi đủ run accuracy / latency / thresholds; run latency của lần đo đầu gắn tag `superseded`)
+- [x] PR #45 có self-review + CI xanh, đã merge 21/12. Nộp link `docs/benchmark.md` và link PR (MLflow `safesight-a5` ghi đủ run; run độ trễ lần đo đầu gắn tag `superseded`)
 
 ### Lịch
 
@@ -565,45 +565,80 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 
 ---
 
-## Phase 4 · Độ bền, ổn định & thử nghiệm người dùng (03 – 09/01) → A6
+## Phase 4 · Độ bền, thiên lệch, ổn định & thử nghiệm người dùng (22/12 – 08/01) → A6
 
-### 4.1 Độ bền (`robustness.py`)
-- [ ] Tập test biến đổi bằng Albumentations: thiếu sáng, ngược sáng, nhiễu, mờ chuyển động, nén JPEG
-- [ ] Suy giảm mAP so với tập gốc ≤ 15%, báo cáo theo từng loại biến đổi
+**Mục tiêu:** biết hệ thống hỏng ở đâu, với ai, và sửa được gì, có số liệu. **Nhánh:** `feat/p4-robustness` → PR → merge trước 08/01.
 
-### 4.2 Ma trận kịch bản khó (video tự quay)
+**Quyết định trước khi làm:**
 
-| Nhóm | Biến thể |
-|---|---|
-| Khoảng cách | 2 m · 5 m · 8 m |
-| Góc nhìn | chính diện · nghiêng · từ trên cao |
-| Che khuất | một phần cơ thể bị che · nhiều người chồng nhau |
-| Đánh lừa | mũ cầm tay · mũ treo trên máy · áo phản quang vắt vai · mũ lưỡi trai |
-| Ánh sáng | ban ngày · đèn huỳnh quang · thiếu sáng |
-| Ngoại hình | mũ nhiều màu · áo cam/vàng · tóc dài |
+| Vấn đề | Chọn | Lý do |
+|---|---|---|
+| Cấu hình đánh giá | Detector v0.2-s + head-check override 0,30 (mặc định sau A5). Thêm v0.2-n INT8 (cấu hình thiết bị biên) | Đánh giá đúng thứ sẽ chạy thật |
+| Ảnh biến đổi | Tự viết bằng OpenCV/NumPy, **seed cố định**, 3 mức độ mỗi điều kiện | Không thêm thư viện (Albumentations); tái lập được |
+| Đơn vị đo | mAP50 (`metrics.py`) **và** sensitivity / specificity theo đầu (`thresholds.py`), CI 95% + **hiệu ghép cặp so với ảnh gốc** | Cùng ảnh, cùng nhãn → so sánh ghép cặp là phép thử mạnh nhất |
+| Nhóm con nhạy cảm (khăn trùm đầu) | Chỉ báo cáo **tổng hợp**; không suy đoán tôn giáo / dân tộc; không lưu ảnh mặt ra ngoài `data/` | Luật 91/2025, NĐ 356/2025: tránh tạo dữ liệu nhạy cảm mới |
+| Báo động giả / giờ | Video công nhân **đội đủ mũ** (Pexels, ghép ≥ 30 phút) | Không quay được 30 phút không vi phạm ở nhà |
+| Issue cải tiến | Tạo trên web GitHub (chưa cài `gh`); mình soạn sẵn nội dung | |
 
-- [ ] Đo độ nhạy/precision từng ô; ô yếu → bổ sung dữ liệu, huấn luyện v0.3
+### 4.1 Bộ test biến đổi (`src/safesight/robustness.py`)
+- [ ] 5 điều kiện × 3 mức, áp lên SH17-test (seed cố định):
+  1. **Thiếu sáng**: gamma 1,8 / 2,5 / 3,5 + giảm sáng
+  2. **Nhiễu cảm biến**: Gauss σ 10 / 20 / 35 (kèm nhiễu muối tiêu nhẹ ở mức nặng)
+  3. **Mờ chuyển động**: kernel 7 / 15 / 25 px, hướng ngẫu nhiên theo seed
+  4. **Nén JPEG + độ phân giải thấp**: chất lượng 30 / 15 / 8; thu nhỏ 1/2 / 1/3 / 1/4 rồi phóng lại
+  5. **Đổi thiết bị / miền camera**: (a) Construction-PPE val so với SH17-test (hai nguồn camera khác nhau, đã có); (b) bộ nhỏ ảnh webcam vs điện thoại tự chụp (tùy chọn, xem 4.6)
+- [ ] Bảng: điều kiện × mức → mAP50 [CI], Δ ghép cặp so với gốc [CI], sensitivity / specificity "thiếu mũ" [CI]; **tiêu chí KPI: suy giảm mAP ≤ 15%**
+- [ ] Hình: đường suy giảm theo mức độ cho từng điều kiện; 1 ảnh minh họa mỗi điều kiện
+
+### 4.2 Nhóm con / thiên lệch (`src/safesight/subgroups.py`)
+- [ ] **Theo kích thước đầu** (nhỏ < 24 px / vừa / lớn ≥ 64 px): sensitivity, specificity, CI
+- [ ] **Theo màu mũ** (đầu có mũ): sáng / tối theo độ sáng trung bình vùng mũ – kiểm lỗi demo A3 (mũ đen bị bỏ sót)
+- [ ] **Theo loại che đầu** (đầu không mũ): đầu trần / mũ thường (lưỡi trai, len…) / khăn trùm đầu / khác
+  - Nhãn: mình tạo **ảnh lưới** các đầu cắt từ SH17-test (đã làm mờ mặt) và gán nhóm; bạn kiểm tra lại ngẫu nhiên 10%
+  - Chỉ số chính: **tỷ lệ báo nhầm "có mũ"** (= bỏ sót vi phạm) trong từng nhóm; so detector một mình với head-check
+- [ ] Kết luận: nhóm nào bị hệ thống bảo vệ kém hơn, mức chênh có ý nghĩa không (CI), hành động sửa
 
 ### 4.3 Báo động giả & ổn định
-- [ ] Video ≥ 30 phút không vi phạm → báo động giả/giờ
-- [ ] Chạy liên tục 30 phút, ghi log RAM/CPU
-- [ ] Xử lý lỗi: rút camera, khung hỏng, mất file mô hình, đầy ổ đĩa → không sập, báo lỗi rõ; test tự động
+- [ ] Tải 8 – 12 video Pexels công nhân **đội đủ mũ** (xin phép trước, ghi tên file / dung lượng), ghép ≥ 30 phút → chạy `detect.py --no-show` → **báo động giả / giờ** (KPI ≤ 2), kèm danh sách khung gây báo nhầm
+- [ ] Chạy liên tục 30 phút (video lặp), ghi RAM / CPU mỗi 10 giây → biểu đồ: không rò rỉ bộ nhớ
+- [ ] `sources.py`: đọc camera có **tự kết nối lại** (giãn cách 1 → 2 → 4 … giây), báo "mất tín hiệu" trên khung hình
+- [ ] Test tự động cho lỗi: camera mất giữa chừng, khung hỏng (None / sai kích thước), thiếu file mô hình, ổ đĩa đầy khi ghi sự kiện, `events.db` bị khóa → **không sập, báo lỗi rõ**
 
-### 4.4 Luật mở rộng (nếu còn thời gian)
-- [ ] Người đứng quá gần xe nâng (khoảng cách hộp người – `forklift`)
-- [ ] Người nằm/ngã trong xưởng (tỷ lệ khung hình hộp người) → cảnh báo nghiêm trọng
+### 4.4 Sửa nhanh từ A5 (nhỏ, làm luôn)
+- [ ] Hiển thị **độ tin cậy đã hiệu chỉnh** (detector T = 0,40) cho người dùng; ngưỡng nội bộ giữ điểm thô
+- [ ] Ghi bài học chọn ngưỡng vào `thresholds.py`: tùy chọn tiêu chí "cận dưới CI của sensitivity ≥ mục tiêu"
 
-### 4.5 Thử nghiệm người dùng
-- [ ] 3 – 5 người vai cán bộ an toàn: theo dõi, duyệt 10 cảnh báo, xem thống kê
-- [ ] Đo: thời gian duyệt 1 cảnh báo, số thao tác sai, mức tin tưởng (1 – 5), điểm SUS; sửa giao diện theo góp ý
+### 4.5 Thử nghiệm người dùng (3 – 5 người, vai cán bộ an toàn)
+- [ ] Bộ tài liệu (mình soạn, `docs/user-test/`): kịch bản điều phối, **phiếu đồng ý**, 5 nhiệm vụ, phiếu ghi chép, bảng **SUS** 10 câu, câu hỏi mức tin tưởng (1 – 5)
+- [ ] Dữ liệu demo: nhật ký sự kiện tạo từ video Pexels (không dùng ảnh người tham gia); người tham gia chỉ thao tác dashboard
+- [ ] Nhiệm vụ: duyệt 10 cảnh báo (có 3 cảnh báo sai cài sẵn) · tìm vi phạm nghiêm trọng gần nhất · đọc tỷ lệ bác bỏ · đổi lọc trạng thái · giải thích "tin cậy 0,6" nghĩa là gì
+- [ ] Đo: thời gian duyệt / cảnh báo, số quyết định sai (xác nhận cảnh báo sai / bác bỏ cảnh báo đúng), SUS, mức tin tưởng; ghi nguyên văn góp ý
+- [ ] `src/safesight/user_test.py`: tổng hợp phiếu (CSV) → bảng + điểm SUS
+- [ ] Bạn tổ chức buổi test (15 – 20 phút / người, online qua chia sẻ màn hình hoặc trực tiếp)
 
-### 4.6 Bài nộp A6 (09/01)
+### 4.6 (Tùy chọn) Đổi thiết bị thật
+- [ ] 20 ảnh webcam + 20 ảnh điện thoại, cùng cảnh, có / không che đầu, chỉ người tự nguyện (bạn); gán nhãn đầu bằng công cụ nhỏ → so sánh sensitivity giữa 2 thiết bị (n nhỏ, chỉ mang tính minh họa)
 
-- [ ] `docs/robustness.md` (tên file theo yêu cầu bài) gồm:
-  - Bảng suy giảm **5 điều kiện**: thiếu sáng · nhiễu cảm biến · mờ chuyển động · nén JPEG / độ phân giải thấp · **đổi thiết bị** (webcam laptop vs camera điện thoại); mAP và sensitivity/specificity "thiếu mũ" so với ảnh gốc, kèm CI
-  - **Phân tích nhóm con / thiên lệch**: báo nhầm `helmet` ở người đội **khăn trùm đầu** so với mũ thường và đầu trần (từ kết quả kiểm tra A3); theo kích thước người (gần / xa); theo màu mũ (sáng / tối – lỗi demo A3)
-  - **User test 3 – 5 người** có kịch bản viết sẵn, phiếu đồng ý, không lưu ảnh mặt (chỉ ghi thao tác, thời gian, SUS)
-  - **Danh sách issue cải tiến** đã tạo trên GitHub (mỗi phát hiện quan trọng → 1 issue có nhãn, người phụ trách)
+### 4.7 Bài nộp A6 (09/01)
+- [ ] `docs/robustness.md`: 5 điều kiện (4.1) · nhóm con / thiên lệch (4.2) · báo động giả & ổn định (4.3) · user test (4.5) · giới hạn
+- [ ] **Danh sách issue cải tiến** đã tạo trên GitHub (mỗi phát hiện quan trọng → 1 issue có nhãn `robustness` / `bias` / `ux` / `stability`, gán bạn), liệt kê trong `docs/robustness.md`
+- [ ] PR có self-review + CI xanh; nộp link `docs/robustness.md`, link PR, link danh sách issue
+
+### Lịch
+
+| Ngày | Việc | Ai |
+|---|---|---|
+| 22 – 23/12 | 4.1 `robustness.py` + chạy bảng suy giảm (~30 phút GPU) | Mình code, bạn chạy |
+| 24 – 25/12 | 4.2 nhóm con: ảnh lưới, gán nhóm, phân tích | Mình làm, bạn kiểm 10% |
+| 26/12 | **Nộp A4** (nếu chưa) · 4.4 sửa nhanh | |
+| 27 – 29/12 | 4.3 `sources.py` + test lỗi · tải video Pexels đội mũ · chạy 30 phút | Mình code, bạn tải / chạy |
+| 30/12 – 02/01 | **Nộp A5 (02/01)** · 4.5 soạn bộ user test, tạo nhật ký demo | Mình soạn |
+| 03 – 06/01 | 4.5 tổ chức 3 – 5 buổi test · tổng hợp | **Bạn** tổ chức, mình tổng hợp |
+| 06 – 07/01 | `docs/robustness.md`, tạo issue trên GitHub | Mình viết, bạn tạo issue |
+| 08/01 | PR, merge · dự phòng | |
+| 09/01 | **Nộp A6** | |
+
+**Xong khi:** biết suy giảm của 5 điều kiện có CI, biết nhóm nào bị bảo vệ kém hơn và vì sao, có số báo động giả / giờ thật, có SUS từ ≥ 3 người, và mỗi phát hiện quan trọng có một issue trên GitHub.
 
 ---
 
