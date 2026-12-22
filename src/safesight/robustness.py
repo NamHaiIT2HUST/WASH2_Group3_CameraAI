@@ -171,6 +171,22 @@ def align_counts(rec_a: dict, rec_b: dict, cfg: dict) -> tuple[np.ndarray, np.nd
     return np.array([ca[k] for k in keys]), np.array([cb[k] for k in keys])
 
 
+def person_recall(p, conf: float = 0.25, n_boot: int = 1000) -> tuple[float, float, float]:
+    """Tỷ lệ người có nhãn được detector tìm thấy (hộp Person ≥ `conf`, IoU ≥ 0,5), CI bootstrap theo ảnh.
+
+    Chỉ số cấp HỆ THỐNG: người không được tìm thấy thì không có cảnh báo nào – giao thức theo đầu (định vị theo nhãn)
+    không thấy được kiểu lỗi này.
+    """
+    from .stats import bootstrap_ci, ratio
+
+    pc = p.names.index("Person")
+    sel = (p.cls == pc) & (p.conf >= conf)
+    tp = np.bincount(p.img[sel], weights=p.tp[sel].astype(float), minlength=p.n_images)
+    per = np.stack([tp, p.gt_counts[:, pc]], axis=1)
+    per = per[per[:, 1] > 0]
+    return bootstrap_ci(per, lambda s: ratio(s[0], s[1]), n_boot=n_boot)
+
+
 def analyse(sets: dict, n_boot: int = 1000) -> list[dict]:
     """sets: {(điều kiện, mức): (Predictions, heads)}; khóa ("clean", 0) là ảnh gốc."""
     from .metrics import bootstrap_map, paired_difference
@@ -183,7 +199,8 @@ def analyse(sets: dict, n_boot: int = 1000) -> list[dict]:
         m = bootstrap_map(p, n_boot)
         row = {"condition": cond, "severity": sev, "mAP50": m["mAP50"],
                "no_helmet_AP50": m["per_class"].get("no_helmet"),
-               "drop_pct": 100 * (clean_map - m["mAP50"][0]) / clean_map if clean_map else 0.0}
+               "drop_pct": 100 * (clean_map - m["mAP50"][0]) / clean_map if clean_map else 0.0,
+               "person_recall": person_recall(p, n_boot=n_boot)}
         if cond != "clean":
             row["mAP50_delta"] = paired_difference(clean_p, p, n_boot)
         for tag, cfg in (("op", OPERATING), ("det", DETECTOR_ONLY)):
@@ -201,14 +218,17 @@ def analyse(sets: dict, n_boot: int = 1000) -> list[dict]:
 def to_markdown(rows: list[dict]) -> str:
     f3 = lambda t: f"{t[0]:.3f} [{t[1]:.3f}; {t[2]:.3f}]"
     fd = lambda t: f"{t[0]:+.3f} [{t[1]:+.3f}; {t[2]:+.3f}]"
-    lines = ["| Điều kiện | Mức | mAP50 [CI] | Δ mAP50 ghép cặp [CI] | Suy giảm | Sensitivity thiếu mũ [CI] | Δ sens [CI] | "
-             "Specificity [CI] | Δ spec [CI] | Bỏ sót | Báo nhầm |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines = ["| Điều kiện | Mức | mAP50 [CI] | Δ mAP50 ghép cặp [CI] | Suy giảm | **Tìm thấy người** [CI] | "
+             "Sensitivity thiếu mũ* [CI] | Δ sens [CI] | Specificity* [CI] | Δ spec [CI] | Bỏ sót* | Báo nhầm* |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         name = "Ảnh gốc" if r["condition"] == "clean" else CONDITION_TEXT[r["condition"]]
         lines.append(f"| {name} | {r['severity'] or '–'} | {f3(r['mAP50'])} | "
                      f"{fd((r['mAP50_delta']['delta'], *r['mAP50_delta']['ci'])) if 'mAP50_delta' in r else '–'} | "
-                     f"{r['drop_pct']:.1f}% | {f3(r['op_sens'])} | {fd(r['op_sens_delta']) if 'op_sens_delta' in r else '–'} | "
+                     f"{r['drop_pct']:.1f}% | {f3(r['person_recall'])} | {f3(r['op_sens'])} | {fd(r['op_sens_delta']) if 'op_sens_delta' in r else '–'} | "
                      f"{f3(r['op_spec'])} | {fd(r['op_spec_delta']) if 'op_spec_delta' in r else '–'} | {r['op_fn']} | {r['op_fp']} |")
+    lines += ["", "\\* Theo từng đầu, vị trí đầu lấy từ nhãn (giả định đã tìm thấy người) – đo riêng khâu phân loại có / không mũ. "
+              "Tìm thấy người = hộp Person ≥ 0,25 khớp nhãn (IoU ≥ 0,5) – người không được tìm thấy thì không có cảnh báo nào."]
     return "\n".join(lines) + "\n"
 
 
@@ -219,9 +239,10 @@ def plot_curves(rows: list[dict], path: Path) -> None:
     import matplotlib.pyplot as plt
 
     clean = next(r for r in rows if r["condition"] == "clean")
-    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.2))
-    panels = (("mAP50", "mAP50 (SH17-test)"), ("op_sens", "Sensitivity – phát hiện thiếu mũ"),
-              ("op_spec", "Specificity – không báo nhầm người đội mũ"))
+    fig, axes = plt.subplots(1, 4, figsize=(17, 4.2))
+    panels = (("mAP50", "mAP50 (SH17-test)"), ("person_recall", "Tìm thấy người (hộp Person ≥ 0,25)"),
+              ("op_sens", "Sensitivity thiếu mũ (vị trí đầu từ nhãn)"),
+              ("op_spec", "Specificity (vị trí đầu từ nhãn)"))
     colors = {"low_light": "#2471a3", "noise": "#c0392b", "motion_blur": "#7d3c98", "low_res_jpeg": "#1e8449"}
     for ax, (key, title) in zip(axes, panels):
         for cond in CONDITIONS:
