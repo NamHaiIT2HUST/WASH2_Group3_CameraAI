@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from src.safesight.robustness import CONDITIONS, corrupt, paired_ratio_diff, seed_for
+from src.safesight.robustness import CONDITIONS, EXTRA_CONDITIONS, corrupt, paired_ratio_diff, seed_for
 
 
 @pytest.fixture
@@ -13,7 +13,7 @@ def img():
 
 
 def test_every_condition_keeps_shape_is_deterministic_and_gets_worse(img):
-    for c in CONDITIONS:
+    for c in CONDITIONS + EXTRA_CONDITIONS:
         outs = [corrupt(img, c, s, seed_for("a.jpg", c, s)) for s in (1, 2, 3)]
         assert all(o.shape == img.shape and o.dtype == np.uint8 for o in outs)
         assert np.array_equal(outs[1], corrupt(img, c, 2, seed_for("a.jpg", c, 2)))  # tái lập
@@ -22,7 +22,7 @@ def test_every_condition_keeps_shape_is_deterministic_and_gets_worse(img):
     assert np.array_equal(corrupt(img, "noise", 0), img)
     assert corrupt(img, "low_light", 3).mean() < img.mean() * 0.5
     with pytest.raises(ValueError):
-        corrupt(img, "fog", 1)
+        corrupt(img, "rain", 1)
 
 
 def test_paired_ratio_diff():

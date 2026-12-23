@@ -654,45 +654,99 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 
 ---
 
-## Phase 5 · Đóng gói & Demo Day (10 – 24/01) → A7
+## Phase 5 · v0.3, đóng gói v1.0 & Demo Day (24/12 – 24/01) → A7, dry-run
 
-### 5.1 Feature freeze (10/01)
-- [ ] Chỉ sửa lỗi, không thêm tính năng
-- [ ] Peer review: người ngoài cài và chạy demo theo README, bấm giờ (≤ 15 phút)
+**Mục tiêu:**
+- Sửa các lỗi lớn nhất A6 tìm ra (issue P1), có số liệu trước / sau.
+- Phát hành **v1.0** mà người ngoài cài được trong ≤ 15 phút.
+- Nộp đủ A7 và chuẩn bị dry-run.
 
-### 5.2 Đóng gói
-- [ ] Script cài đặt một lệnh (laptop; Pi nếu có)
-- [ ] (Pi) systemd service tự chạy khi khởi động, tự khởi động lại khi lỗi
-- [ ] Trọng số tải từ GitHub Release, không commit
+**Nhánh:** `feat/p5-v03` (mô hình) → `feat/p5-release` (đóng gói, tài liệu) → mỗi nhánh một PR.
 
-### 5.3 Tài liệu
-- [ ] **Model card:** mục đích, dữ liệu, chỉ số theo lớp và theo điều kiện, giới hạn đã biết, rủi ro, cách dùng đúng/sai
-- [ ] **Technical write-up:** vấn đề, kiến trúc, thí nghiệm, kết quả, bài học
-- [ ] README + phát hành **v1.0** (GitHub Release + changelog)
+**Chiến lược:** làm v0.3 **trước**, trong lúc chờ user test (03–06/01). A7 chấm "model card trung thực" và "write-up đủ kết quả + CI", nên các số đo của v0.3 phải xong trước khoảng 12/01.
 
-### 5.4 Video & Demo Day
-- [ ] Video 2 phút: vấn đề → demo trực tiếp → số liệu → quyền riêng tư
-- [ ] Bộ demo: laptop (hoặc Pi 5) + webcam trên giá đỡ, 2 mũ bảo hộ, 2 áo phản quang, băng dán vàng đen, loa
-- [ ] Kịch bản demo 3 phút + video quay sẵn dự phòng
-- [ ] Q&A: quyền riêng tư công nhân, báo động giả, vì sao không dùng cloud, chi phí triển khai
-- [ ] 24/01 dry-run
+### 5.0 Mô hình v0.3 – đóng các issue P1 (24/12 – 08/01)
+- [ ] **#47 – độ bền:** `data/make_aug.py` tạo bản sao đã biến đổi của khoảng 50% ảnh train.
+  - Mỗi ảnh nhận **một** biến đổi ngẫu nhiên, mức **liên tục** rộng hơn bộ test: độ phân giải thấp + JPEG, nhiễu, mờ, thiếu sáng.
+  - Seed khác với bộ test A6.
+  - Huấn luyện v0.3-s từ v0.2-s; chọn mô hình trên val **sạch** để không đánh đổi ảnh tốt.
+- [ ] **#48 – mũ thường:** khai thác **mẫu âm khó**.
+  - Lấy các đầu `no_helmet` của SH17-train mà head-check hiện tại cho xác suất có mũ cao.
+  - Mình xem ảnh lưới để loại các ca là mũ bảo hộ thật (lỗi nhãn), rồi đưa phần còn lại vào lớp `no_helmet`.
+  - Huấn luyện head-check v2.
+- [ ] **Đo lại bằng đúng công cụ A6:**
+  - `robustness.py`, `subgroups.py analyse`, `false_alarms.py`, `metrics.py`;
+  - so **ghép cặp** v0.3 với v0.2 trên cùng ảnh.
+  - Bộ test biến đổi dùng **cùng họ** biến đổi với dữ liệu huấn luyện, nên thêm 1 điều kiện **chưa thấy khi huấn luyện** (sương mù / giảm tương phản) để kiểm tra tổng quát hóa.
+- [ ] **#53 – chọn ngưỡng cuối:** chạy `thresholds.py` cho v0.3 với cả hai tiêu chí, chọn theo báo nhầm đo trên video, ghi lý do.
+- [ ] **#52 – sửa nhãn SH17-test:** sửa các đầu "không mũ" mà thật ra có mũ (đã xem ở A6), báo cáo cả số cũ và số mới.
+- [ ] **Đóng ≥ 3 issue** trước Demo Day bằng PR ghi `Closes #…` (yêu cầu dry-run). Dự kiến: #47, #48, #53, có thể thêm #52.
+- [ ] Quyết định mô hình mặc định của v1.0: v0.3 nếu thắng có ý nghĩa, ngược lại giữ v0.2 và ghi rõ lý do.
+
+### 5.1 Hoàn thiện A6 (song song, hạn 09/01)
+- [ ] Kiểm tra 26 nhãn loại che đầu (`spotcheck.csv`) → mức đồng thuận giữa 2 người gán nhãn
+- [ ] 3–5 buổi user test (03–06/01) → `docs/robustness.md` mục 6 + issue `ui` → nộp A6
+
+### 5.2 Feature freeze (10/01) & đóng gói
+- [ ] Từ 10/01 chỉ sửa lỗi, không thêm tính năng
+- [ ] `scripts/setup.sh` (Git Bash / Linux): tạo venv, cài `requirements-ml.txt`, tải trọng số từ GitHub Release, chạy kiểm tra nhanh
+- [ ] Lệnh `python -m src.safesight.selfcheck`:
+  - kiểm tra môi trường (Python, OpenCV có GUI, webcam, trọng số, OpenVINO),
+  - chạy pipeline trên 1 video mẫu,
+  - in "OK / lỗi gì / sửa thế nào"
+- [ ] Trọng số v1.0 (OpenVINO INT8 + PyTorch) đính kèm GitHub Release, kèm SHA-256, không commit
+- [ ] (Nếu có Pi) systemd service tự chạy khi khởi động, tự khởi động lại khi lỗi
+
+### 5.3 Tài liệu A7
+- [ ] `docs/model_card.md` (theo Mitchell et al., 2019):
+  - mục đích, người dùng,
+  - **out-of-scope:** không chấm công, không xử phạt, không nhận diện danh tính,
+  - dữ liệu và licence (SH17 NC-SA → chỉ phi thương mại),
+  - chỉ số theo lớp, nhóm con và điều kiện, kèm CI,
+  - giới hạn đã biết: báo nhầm, ảnh độ phân giải thấp, người ở xa, mũ thường, mũ tối,
+  - rủi ro, cách dùng đúng / sai
+- [ ] **Technical write-up PDF 4–6 trang** theo TRIPOD+AI rút gọn:
+  - bối cảnh; dữ liệu và cách tách tập (theo nhiếp ảnh gia, không rò rỉ); mô hình và head-check;
+  - phương pháp đánh giá (CI bootstrap, hiệu ghép cặp, chọn trên val); kết quả;
+  - độ bền và công bằng; triển khai edge;
+  - pháp lý – đạo đức (Luật 84/2015, Thông tư 25/2022, Luật 91/2025, NĐ 356/2025, Luật AI 134/2025); hạn chế
+  - Viết trong `docs/writeup/` (Markdown → PDF), hình lấy từ `docs/experiments/img/`
+- [ ] README cho người ngoài: cài 1 lệnh, chạy demo, đọc kết quả, giới hạn; changelog v0.1 → v1.0
+
+### 5.4 Video 2 phút & phát hành (15 – 22/01)
+- [ ] Kịch bản video 2 phút: vấn đề (10 giây) → demo webcam (40 giây) → dashboard và human-in-the-loop (20 giây) → số liệu có CI (30 giây) → quyền riêng tư và giới hạn (20 giây)
+- [ ] **Peer review:** 1 người ngoài cài và chạy theo README, bấm giờ (mục tiêu ≤ 15 phút), ghi chỗ vướng → sửa README
+- [ ] Tag `v1.0.0`, GitHub Release (changelog, trọng số, SHA-256, link video)
 
 ### 5.5 Bài nộp A7 (23/01)
-
-- [ ] **GitHub release v1.0**: tag, changelog, trọng số đính kèm release, hướng dẫn cài từ README
-- [ ] `docs/model_card.md`: mục đích, người dùng, **out-of-scope** (không chấm công / xử phạt / nhận diện danh tính), dữ liệu, chỉ số theo lớp + nhóm con + điều kiện kèm CI, giới hạn đã biết (khoảng cách miền, khăn trùm đầu, mũ tối màu), rủi ro
-- [ ] **Technical write-up PDF 4 – 6 trang** theo TRIPOD+AI rút gọn: bối cảnh, dữ liệu & tách tập, mô hình, head-check, phương pháp đánh giá, kết quả + CI, độ bền & công bằng, triển khai edge, pháp lý – đạo đức (Luật ATVSLĐ 84/2015, Thông tư 25/2022, Luật 91/2025, NĐ 356/2025, Luật AI 134/2025), hạn chế
-- [ ] Video 2 phút
-- [ ] Peer review: người ngoài cài và chạy theo README, bấm giờ
+- [ ] Link Release v1.0 · `docs/model_card.md` · write-up PDF · video 2 phút · biên bản peer review (thời gian cài, chỗ vướng)
 
 ### 5.6 Dry-run trước pre-jury (24/01)
-
-- [ ] Slide PDF, cấu trúc **vấn đề → giải pháp → demo → kết quả → kế hoạch**, vừa 10 phút + 5 phút Q&A
+- [ ] Slide PDF 10 phút: **vấn đề → giải pháp → demo → kết quả → kế hoạch**, cộng 5 phút Q&A
 - [ ] Demo live bằng webcam + **video dự phòng** quay sẵn
-- [ ] Checklist dry-run (thiết bị, mạng, trọng số, kịch bản, video dự phòng) đã tick
-- [ ] `docs/qa-bank.md` ≥ 15 câu hỏi kèm câu trả lời có số liệu (riêng tư công nhân, báo nhầm, khăn trùm đầu, khoảng cách miền, chi phí, vì sao không dùng cloud…)
-- [ ] **3 issue cải thiện đã đóng** trước Demo Day
-- [ ] Quay video buổi dry-run
+- [ ] Checklist dry-run: thiết bị, mạng, trọng số offline, kịch bản, video dự phòng
+- [ ] `docs/qa-bank.md` ≥ 15 câu hỏi, câu trả lời có số liệu (riêng tư, báo nhầm, khăn trùm đầu, khoảng cách miền, chi phí, vì sao không dùng cloud, vì sao head-check…)
+- [ ] **≥ 3 issue cải thiện đã đóng** (mục 5.0) · quay video buổi dry-run
+
+### Lịch
+
+| Ngày | Việc | Ai |
+|---|---|---|
+| 24 – 26/12 | 5.0: `make_aug.py`, khai thác mẫu âm khó, xem ảnh lưới | Mình |
+| 27 – 29/12 | Huấn luyện v0.3-s (khoảng 2 giờ) và head-check v2 (khoảng 10 phút) | Bạn chạy |
+| 30/12 – 02/01 | Đo lại bằng bộ A6, so ghép cặp, chọn ngưỡng (#53), sửa nhãn (#52) | Mình; bạn chạy các lệnh dài |
+| 03 – 06/01 | **User test** · PR v0.3 (`Closes #47 #48 #53`) | **Bạn** tổ chức |
+| 07 – 09/01 | Hoàn thiện A6 · **nộp A6** | |
+| 10 – 14/01 | Feature freeze · đóng gói, `selfcheck`, model card | Mình |
+| 15 – 19/01 | Write-up PDF · kịch bản và quay video 2 phút | Mình viết, **bạn quay** |
+| 20 – 22/01 | Peer review cài đặt · Release v1.0 · slide, Q&A bank | Bạn mời người review |
+| 23/01 | **Nộp A7** | |
+| 24/01 | **Dry-run** | Bạn |
+
+**Xong khi:**
+- v1.0 có trên GitHub Release, và người ngoài cài chạy được trong ≤ 15 phút;
+- model card và write-up dùng số liệu v1.0 kèm CI, nói thật về giới hạn;
+- ≥ 3 issue P1 đã đóng, mỗi issue có số liệu trước / sau.
 
 ---
 

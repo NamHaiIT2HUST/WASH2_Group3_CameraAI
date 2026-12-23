@@ -29,8 +29,10 @@ import cv2
 import numpy as np
 
 CONDITIONS = ("low_light", "noise", "motion_blur", "low_res_jpeg")
+# "fog" KHÔNG có trong tăng cường huấn luyện v0.3 (data/make_aug.py) → kiểm tra tổng quát hóa sang biến đổi chưa thấy
+EXTRA_CONDITIONS = ("fog",)
 CONDITION_TEXT = {"low_light": "Thiếu sáng", "noise": "Nhiễu cảm biến", "motion_blur": "Mờ chuyển động",
-                  "low_res_jpeg": "Độ phân giải thấp + nén JPEG"}
+                  "low_res_jpeg": "Độ phân giải thấp + nén JPEG", "fog": "Sương mù / bụi (chưa thấy khi huấn luyện)"}
 SEVERITIES = (1, 2, 3)
 OPERATING = {"mode": "override", "t_det": None, "t_head": 0.30}   # cấu hình mặc định sau A5
 DETECTOR_ONLY = {"mode": "detector", "t_det": 0.25, "t_head": None}
@@ -71,7 +73,13 @@ def corrupt(img: np.ndarray, condition: str, severity: int, seed: int = 0) -> np
         small = cv2.resize(img, (max(1, round(w * f)), max(1, round(h * f))), interpolation=cv2.INTER_AREA)
         ok, buf = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, (30, 15, 8)[s]])
         return cv2.resize(cv2.imdecode(buf, cv2.IMREAD_COLOR), (w, h), interpolation=cv2.INTER_LINEAR)
-    raise ValueError(f"Điều kiện phải là một trong {CONDITIONS}, nhận: {condition}")
+    if condition == "fog":
+        # Sương mù / bụi xưởng: trộn với màu xám sáng, đậm dần từ dưới lên trên ảnh, giảm tương phản
+        h = img.shape[0]
+        alpha = (0.35, 0.55, 0.72)[s] * np.linspace(1.0, 0.6, h, dtype=np.float32)[:, None, None]
+        haze = np.full_like(img, 200, dtype=np.float32)
+        return np.clip(img.astype(np.float32) * (1 - alpha) + haze * alpha, 0, 255).astype(np.uint8)
+    raise ValueError(f"Điều kiện phải là một trong {CONDITIONS + EXTRA_CONDITIONS}, nhận: {condition}")
 
 
 def collect(images: list[Path], detector: str, head: str, condition: str | None, severity: int, device=None,
@@ -243,9 +251,10 @@ def plot_curves(rows: list[dict], path: Path) -> None:
     panels = (("mAP50", "mAP50 (SH17-test)"), ("person_recall", "Tìm thấy người (hộp Person ≥ 0,25)"),
               ("op_sens", "Sensitivity thiếu mũ (vị trí đầu từ nhãn)"),
               ("op_spec", "Specificity (vị trí đầu từ nhãn)"))
-    colors = {"low_light": "#2471a3", "noise": "#c0392b", "motion_blur": "#7d3c98", "low_res_jpeg": "#1e8449"}
+    colors = {"low_light": "#2471a3", "noise": "#c0392b", "motion_blur": "#7d3c98", "low_res_jpeg": "#1e8449",
+              "fog": "#7f8c8d"}
     for ax, (key, title) in zip(axes, panels):
-        for cond in CONDITIONS:
+        for cond in CONDITIONS + EXTRA_CONDITIONS:
             pts = sorted([(r["severity"], r[key]) for r in rows if r["condition"] == cond])
             if not pts:
                 continue
@@ -316,7 +325,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--detector", default="models/v0.2-s.pt")
     ap.add_argument("--head", default="models/head-check.pt")
     ap.add_argument("--images", default="data/raw/sh17-cppe/images/test")
-    ap.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=CONDITIONS)
+    ap.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=CONDITIONS + EXTRA_CONDITIONS)
     ap.add_argument("--device", default=None)
     ap.add_argument("--n-boot", type=int, default=1000)
     ap.add_argument("--limit", type=int, default=None, help="Chỉ dùng N ảnh đầu (chạy thử)")
