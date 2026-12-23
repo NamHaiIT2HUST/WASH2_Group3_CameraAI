@@ -606,7 +606,9 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   - **Báo nhầm thiếu mũ 315 / giờ [163; 551], thiếu áo 571 / giờ – vượt KPI ≤ 2 / giờ rất xa**; nguyên nhân chính: người ở rất xa (đầu ~15 px) và mũ tối nhìn từ sau (khớp 4.2)
   - Sửa: không kiểm tra PPE khi người < 80 px (thang 640, suy từ 4.2, không dò trên bộ video này) → thiếu mũ 184 / giờ [74; 379], thiếu áo 381 / giờ; đổi lại bỏ 4,7% vi phạm SH17 ở rất xa (vùng cấm vẫn áp dụng)
   - [ ] Còn lại: cảnh quay cận / bán thân (áo bị che), mũ tối từ phía sau → issue; cần video camera cố định dài để đo đúng KPI
-- [ ] Chạy liên tục 30 phút (video lặp), ghi RAM / CPU mỗi 10 giây → biểu đồ: không rò rỉ bộ nhớ (đã chạy 22/12, chờ vẽ biểu đồ)
+- [x] Chạy liên tục 30 phút (video lặp), ghi RAM / CPU mỗi 10 giây → `docs/experiments/img/a6-soak.png`: 52.523 khung, 29 FPS TB (thấp nhất 17), không sập, 0 cảnh báo
+  - **Phát hiện RAM tăng ~5 MB / phút** (1.270 → 1.415 MB): cache ảnh chữ (A5) lưu float32, tối đa 2.048 mục, nhãn mới liên tục vì số track tăng → hàng trăm MB. Sửa: uint8 + 512 mục (≤ 64 MB, vẽ vẫn ~11 ms)
+  - [ ] Chạy lại 30 phút sau khi sửa để xác nhận RAM phẳng
 - [x] `sources.py`: đọc camera có **tự kết nối lại** (giãn cách 1 → 2 → 4 … giây), báo "mất tín hiệu" trên khung hình
 - [x] Test tự động cho lỗi: camera mất giữa chừng, khung hỏng (None / sai kích thước), thiếu file mô hình, ổ đĩa đầy khi ghi sự kiện, `events.db` bị khóa → **không sập, báo lỗi rõ**
 - [x] **Giám sát chất lượng khung hình** (`quality.py`, sửa lỗi im lặng thất bại ở 4.1): ngưỡng chọn trên 779 ảnh val sạch; cờ nhầm 4% trên test sạch; bắt 99–100% khung độ phân giải thấp, 100% nhiễu vừa / nặng, 90% thiếu sáng / mờ nặng; hiện dải "CHÚ Ý: chất lượng hình ảnh thấp – không đảm bảo phát hiện"

@@ -67,12 +67,14 @@ def alert_lines(violations: list[Violation], confidences: dict[Violation, float]
 _MEASURE = ImageDraw.Draw(Image.new("RGB", (1, 1)))
 
 
-@lru_cache(maxsize=2048)
+@lru_cache(maxsize=512)
 def _sprite(text: str, size: int, color: tuple[int, int, int]) -> tuple[np.ndarray, np.ndarray, int, int]:
-    """Ảnh của một dòng chữ có viền đen: (màu BGR float, alpha 0..1, dx, dy so với điểm neo).
+    """Ảnh của một dòng chữ có viền đen: (màu BGR uint8, alpha uint8, dx, dy so với điểm neo).
 
     Nhãn lặp lại gần như y nguyên giữa các khung (tên vùng, chân trang, dòng cảnh báo, "no_helmet 0.83"), nên
     vẽ font một lần rồi dùng lại. Vẽ font mới mỗi khung tốn ~13 ms trên khung 1080p (A5, docs/benchmark.md).
+    Lưu uint8 và tối đa 512 mục: bản float32 / 2048 mục làm RAM tăng ~5 MB / phút khi chạy liên tục
+    (số track tăng mãi → nhãn mới liên tục), đầy cache ở hàng trăm MB (A6, test chạy 30 phút).
     """
     font = _font(size)
     x1, y1, x2, y2 = _MEASURE.textbbox((0, 0), text, font=font, stroke_width=2)
@@ -80,8 +82,8 @@ def _sprite(text: str, size: int, color: tuple[int, int, int]) -> tuple[np.ndarr
     b, g, r = color
     ImageDraw.Draw(im).text((1 - x1, 1 - y1), text, font=font, fill=(r, g, b, 255), stroke_width=2,
                             stroke_fill=(0, 0, 0, 255))
-    rgba = np.asarray(im, dtype=np.float32)
-    return rgba[..., 2::-1].copy(), rgba[..., 3:] / 255.0, x1 - 1, y1 - 1
+    rgba = np.asarray(im)
+    return np.ascontiguousarray(rgba[..., 2::-1]), np.ascontiguousarray(rgba[..., 3:]), x1 - 1, y1 - 1
 
 
 def _put_texts(img: np.ndarray, items: list[tuple[str, tuple[int, int], int, tuple[int, int, int]]]) -> np.ndarray:
@@ -100,7 +102,8 @@ def _put_texts(img: np.ndarray, items: list[tuple[str, tuple[int, int], int, tup
         x2, y2 = min(w, x0 + bgr.shape[1]), min(h, y0 + bgr.shape[0])
         if x2 <= x1 or y2 <= y1:
             continue
-        sb, sa = bgr[y1 - y0:y2 - y0, x1 - x0:x2 - x0], alpha[y1 - y0:y2 - y0, x1 - x0:x2 - x0]
+        sb = bgr[y1 - y0:y2 - y0, x1 - x0:x2 - x0].astype(np.float32)
+        sa = alpha[y1 - y0:y2 - y0, x1 - x0:x2 - x0].astype(np.float32) / 255.0
         roi = img[y1:y2, x1:x2]
         roi[:] = (roi * (1 - sa) + sb * sa).astype(np.uint8)
     return img
