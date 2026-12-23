@@ -104,8 +104,11 @@ def run(
     loop: bool = False,
     resource_log: str | Path | None = None,
     max_seconds: float | None = None,
+    min_person_px: float = 0.0,
 ) -> RunStats:
-    """`events`: EventStore (hoặc None) – mỗi đợt vi phạm mới được ghi kèm ảnh bằng chứng đã làm mờ.
+    """`min_person_px`: chiều cao tối thiểu của người (pixel ở thang ảnh đầu vào mô hình, cạnh dài 640) để kiểm tra
+    đồ bảo hộ – người nhỏ hơn ở quá xa, chỉ áp dụng luật vùng cấm.
+    `events`: EventStore (hoặc None) – mỗi đợt vi phạm mới được ghi kèm ảnh bằng chứng đã làm mờ.
     `quality`: QualityMonitor (hoặc None) – báo "chất lượng hình ảnh thấp" thay vì im lặng thất bại.
     Camera mất tín hiệu → hiện "MẤT TÍN HIỆU", tự kết nối lại (sources.FrameSource), không dừng chương trình."""
     cam = load_zones(zones_path)
@@ -154,6 +157,7 @@ def run(
                 h, w = frame.shape[:2]
                 zones = cam.scaled(w, h)
                 machine = {z.name: machine_running for z in zones}
+                min_h = min_person_px * max(w, h) / 640  # đổi từ thang 640 sang pixel của khung hình
                 if save:
                     Path(save).parent.mkdir(parents=True, exist_ok=True)
                     writer = cv2.VideoWriter(str(save), cv2.VideoWriter_fourcc(*"mp4v"), src_fps, (w, h))
@@ -167,7 +171,7 @@ def run(
             detections = detector.predict(frame, track=track)
             if head_check is not None:
                 detections = head_check(frame, detections)
-            new = debouncer.update(check_frame(detections, zones, machine))
+            new = debouncer.update(check_frame(detections, zones, machine, min_person_height=min_h))
             confidences = {v: violation_confidence(v, detections) for v in debouncer.active}
             if new:
                 stats.alerts += [(time.perf_counter() - t0, v) for v in new]
@@ -258,6 +262,10 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--no-events", action="store_true", help="Không ghi nhật ký vi phạm")
     ap.add_argument("--no-quality", action="store_true", help="Tắt giám sát chất lượng hình ảnh")
     ap.add_argument("--loop", action="store_true", help="File video: phát lặp lại (test chạy liên tục)")
+    # 80 px ở thang 640 ≈ đầu 12 px: dưới mức này head-check / detector không tin cậy (A6 mục 4.2); bỏ 4,7% vi phạm
+    # SH17-test ở rất xa, giảm ~40% báo nhầm trên video tuân thủ (A6 mục 4.3). Luật vùng cấm vẫn áp dụng mọi khoảng cách.
+    ap.add_argument("--min-person", type=float, default=80.0,
+                    help="Chiều cao tối thiểu của người (pixel ở thang 640) để kiểm tra đồ bảo hộ; 0 = luôn kiểm tra")
     ap.add_argument("--minutes", type=float, default=None, help="Dừng sau N phút")
     ap.add_argument("--resource-log", default=None, help="Ghi RAM / CPU mỗi 10 giây ra file CSV")
     ap.add_argument("--save", default=None, help="Ghi video kết quả (.mp4)")
@@ -298,7 +306,7 @@ def main(argv: list[str] | None = None) -> None:
 
     stats = run(args.source, detector, args.zones, track=not args.no_track, machine_running=args.machine_on,
                 machine_schedule=args.machine_schedule, head_check=head_check, events=events,
-                quality=None if args.no_quality else QualityMonitor(), loop=args.loop,
+                quality=None if args.no_quality else QualityMonitor(), loop=args.loop, min_person_px=args.min_person,
                 resource_log=args.resource_log, max_seconds=args.minutes * 60 if args.minutes else None,
                 blur=not args.no_blur, save=args.save, show=not args.no_show)
     print()

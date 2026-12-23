@@ -110,3 +110,13 @@ def test_head_cut_off_by_frame_skips_head_ppe_only():
     got = check_frame([cut], [PRESS], {"press": True})
     assert Violation(5, "missing:helmet", "press") not in got
     assert Violation(5, "missing:vest", "press") in got and Violation(5, "intrusion", "press") in got
+
+
+def test_far_person_skips_ppe_but_not_intrusion():
+    from src.safesight.rules import Detection, Zone, check_frame
+
+    zone = Zone("z", ((0, 0), (1000, 0), (1000, 1000), (0, 1000)), frozenset({"helmet"}), True)
+    far = Detection("person", 0.9, (100, 100, 120, 160), track_id=1)  # cao 60 px
+    kinds = lambda **kw: sorted(v.kind for v in check_frame([far], [zone], {"z": True}, **kw))
+    assert kinds() == ["intrusion", "missing:helmet"]
+    assert kinds(min_person_height=80) == ["intrusion"]

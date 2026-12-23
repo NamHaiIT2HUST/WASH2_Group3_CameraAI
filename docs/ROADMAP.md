@@ -602,8 +602,11 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   - [ ] Bạn kiểm tra 26 nhãn trong `runs/eval/a6-subgroups/spotcheck.csv`
 
 ### 4.3 Báo động giả & ổn định
-- [ ] Tải 8 – 12 video Pexels công nhân **đội đủ mũ** (xin phép trước, ghi tên file / dung lượng), ghép ≥ 30 phút → chạy `detect.py --no-show` → **báo động giả / giờ** (KPI ≤ 2), kèm danh sách khung gây báo nhầm
-- [ ] Chạy liên tục 30 phút (video lặp), ghi RAM / CPU mỗi 10 giây → biểu đồ: không rò rỉ bộ nhớ
+- [x] 15 video Pexels (257 MB, tải bằng `curl` từ link tải công khai; trình duyệt tích hợp bị Cloudflare chặn) → 13 clip người đội mũ, **chỉ 137 giây** (clip Pexels dài 6–17 giây, không đủ 30 phút) → `false_alarms.py`, CI Poisson
+  - **Báo nhầm thiếu mũ 315 / giờ [163; 551], thiếu áo 571 / giờ – vượt KPI ≤ 2 / giờ rất xa**; nguyên nhân chính: người ở rất xa (đầu ~15 px) và mũ tối nhìn từ sau (khớp 4.2)
+  - Sửa: không kiểm tra PPE khi người < 80 px (thang 640, suy từ 4.2, không dò trên bộ video này) → thiếu mũ 184 / giờ [74; 379], thiếu áo 381 / giờ; đổi lại bỏ 4,7% vi phạm SH17 ở rất xa (vùng cấm vẫn áp dụng)
+  - [ ] Còn lại: cảnh quay cận / bán thân (áo bị che), mũ tối từ phía sau → issue; cần video camera cố định dài để đo đúng KPI
+- [ ] Chạy liên tục 30 phút (video lặp), ghi RAM / CPU mỗi 10 giây → biểu đồ: không rò rỉ bộ nhớ (đã chạy 22/12, chờ vẽ biểu đồ)
 - [x] `sources.py`: đọc camera có **tự kết nối lại** (giãn cách 1 → 2 → 4 … giây), báo "mất tín hiệu" trên khung hình
 - [x] Test tự động cho lỗi: camera mất giữa chừng, khung hỏng (None / sai kích thước), thiếu file mô hình, ổ đĩa đầy khi ghi sự kiện, `events.db` bị khóa → **không sập, báo lỗi rõ**
 - [x] **Giám sát chất lượng khung hình** (`quality.py`, sửa lỗi im lặng thất bại ở 4.1): ngưỡng chọn trên 779 ảnh val sạch; cờ nhầm 4% trên test sạch; bắt 99–100% khung độ phân giải thấp, 100% nhiễu vừa / nặng, 90% thiếu sáng / mờ nặng; hiện dải "CHÚ Ý: chất lượng hình ảnh thấp – không đảm bảo phát hiện"

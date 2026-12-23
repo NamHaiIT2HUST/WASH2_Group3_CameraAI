@@ -110,3 +110,12 @@ def test_monitor_needs_repeated_bad_checks_and_recovers():
 def test_file_source_loops():
     src = FrameSource("v.mp4", opener=lambda s: FakeCap([FRAME, FRAME]), loop=True)
     assert [src.read()[0] for _ in range(5)] == ["ok"] * 5 and src.loops == 2
+
+
+def test_poisson_rate_zero_and_nonzero():
+    from src.safesight.false_alarms import poisson_ci, rate_per_hour
+
+    lo, hi = poisson_ci(0)
+    assert lo == 0 and hi == pytest.approx(3.689, abs=1e-3)
+    r, lo, hi = rate_per_hour(0, 1800)
+    assert r == 0 and hi == pytest.approx(7.378, abs=1e-2)
