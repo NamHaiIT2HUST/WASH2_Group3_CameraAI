@@ -237,7 +237,21 @@ Chi tiết từng clip (ngưỡng 80 px):
 
 ## 7. Hành động cải tiến (issue GitHub)
 
-Danh sách và nội dung issue: [`docs/a6-issues.md`](a6-issues.md). *Link issue sẽ được cập nhật sau khi tạo trên GitHub.*
+9 issue đã tạo trên GitHub, nội dung đầy đủ ở [`docs/a6-issues.md`](a6-issues.md):
+
+| Issue | Phát hiện | Nhãn | Ưu tiên |
+|---|---|---|---|
+| [#46](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/46) | Báo nhầm 184–571 / giờ, KPI ≤ 2 / giờ (mục 3) | `false-alarm` | P1 |
+| [#47](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/47) | Mô hình sụp ở ảnh độ phân giải thấp + nén (mục 1) | `robustness` | P1 |
+| [#48](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/48) | Mũ thường bị coi là mũ bảo hộ, bỏ sót 15,6% (mục 2) | `bias` | P1 |
+| [#49](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/49) | Người ở xa: sensitivity 0,858 (mục 2) | `bias` | P2 |
+| [#50](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/50) | Mũ tối: chưa đủ mẫu, xu hướng kém hơn (mục 2) | `bias` `data` | P2 |
+| [#51](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/51) | Độ tin cậy hiển thị sai ở vùng thấp (mục 5) | `ui` | P2 |
+| [#52](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/52) | Nhãn SH17-test nhiễu khoảng 5% (mục 2) | `data` | P2 |
+| [#53](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/53) | Chọn tiêu chí ngưỡng cuối cùng v0.3 (mục 5) | `false-alarm` `bias` | P1 |
+| [#54](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/54) | Kiểm chứng tự kết nối lại với camera IP thật (mục 4) | `stability` | P2 |
+
+*Các issue `ui` từ user test sẽ được bổ sung sau các buổi 03–06/01.*
 
 ## 8. Giới hạn
 

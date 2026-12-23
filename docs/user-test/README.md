@@ -64,4 +64,4 @@ P1,4,2,5,1,4,2,5,1,4,2,4
 python -m src.safesight.user_test report
 ```
 
-Ra `runs/user-test/report.md`: số quyết định sai (xác nhận nhầm cảnh báo sai / bác bỏ nhầm vi phạm thật), thời gian duyệt trung vị mỗi cảnh báo (từ dấu thời gian duyệt trong nhật ký), điểm SUS (0–100, ≥ 68 là chấp nhận được), mức tin tưởng. Kết quả và góp ý đưa vào `docs/robustness.md`; mỗi vấn đề giao diện quan trọng → 1 issue GitHub nhãn `ux`.
+Ra `runs/user-test/report.md`: số quyết định sai (xác nhận nhầm cảnh báo sai / bác bỏ nhầm vi phạm thật), thời gian duyệt trung vị mỗi cảnh báo (từ dấu thời gian duyệt trong nhật ký), điểm SUS (0–100, ≥ 68 là chấp nhận được), mức tin tưởng. Kết quả và góp ý đưa vào `docs/robustness.md`; mỗi vấn đề giao diện quan trọng → 1 issue GitHub nhãn `ui`.

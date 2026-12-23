@@ -5,27 +5,27 @@ Mỗi mục dưới đây là một issue trên GitHub. Cách tạo:
 2. Dán **tiêu đề** và **nội dung** của mục đó.
 3. Gắn **nhãn** (tạo nhãn mới nếu chưa có) và gán cho chính bạn.
 
-Tạo xong, bạn thay `#?` bằng số issue thật, cả trong file này và trong `docs/robustness.md` mục 7.
+**Đã tạo trên GitHub ngày 24/12/2026: #46–#54.**
 
-Nhãn dùng: `robustness` · `bias` · `false-alarm` · `ux` · `stability` · `data`. Ưu tiên được đánh **P1** (làm trước A7) hoặc **P2** (sau A7, ghi vào model card).
+Nhãn dùng: `robustness` · `bias` · `false-alarm` · `ui` (nhãn sẵn có, dùng cho giao diện) · `stability` · `data`. Ưu tiên được đánh **P1** (làm trước A7) hoặc **P2** (sau A7, ghi vào model card).
 
 | # | Tiêu đề | Nhãn | Ưu tiên |
 |---|---|---|---|
-| #? | Báo nhầm vượt KPI rất xa (184–571 / giờ so với ≤ 2 / giờ) | `false-alarm` | P1 |
-| #? | Mô hình sụp ở ảnh độ phân giải thấp + nén (−26,5% ngay ở 480 px) | `robustness` | P1 |
-| #? | Mũ thường bị coi là mũ bảo hộ: bỏ sót 15,6% | `bias` | P1 |
-| #? | Người ở xa được bảo vệ kém: sensitivity 0,858 | `bias` | P2 |
-| #? | Mũ tối: chưa đủ mẫu để kết luận, xu hướng kém hơn | `bias` `data` | P2 |
-| #? | Độ tin cậy hiển thị sai ở vùng thấp sau temperature scaling | `ux` | P2 |
-| #? | Nhãn SH17-test nhiễu: ~5% đầu "không mũ" thật ra có mũ | `data` | P2 |
-| #? | Chọn tiêu chí ngưỡng cuối (điểm hay cận dưới CI) cùng v0.3 | `false-alarm` `bias` | P1 |
-| #? | Kiểm chứng tự kết nối lại và độ trễ giải mã với camera IP thật | `stability` | P2 |
+| [#46](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/46) | Báo nhầm vượt KPI rất xa (184–571 / giờ so với ≤ 2 / giờ) | `false-alarm` | P1 |
+| [#47](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/47) | Mô hình sụp ở ảnh độ phân giải thấp + nén (−26,5% ngay ở 480 px) | `robustness` | P1 |
+| [#48](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/48) | Mũ thường bị coi là mũ bảo hộ: bỏ sót 15,6% | `bias` | P1 |
+| [#49](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/49) | Người ở xa được bảo vệ kém: sensitivity 0,858 | `bias` | P2 |
+| [#50](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/50) | Mũ tối: chưa đủ mẫu để kết luận, xu hướng kém hơn | `bias` `data` | P2 |
+| [#51](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/51) | Độ tin cậy hiển thị sai ở vùng thấp sau temperature scaling | `ui` | P2 |
+| [#52](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/52) | Nhãn SH17-test nhiễu: ~5% đầu "không mũ" thật ra có mũ | `data` | P2 |
+| [#53](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/53) | Chọn tiêu chí ngưỡng cuối (điểm hay cận dưới CI) cùng v0.3 | `false-alarm` `bias` | P1 |
+| [#54](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/54) | Kiểm chứng tự kết nối lại và độ trễ giải mã với camera IP thật | `stability` | P2 |
 
-*(Thêm các issue `ux` từ user test sau buổi 03–06/01.)*
+*(Thêm các issue `ui` từ user test sau buổi 03–06/01.)*
 
 ---
 
-## 1. Báo nhầm vượt KPI rất xa (184–571 / giờ so với ≤ 2 / giờ)
+## 1. [#46](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/46) · Báo nhầm vượt KPI rất xa (184–571 / giờ so với ≤ 2 / giờ)
 
 **Nhãn:** `false-alarm` · **Ưu tiên:** P1
 
@@ -47,7 +47,7 @@ Nhãn dùng: `robustness` · `bias` · `false-alarm` · `ux` · `stability` · `
 
 **Xong khi:** báo nhầm ≤ 2 / giờ trên video camera cố định ≥ 1 giờ, sensitivity trên SH17-test không giảm có ý nghĩa.
 
-## 2. Mô hình sụp ở ảnh độ phân giải thấp + nén (−26,5% ngay ở 480 px)
+## 2. [#47](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/47) · Mô hình sụp ở ảnh độ phân giải thấp + nén (−26,5% ngay ở 480 px)
 
 **Nhãn:** `robustness` · **Ưu tiên:** P1
 
@@ -65,7 +65,7 @@ Nhãn dùng: `robustness` · `bias` · `false-alarm` · `ux` · `stability` · `
 
 **Xong khi:** ở mức 480 px + JPEG 30, mAP50 giảm ≤ 15% và tìm thấy người ≥ 0,80; mAP trên ảnh gốc không giảm có ý nghĩa.
 
-## 3. Mũ thường bị coi là mũ bảo hộ: bỏ sót 15,6%
+## 3. [#48](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/48) · Mũ thường bị coi là mũ bảo hộ: bỏ sót 15,6%
 
 **Nhãn:** `bias` · **Ưu tiên:** P1
 
@@ -80,7 +80,7 @@ Nhãn dùng: `robustness` · `bias` · `false-alarm` · `ux` · `stability` · `
 
 **Xong khi:** tỷ lệ bỏ sót nhóm mũ thường ≤ 5% (CI), các nhóm khác không xấu đi.
 
-## 4. Người ở xa được bảo vệ kém: sensitivity 0,858
+## 4. [#49](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/49) · Người ở xa được bảo vệ kém: sensitivity 0,858
 
 **Nhãn:** `bias` · **Ưu tiên:** P2
 
@@ -93,7 +93,7 @@ Nhãn dùng: `robustness` · `bias` · `false-alarm` · `ux` · `stability` · `
 - [ ] Mở rộng val có nhiều người ở xa, rồi chọn ngưỡng có **ràng buộc sensitivity cho từng nhóm kích thước**.
 - [ ] Ghi vào model card: khoảng cách hoặc kích thước tối thiểu để hệ thống kiểm tra đồ bảo hộ.
 
-## 5. Mũ tối: chưa đủ mẫu để kết luận, xu hướng kém hơn
+## 5. [#50](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/50) · Mũ tối: chưa đủ mẫu để kết luận, xu hướng kém hơn
 
 **Nhãn:** `bias` `data` · **Ưu tiên:** P2
 
@@ -106,9 +106,9 @@ Nhãn dùng: `robustness` · `bias` · `false-alarm` · `ux` · `stability` · `
 - [ ] Thu ≥ 100 ảnh vùng đầu đội mũ tối (đen, xanh đậm) để đo có ý nghĩa thống kê.
 - [ ] Tăng cường dữ liệu bằng giảm sáng, đổi màu vùng mũ khi huấn luyện head-check.
 
-## 6. Độ tin cậy hiển thị sai ở vùng thấp sau temperature scaling
+## 6. [#51](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/51) · Độ tin cậy hiển thị sai ở vùng thấp sau temperature scaling
 
-**Nhãn:** `ux` · **Ưu tiên:** P2
+**Nhãn:** `ui` · **Ưu tiên:** P2
 
 **Phát hiện (mục 5):**
 - Temperature scaling (T = 0,40) làm điểm thô 0,35 hiển thị thành 0,18, trong khi tỷ lệ đúng thực tế khoảng 0,45–0,68 (reliability diagram A5).
@@ -118,7 +118,7 @@ Nhãn dùng: `robustness` · `bias` · `false-alarm` · `ux` · `stability` · `
 - [ ] Thử hiệu chỉnh isotonic hoặc histogram binning, fit trên val; so sánh ECE với temperature scaling.
 - [ ] Đối chiếu với kết quả user test (nhiệm vụ 5: người dùng hiểu "tin cậy 0,6" thế nào).
 
-## 7. Nhãn SH17-test nhiễu: ~5% đầu "không mũ" thật ra có mũ
+## 7. [#52](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/52) · Nhãn SH17-test nhiễu: ~5% đầu "không mũ" thật ra có mũ
 
 **Nhãn:** `data` · **Ưu tiên:** P2
 
@@ -130,7 +130,7 @@ Nhãn dùng: `robustness` · `bias` · `false-alarm` · `ux` · `stability` · `
 - [ ] Rà lại toàn bộ đầu `no_helmet` mà hệ thống nói "có mũ" trên SH17-test (khoảng 50 ca), sửa nhãn trong bản chuyển đổi.
 - [ ] Báo cáo lại sensitivity với nhãn đã sửa, giữ cả số cũ để so sánh.
 
-## 8. Chọn tiêu chí ngưỡng cuối (điểm hay cận dưới CI) cùng v0.3
+## 8. [#53](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/53) · Chọn tiêu chí ngưỡng cuối (điểm hay cận dưới CI) cùng v0.3
 
 **Nhãn:** `false-alarm` `bias` · **Ưu tiên:** P1
 
@@ -140,7 +140,7 @@ Nhãn dùng: `robustness` · `bias` · `false-alarm` · `ux` · `stability` · `
 - [ ] Sau khi có v0.3 (issue 1–3), chạy lại `thresholds.py` với cả hai tiêu chí.
 - [ ] Chọn theo **ngân sách báo nhầm đo trên video** (issue 1), ghi lý do vào `docs/benchmark.md` và model card.
 
-## 9. Kiểm chứng tự kết nối lại và độ trễ giải mã với camera IP thật
+## 9. [#54](https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/issues/54) · Kiểm chứng tự kết nối lại và độ trễ giải mã với camera IP thật
 
 **Nhãn:** `stability` · **Ưu tiên:** P2
 
