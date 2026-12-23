@@ -137,6 +137,7 @@ python -m src.safesight.evaluate --weights models/v0.1-n.pt models/v0.1-s.pt --d
 Kết quả prototype v0.1 và phân tích lỗi: [docs/experiments/a3-prototype.md](docs/experiments/a3-prototype.md).
 Thí nghiệm A4 (v0.2, head-check, MLflow): [docs/experiments/a4-integration.md](docs/experiments/a4-integration.md).
 Benchmark A5 (INT8, độ trễ, ngưỡng, calibration): [docs/benchmark.md](docs/benchmark.md).
+Độ bền, thiên lệch, ổn định A6: [docs/robustness.md](docs/robustness.md) · issue cải tiến: [docs/a6-issues.md](docs/a6-issues.md).
 
 ## Ví dụ dùng luật an toàn
 

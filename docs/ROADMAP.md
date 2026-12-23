@@ -630,8 +630,10 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [ ] 20 ảnh webcam + 20 ảnh điện thoại, cùng cảnh, có / không che đầu, chỉ người tự nguyện (bạn); gán nhãn đầu bằng công cụ nhỏ → so sánh sensitivity giữa 2 thiết bị (n nhỏ, chỉ mang tính minh họa)
 
 ### 4.7 Bài nộp A6 (09/01)
-- [ ] `docs/robustness.md`: 5 điều kiện (4.1) · nhóm con / thiên lệch (4.2) · báo động giả & ổn định (4.3) · user test (4.5) · giới hạn
+- [x] `docs/robustness.md`: 5 điều kiện (4.1) · nhóm con / thiên lệch (4.2) · báo động giả & ổn định (4.3) · giới hạn
+  - [ ] Bổ sung user test (4.5) và kết quả kiểm tra 10% nhãn loại che đầu
 - [ ] **Danh sách issue cải tiến** đã tạo trên GitHub (mỗi phát hiện quan trọng → 1 issue có nhãn `robustness` / `bias` / `ux` / `stability`, gán bạn), liệt kê trong `docs/robustness.md`
+  - [x] Soạn sẵn 9 issue: `docs/a6-issues.md` · [ ] tạo trên GitHub, thay `#?` bằng số thật
 - [ ] PR có self-review + CI xanh; nộp link `docs/robustness.md`, link PR, link danh sách issue
 
 ### Lịch
