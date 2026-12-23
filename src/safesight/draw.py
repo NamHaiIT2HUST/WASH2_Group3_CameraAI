@@ -13,6 +13,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from .calibration import display_conf
 from .rules import Detection, Violation, Zone, group_by_person
 
 # Màu BGR
@@ -150,7 +151,7 @@ def draw_overlay(
         cv2.rectangle(frame, (x1, y1), (x2, y2), color, max(1, int(2 * scale)))
         # Nhãn người đặt dưới chân hộp để không đè lên nhãn mũ ở đỉnh đầu
         ty = min(h - int(20 * scale), y2 + 2) if d.name == "person" else max(0, y1 - int(20 * scale))
-        texts.append((f"{label} {d.conf:.2f}", (x1, ty), int(15 * scale), color))
+        texts.append((f"{label} {display_conf(d.conf, d.source):.2f}", (x1, ty), int(15 * scale), color))
 
     # Bảng cảnh báo
     lines = alert_lines(alerts, confidences)

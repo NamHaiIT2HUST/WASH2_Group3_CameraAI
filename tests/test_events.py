@@ -12,11 +12,23 @@ NO_HELMET = Detection("no_helmet", 0.62, (130, 40, 170, 90))
 
 
 def test_violation_confidence():
+    from src.safesight.calibration import display_conf
+
     miss = Violation(7, "missing:helmet", "khu-may-dap")
-    assert violation_confidence(miss, [PERSON, NO_HELMET]) == pytest.approx(0.62)
-    assert violation_confidence(miss, [PERSON]) == pytest.approx(0.88)  # không thấy mũ → theo hộp người
-    assert violation_confidence(Violation(7, "intrusion", "z"), [PERSON, NO_HELMET]) == pytest.approx(0.88)
+    assert violation_confidence(miss, [PERSON, NO_HELMET]) == pytest.approx(display_conf(0.62))
+    assert violation_confidence(miss, [PERSON]) == pytest.approx(display_conf(0.88))  # không thấy mũ → theo hộp người
+    assert violation_confidence(Violation(7, "intrusion", "z"), [PERSON, NO_HELMET]) == pytest.approx(display_conf(0.88))
     assert violation_confidence(miss, []) == 0.0
+    head = Detection("no_helmet", 0.62, NO_HELMET.box, source="head_check")  # head-check dùng nhiệt độ riêng
+    assert violation_confidence(miss, [PERSON, head]) == pytest.approx(display_conf(0.62, "head_check"))
+
+
+def test_display_conf_direction():
+    from src.safesight.calibration import display_conf
+
+    assert display_conf(0.6) > 0.6                      # detector thiếu tự tin (T = 0,40) → hiển thị cao hơn
+    assert display_conf(0.9, "head_check") < 0.9        # head-check hơi quá tự tin (T = 1,21)
+    assert display_conf(0.5) == pytest.approx(0.5) and display_conf(0.0) < 0.01
 
 
 def test_evidence_crop_blurs_heads():

@@ -128,7 +128,9 @@ def test_run_logs_events_with_blurred_snapshots(tmp_path):
         events=store)
     evs = {e["kind"]: e for e in store.list()}
     assert set(evs) == {"intrusion", "missing:helmet"}
-    assert evs["missing:helmet"]["confidence"] == pytest.approx(0.80)  # hộp no_helmet
+    from src.safesight.calibration import display_conf
+
+    assert evs["missing:helmet"]["confidence"] == pytest.approx(display_conf(0.80))  # hộp no_helmet, đã hiệu chỉnh
     assert evs["intrusion"]["severity"] == "nghiêm trọng" and evs["intrusion"]["camera"] == "cam-01"
     assert all(Path(e["snapshot"]).exists() for e in evs.values())
 

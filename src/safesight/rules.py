@@ -36,6 +36,7 @@ class Detection:
     conf: float
     box: Box
     track_id: int | None = None
+    source: str = "detector"  # "detector" | "head_check" – để hiệu chỉnh độ tin cậy hiển thị (calibration.display_conf)
 
     @property
     def name(self) -> str:

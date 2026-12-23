@@ -166,7 +166,7 @@ def apply_verdicts(detections: list[Detection], verdicts: list[tuple[Detection, 
     kept = [d for d in detections
             if not (d.name in HEAD_CLASSES and any(overlap_ratio(d.box, r) >= 0.5 for r in checked))]
     for person, hbox, name, conf in verdicts:
-        kept.append(Detection(name, conf, hbox, person.track_id))
+        kept.append(Detection(name, conf, hbox, person.track_id, source="head_check"))
     return kept
 
 

@@ -608,14 +608,14 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   - [ ] Còn lại: cảnh quay cận / bán thân (áo bị che), mũ tối từ phía sau → issue; cần video camera cố định dài để đo đúng KPI
 - [x] Chạy liên tục 30 phút (video lặp), ghi RAM / CPU mỗi 10 giây → `docs/experiments/img/a6-soak.png`: 52.523 khung, 29 FPS TB (thấp nhất 17), không sập, 0 cảnh báo
   - **Phát hiện RAM tăng ~5 MB / phút** (1.270 → 1.415 MB): cache ảnh chữ (A5) lưu float32, tối đa 2.048 mục, nhãn mới liên tục vì số track tăng → hàng trăm MB. Sửa: uint8 + 512 mục (≤ 64 MB, vẽ vẫn ~11 ms)
-  - [ ] Chạy lại 30 phút sau khi sửa để xác nhận RAM phẳng
+  - [x] Chạy lại 30 phút sau khi sửa: RAM trôi **+5,2 → +0,6 MB / phút** (phẳng sau ~10 phút), FPS TB 29,3 → 32,9
 - [x] `sources.py`: đọc camera có **tự kết nối lại** (giãn cách 1 → 2 → 4 … giây), báo "mất tín hiệu" trên khung hình
 - [x] Test tự động cho lỗi: camera mất giữa chừng, khung hỏng (None / sai kích thước), thiếu file mô hình, ổ đĩa đầy khi ghi sự kiện, `events.db` bị khóa → **không sập, báo lỗi rõ**
 - [x] **Giám sát chất lượng khung hình** (`quality.py`, sửa lỗi im lặng thất bại ở 4.1): ngưỡng chọn trên 779 ảnh val sạch; cờ nhầm 4% trên test sạch; bắt 99–100% khung độ phân giải thấp, 100% nhiễu vừa / nặng, 90% thiếu sáng / mờ nặng; hiện dải "CHÚ Ý: chất lượng hình ảnh thấp – không đảm bảo phát hiện"
 
 ### 4.4 Sửa nhanh từ A5 (nhỏ, làm luôn)
-- [ ] Hiển thị **độ tin cậy đã hiệu chỉnh** (detector T = 0,40) cho người dùng; ngưỡng nội bộ giữ điểm thô
-- [ ] Ghi bài học chọn ngưỡng vào `thresholds.py`: tùy chọn tiêu chí "cận dưới CI của sensitivity ≥ mục tiêu"
+- [x] Hiển thị **độ tin cậy đã hiệu chỉnh** (detector T = 0,40, head-check T = 1,21; `Detection.source` ghi nguồn hộp) trên video, dòng cảnh báo và nhật ký; ngưỡng nội bộ giữ điểm thô. Giới hạn: ở vùng thấp hiển thị thấp hơn thực tế (thô 0,35 → 0,18) → nhiều nhãn "cần người xem" hơn
+- [x] `thresholds.py --criterion ci`: cận dưới CI 95% của sensitivity ≥ 0,95 trên val → chọn head-check 0,70 (test: bỏ sót 47 → 25, báo nhầm 8 → 20). **Chưa đổi mặc định**: báo nhầm đang là vấn đề lớn nhất (4.3); quyết định ở A7 cùng v0.3
 
 ### 4.5 Thử nghiệm người dùng (3 – 5 người, vai cán bộ an toàn)
 - [ ] Bộ tài liệu (mình soạn, `docs/user-test/`): kịch bản điều phối, **phiếu đồng ý**, 5 nhiệm vụ, phiếu ghi chép, bảng **SUS** 10 câu, câu hỏi mức tin tưởng (1 – 5)
