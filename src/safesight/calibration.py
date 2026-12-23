@@ -24,6 +24,8 @@ import numpy as np
 
 EPS = 1e-6
 DET_CLASSES = ("Person", "helmet", "no_helmet")
+# Nhiệt độ chọn trên val ở A5 (docs/benchmark.md mục 5): detector thiếu tự tin, head-check hơi quá tự tin
+DISPLAY_T = {"detector": 0.40, "head_check": 1.21}
 
 
 def logit(p: np.ndarray) -> np.ndarray:
@@ -33,6 +35,16 @@ def logit(p: np.ndarray) -> np.ndarray:
 
 def scale(p: np.ndarray, t: float) -> np.ndarray:
     return 1 / (1 + np.exp(-logit(p) / t))
+
+
+def display_conf(conf: float, source: str = "detector") -> float:
+    """Độ tin cậy ĐÃ HIỆU CHỈNH để hiển thị cho người dùng ("0,8" ≈ đúng 80% số lần).
+
+    Chỉ dùng để hiển thị / ghi nhật ký; mọi ngưỡng nội bộ (lọc hộp, head-check) vẫn dùng điểm thô đã chọn ở A5.
+    """
+    t = DISPLAY_T.get(source, 1.0)
+    p = min(max(float(conf), EPS), 1 - EPS)
+    return float(1 / (1 + np.exp(-np.log(p / (1 - p)) / t)))
 
 
 def fit_temperature(p: np.ndarray, y: np.ndarray, lo: float = 0.05, hi: float = 20.0, iters: int = 80) -> float:

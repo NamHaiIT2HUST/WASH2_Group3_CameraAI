@@ -44,14 +44,18 @@ def test_strip_metadata_removes_exif(tmp_path):
         assert clean.size == (160, 120)
 
 
-def test_privacy_boxes_cover_close_up_face_and_head_items():
-    # Ngồi sát webcam 640x480: hộp người từ y=80 tới mép dưới, rộng 550 px → 30% chiều cao chỉ tới y≈200 (tóc)
+def test_privacy_boxes_cover_face_but_keep_helmet_visible():
+    # Ngồi sát webcam 640x480: hộp người từ y=80 tới mép dưới, rộng 550 px → vùng đầu cao 0,6 × 550 = 330 (tới cằm)
     close = Detection("person", 0.9, (75, 80, 625, 480))
     (x1, y1, x2, y2), = privacy_boxes([close], 480)
-    assert (x1, y1, x2) == (75, 80, 625) and y2 == pytest.approx(80 + 0.6 * 550)  # trùm tới cằm (y ≈ 410)
-    # Người đứng xa, thấy cả người → giữ 30% trên
+    assert (x1, x2) == (75, 625) and y1 == pytest.approx(80 + 0.25 * 330) and y2 == pytest.approx(80 + 330)
+    assert privacy_boxes([close], 480, keep_top=0) == [(75, 80, 625, pytest.approx(410))]  # che cả đầu
+    # Người đứng xa, thấy cả người → vùng đầu = 30% trên (60 px), chừa 25% trên cùng (vỏ mũ)
     far = Detection("person", 0.9, (100, 40, 160, 240))
-    assert privacy_boxes([far], 480) == [(100, 40, 160, 100)]
-    # Hộp no_helmet luôn được làm mờ (nới 30%), hộp áo thì không
+    assert privacy_boxes([far], 480) == [(100, 55, 160, 100)]
+    # Hộp no_helmet (nới 30%) che từ dưới đỉnh đầu; hộp áo không che
     boxes = privacy_boxes([Detection("no_helmet", 0.9, (200, 100, 300, 200)), Detection("vest", 0.9, (0, 0, 9, 9))], 480)
-    assert boxes == [(170, 70, 330, 230)]
+    assert boxes == [(170, 140, 330, 230)]  # chừa 40% trên cùng của hộp đầu (100 → 140)
+    # Hộp mũ: che vùng mặt ngay dưới mũ, để lộ phần lớn vỏ mũ
+    (hx1, hy1, hx2, hy2), = privacy_boxes([Detection("helmet", 0.9, (200, 100, 300, 140))], 480)
+    assert hy1 == pytest.approx(130) and hy2 == pytest.approx(188)

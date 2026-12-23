@@ -18,6 +18,10 @@ from .rules import PERSON_CLASSES, Box, Detection, body_region
 HEAD_ITEMS = {"helmet", "no_helmet", "goggles", "no_goggles", "no_goggle"}
 HEAD_ITEM_PAD = 0.3
 CUT_HEAD_WIDTH = 0.6  # người bị cắt ở mép dưới (ngồi gần camera): đầu cao ≈ 0,6 × bề rộng hộp
+# Chừa phần TRÊN CÙNG của vùng đầu (vỏ mũ) không làm mờ, chỉ che mặt: nếu che cả đầu thì cán bộ an toàn không xác minh
+# được cảnh báo "thiếu mũ" từ ảnh bằng chứng (A6, chuẩn bị user test – mũ tối bị che kín ở ảnh báo nhầm)
+KEEP_TOP = 0.25        # vùng đầu ước lượng từ hộp người: chừa 25% trên cùng
+KEEP_HEAD_BOX = 0.40   # hộp đầu (no_helmet / kính): chừa 40% trên cùng CỦA HỘP (vỏ mũ tới ngang lông mày), mắt ở ~45–50%
 
 
 def head_box(person: Box, ratio: float = 0.3) -> Box:
@@ -25,12 +29,16 @@ def head_box(person: Box, ratio: float = 0.3) -> Box:
     return body_region(person, 0.0, ratio)
 
 
-def privacy_boxes(detections: list[Detection], frame_height: int, edge: float = 2.0) -> list[Box]:
-    """Mọi vùng cần làm mờ trong một khung hình.
+def privacy_boxes(detections: list[Detection], frame_height: int, edge: float = 2.0,
+                  keep_top: float = KEEP_TOP) -> list[Box]:
+    """Mọi vùng cần làm mờ (khuôn mặt) trong một khung hình.
 
     - Đầu ước lượng của mỗi người (30% trên của hộp). Nếu hộp người chạm mép dưới khung hình (người ngồi gần
       webcam, chỉ thấy nửa trên) thì tỷ lệ 30% chỉ trùm lên tóc → dùng chiều cao 0,6 × bề rộng hộp.
-    - Hộp `helmet` / `no_helmet` / kính của detector (nới 30%): chính là vị trí đầu, kể cả khi hộp người lệch.
+    - Hộp `no_helmet` / kính của detector (nới 30%): chính là vị trí đầu, kể cả khi hộp người lệch.
+    - Hộp `helmet` là vỏ mũ → che vùng NGAY DƯỚI mũ (mặt), không che mũ.
+    - Mỗi vùng chừa `keep_top` phần trên cùng (vỏ mũ / đỉnh đầu) để vẫn thấy được có đội mũ hay không;
+      `keep_top=0` = che cả đầu.
     """
     boxes = []
     for d in detections:
@@ -39,10 +47,14 @@ def privacy_boxes(detections: list[Detection], frame_height: int, edge: float = 
             h = (y2 - y1) * 0.3
             if y2 >= frame_height - edge:
                 h = min(y2 - y1, max(h, CUT_HEAD_WIDTH * (x2 - x1)))
-            boxes.append((x1, y1, x2, y1 + h))
+            boxes.append((x1, y1 + keep_top * h, x2, y1 + h))
+        elif d.name == "helmet":
+            px, hh = (x2 - x1) * HEAD_ITEM_PAD, y2 - y1
+            boxes.append((x1 - px, y2 - (0.25 * hh if keep_top else hh), x2 + px, y2 + 1.2 * hh))
         elif d.name in HEAD_ITEMS:
             px, py = (x2 - x1) * HEAD_ITEM_PAD, (y2 - y1) * HEAD_ITEM_PAD
-            boxes.append((x1 - px, y1 - py, x2 + px, y2 + py))
+            top = y1 + KEEP_HEAD_BOX * (y2 - y1) if keep_top else y1 - py
+            boxes.append((x1 - px, top, x2 + px, y2 + py))
     return boxes
 
 

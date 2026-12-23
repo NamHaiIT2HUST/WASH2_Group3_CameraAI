@@ -12,11 +12,23 @@ NO_HELMET = Detection("no_helmet", 0.62, (130, 40, 170, 90))
 
 
 def test_violation_confidence():
+    from src.safesight.calibration import display_conf
+
     miss = Violation(7, "missing:helmet", "khu-may-dap")
-    assert violation_confidence(miss, [PERSON, NO_HELMET]) == pytest.approx(0.62)
-    assert violation_confidence(miss, [PERSON]) == pytest.approx(0.88)  # không thấy mũ → theo hộp người
-    assert violation_confidence(Violation(7, "intrusion", "z"), [PERSON, NO_HELMET]) == pytest.approx(0.88)
+    assert violation_confidence(miss, [PERSON, NO_HELMET]) == pytest.approx(display_conf(0.62))
+    assert violation_confidence(miss, [PERSON]) == pytest.approx(display_conf(0.88))  # không thấy mũ → theo hộp người
+    assert violation_confidence(Violation(7, "intrusion", "z"), [PERSON, NO_HELMET]) == pytest.approx(display_conf(0.88))
     assert violation_confidence(miss, []) == 0.0
+    head = Detection("no_helmet", 0.62, NO_HELMET.box, source="head_check")  # head-check dùng nhiệt độ riêng
+    assert violation_confidence(miss, [PERSON, head]) == pytest.approx(display_conf(0.62, "head_check"))
+
+
+def test_display_conf_direction():
+    from src.safesight.calibration import display_conf
+
+    assert display_conf(0.6) > 0.6                      # detector thiếu tự tin (T = 0,40) → hiển thị cao hơn
+    assert display_conf(0.9, "head_check") < 0.9        # head-check hơi quá tự tin (T = 1,21)
+    assert display_conf(0.5) == pytest.approx(0.5) and display_conf(0.0) < 0.01
 
 
 def test_evidence_crop_blurs_heads():
@@ -24,8 +36,9 @@ def test_evidence_crop_blurs_heads():
     frame = rng.integers(0, 255, (480, 640, 3), dtype=np.uint8)
     crop = evidence_crop(frame, PERSON.box, [PERSON], pad=0)
     assert crop.shape[:2] == (400, 100)
-    head = crop[:100]
-    assert len(np.unique(head.reshape(-1, 3), axis=0)) <= 8 * 8 + 16  # đã pixelate
+    face = crop[40:115]  # vùng đầu = 120 px trên cùng, chừa 30 px trên cùng (vỏ mũ) – có nới 10% khi pixelate
+    assert len(np.unique(face.reshape(-1, 3), axis=0)) <= 8 * 8 + 16  # mặt đã pixelate
+    assert np.array_equal(crop[:20], frame[40:60, 100:200])           # đỉnh đầu / vỏ mũ còn thấy được
     assert np.array_equal(crop[300:], frame[340:440, 100:200])        # thân không đổi
 
 

@@ -581,47 +581,59 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 | Issue cải tiến | Tạo trên web GitHub (chưa cài `gh`); mình soạn sẵn nội dung | |
 
 ### 4.1 Bộ test biến đổi (`src/safesight/robustness.py`)
-- [ ] 5 điều kiện × 3 mức, áp lên SH17-test (seed cố định):
+- [x] 5 điều kiện × 3 mức, áp lên SH17-test (seed cố định; `robustness.py`):
   1. **Thiếu sáng**: gamma 1,8 / 2,5 / 3,5 + giảm sáng
   2. **Nhiễu cảm biến**: Gauss σ 10 / 20 / 35 (kèm nhiễu muối tiêu nhẹ ở mức nặng)
   3. **Mờ chuyển động**: kernel 7 / 15 / 25 px, hướng ngẫu nhiên theo seed
   4. **Nén JPEG + độ phân giải thấp**: chất lượng 30 / 15 / 8; thu nhỏ 1/2 / 1/3 / 1/4 rồi phóng lại
   5. **Đổi thiết bị / miền camera**: (a) Construction-PPE val so với SH17-test (hai nguồn camera khác nhau, đã có); (b) bộ nhỏ ảnh webcam vs điện thoại tự chụp (tùy chọn, xem 4.6)
-- [ ] Bảng: điều kiện × mức → mAP50 [CI], Δ ghép cặp so với gốc [CI], sensitivity / specificity "thiếu mũ" [CI]; **tiêu chí KPI: suy giảm mAP ≤ 15%**
-- [ ] Hình: đường suy giảm theo mức độ cho từng điều kiện; 1 ảnh minh họa mỗi điều kiện
+- [x] Bảng: điều kiện × mức → mAP50 [CI], Δ ghép cặp so với gốc [CI], sensitivity / specificity "thiếu mũ" [CI]; **tiêu chí KPI: suy giảm mAP ≤ 15%**
+  - Đạt KPI chỉ ở thiếu sáng nhẹ / vừa, nhiễu nhẹ, mờ nhẹ. **Độ phân giải thấp + nén là lỗi lớn nhất** (480 px / JPEG 30 đã −26,5%; 240 px / JPEG 8 −98%)
+  - Thêm chỉ số cấp hệ thống **tìm thấy người**: 0,883 → 0,003 (độ phân giải thấp nặng), 0,40 (nhiễu nặng) → **im lặng thất bại**; giao thức theo đầu (vị trí từ nhãn) không thấy lỗi này
+- [x] Hình: đường suy giảm theo mức độ cho từng điều kiện; 1 ảnh minh họa mỗi điều kiện (đã làm mờ mặt)
 
 ### 4.2 Nhóm con / thiên lệch (`src/safesight/subgroups.py`)
-- [ ] **Theo kích thước đầu** (nhỏ < 24 px / vừa / lớn ≥ 64 px): sensitivity, specificity, CI
-- [ ] **Theo màu mũ** (đầu có mũ): sáng / tối theo độ sáng trung bình vùng mũ – kiểm lỗi demo A3 (mũ đen bị bỏ sót)
-- [ ] **Theo loại che đầu** (đầu không mũ): đầu trần / mũ thường (lưỡi trai, len…) / khăn trùm đầu / khác
+- [x] **Theo kích thước đầu** (nhỏ < 24 px / vừa / lớn ≥ 64 px): sensitivity, specificity, CI
+- [x] **Theo màu mũ** (đầu có mũ): sáng / tối theo độ sáng trung bình vùng mũ – kiểm lỗi demo A3 (mũ đen bị bỏ sót)
+- [x] **Theo loại che đầu** (đầu không mũ): đầu trần / mũ thường (lưỡi trai, len…) / khăn trùm đầu / khác
   - Nhãn: mình tạo **ảnh lưới** các đầu cắt từ SH17-test (đã làm mờ mặt) và gán nhóm; bạn kiểm tra lại ngẫu nhiên 10%
   - Chỉ số chính: **tỷ lệ báo nhầm "có mũ"** (= bỏ sót vi phạm) trong từng nhóm; so detector một mình với head-check
-- [ ] Kết luận: nhóm nào bị hệ thống bảo vệ kém hơn, mức chênh có ý nghĩa không (CI), hành động sửa
+- [x] Kết luận: cấu hình A5 dồn rủi ro lên **người ở xa** (đầu < 24 px: sensitivity 0,858 so với 0,972 của detector) và **người đội mũ thường** (bỏ sót 15,6% so với 8,5%); khăn trùm đầu 0 ca bỏ sót; mũ tối 0,885 so với sáng 0,974 (CI chồng lấn); 12/259 đầu "không mũ" thật ra đội mũ bảo hộ (lỗi nhãn)
+  - [ ] Bạn kiểm tra 26 nhãn trong `runs/eval/a6-subgroups/spotcheck.csv`
 
 ### 4.3 Báo động giả & ổn định
-- [ ] Tải 8 – 12 video Pexels công nhân **đội đủ mũ** (xin phép trước, ghi tên file / dung lượng), ghép ≥ 30 phút → chạy `detect.py --no-show` → **báo động giả / giờ** (KPI ≤ 2), kèm danh sách khung gây báo nhầm
-- [ ] Chạy liên tục 30 phút (video lặp), ghi RAM / CPU mỗi 10 giây → biểu đồ: không rò rỉ bộ nhớ
-- [ ] `sources.py`: đọc camera có **tự kết nối lại** (giãn cách 1 → 2 → 4 … giây), báo "mất tín hiệu" trên khung hình
-- [ ] Test tự động cho lỗi: camera mất giữa chừng, khung hỏng (None / sai kích thước), thiếu file mô hình, ổ đĩa đầy khi ghi sự kiện, `events.db` bị khóa → **không sập, báo lỗi rõ**
+- [x] 15 video Pexels (257 MB, tải bằng `curl` từ link tải công khai; trình duyệt tích hợp bị Cloudflare chặn) → 13 clip người đội mũ, **chỉ 137 giây** (clip Pexels dài 6–17 giây, không đủ 30 phút) → `false_alarms.py`, CI Poisson
+  - **Báo nhầm thiếu mũ 315 / giờ [163; 551], thiếu áo 571 / giờ – vượt KPI ≤ 2 / giờ rất xa**; nguyên nhân chính: người ở rất xa (đầu ~15 px) và mũ tối nhìn từ sau (khớp 4.2)
+  - Sửa: không kiểm tra PPE khi người < 80 px (thang 640, suy từ 4.2, không dò trên bộ video này) → thiếu mũ 184 / giờ [74; 379], thiếu áo 381 / giờ; đổi lại bỏ 4,7% vi phạm SH17 ở rất xa (vùng cấm vẫn áp dụng)
+  - [ ] Còn lại: cảnh quay cận / bán thân (áo bị che), mũ tối từ phía sau → issue; cần video camera cố định dài để đo đúng KPI
+- [x] Chạy liên tục 30 phút (video lặp), ghi RAM / CPU mỗi 10 giây → `docs/experiments/img/a6-soak.png`: 52.523 khung, 29 FPS TB (thấp nhất 17), không sập, 0 cảnh báo
+  - **Phát hiện RAM tăng ~5 MB / phút** (1.270 → 1.415 MB): cache ảnh chữ (A5) lưu float32, tối đa 2.048 mục, nhãn mới liên tục vì số track tăng → hàng trăm MB. Sửa: uint8 + 512 mục (≤ 64 MB, vẽ vẫn ~11 ms)
+  - [x] Chạy lại 30 phút sau khi sửa: RAM trôi **+5,2 → +0,6 MB / phút** (phẳng sau ~10 phút), FPS TB 29,3 → 32,9
+- [x] `sources.py`: đọc camera có **tự kết nối lại** (giãn cách 1 → 2 → 4 … giây), báo "mất tín hiệu" trên khung hình
+- [x] Test tự động cho lỗi: camera mất giữa chừng, khung hỏng (None / sai kích thước), thiếu file mô hình, ổ đĩa đầy khi ghi sự kiện, `events.db` bị khóa → **không sập, báo lỗi rõ**
+- [x] **Giám sát chất lượng khung hình** (`quality.py`, sửa lỗi im lặng thất bại ở 4.1): ngưỡng chọn trên 779 ảnh val sạch; cờ nhầm 4% trên test sạch; bắt 99–100% khung độ phân giải thấp, 100% nhiễu vừa / nặng, 90% thiếu sáng / mờ nặng; hiện dải "CHÚ Ý: chất lượng hình ảnh thấp – không đảm bảo phát hiện"
 
 ### 4.4 Sửa nhanh từ A5 (nhỏ, làm luôn)
-- [ ] Hiển thị **độ tin cậy đã hiệu chỉnh** (detector T = 0,40) cho người dùng; ngưỡng nội bộ giữ điểm thô
-- [ ] Ghi bài học chọn ngưỡng vào `thresholds.py`: tùy chọn tiêu chí "cận dưới CI của sensitivity ≥ mục tiêu"
+- [x] Hiển thị **độ tin cậy đã hiệu chỉnh** (detector T = 0,40, head-check T = 1,21; `Detection.source` ghi nguồn hộp) trên video, dòng cảnh báo và nhật ký; ngưỡng nội bộ giữ điểm thô. Giới hạn: ở vùng thấp hiển thị thấp hơn thực tế (thô 0,35 → 0,18) → nhiều nhãn "cần người xem" hơn
+- [x] `thresholds.py --criterion ci`: cận dưới CI 95% của sensitivity ≥ 0,95 trên val → chọn head-check 0,70 (test: bỏ sót 47 → 25, báo nhầm 8 → 20). **Chưa đổi mặc định**: báo nhầm đang là vấn đề lớn nhất (4.3); quyết định ở A7 cùng v0.3
 
 ### 4.5 Thử nghiệm người dùng (3 – 5 người, vai cán bộ an toàn)
-- [ ] Bộ tài liệu (mình soạn, `docs/user-test/`): kịch bản điều phối, **phiếu đồng ý**, 5 nhiệm vụ, phiếu ghi chép, bảng **SUS** 10 câu, câu hỏi mức tin tưởng (1 – 5)
-- [ ] Dữ liệu demo: nhật ký sự kiện tạo từ video Pexels (không dùng ảnh người tham gia); người tham gia chỉ thao tác dashboard
+- [x] Bộ tài liệu `docs/user-test/`: kịch bản điều phối (README), **phiếu đồng ý** (consent), 5 nhiệm vụ + phiếu ghi chép (tasks), **SUS** 10 câu + mức tin tưởng (sus)
+- [x] Dữ liệu demo (`user_test seed`): 10 cảnh báo từ video Pexels đã kiểm tra – 7 vi phạm thật (thiếu áo, đầu trần, vùng cấm) + **3 báo nhầm thật** của hệ thống (người ở xa, mũ tối từ phía sau, áo bị che); đáp án `answer_key.csv`; `reset` trước mỗi buổi
+  - **Phát hiện khi chuẩn bị:** làm mờ cả đầu che luôn mũ → cán bộ không xác minh được cảnh báo "thiếu mũ" từ ảnh. Sửa `privacy_boxes`: chỉ che mặt, chừa vỏ mũ (25% trên vùng đầu ước lượng, 40% trên hộp đầu)
 - [ ] Nhiệm vụ: duyệt 10 cảnh báo (có 3 cảnh báo sai cài sẵn) · tìm vi phạm nghiêm trọng gần nhất · đọc tỷ lệ bác bỏ · đổi lọc trạng thái · giải thích "tin cậy 0,6" nghĩa là gì
 - [ ] Đo: thời gian duyệt / cảnh báo, số quyết định sai (xác nhận cảnh báo sai / bác bỏ cảnh báo đúng), SUS, mức tin tưởng; ghi nguyên văn góp ý
-- [ ] `src/safesight/user_test.py`: tổng hợp phiếu (CSV) → bảng + điểm SUS
+- [x] `src/safesight/user_test.py`: `collect` lưu quyết định + thời điểm duyệt, `report` → quyết định sai, thời gian duyệt trung vị, SUS, tin tưởng (đã chạy thử trọn một buổi)
 - [ ] Bạn tổ chức buổi test (15 – 20 phút / người, online qua chia sẻ màn hình hoặc trực tiếp)
 
 ### 4.6 (Tùy chọn) Đổi thiết bị thật
 - [ ] 20 ảnh webcam + 20 ảnh điện thoại, cùng cảnh, có / không che đầu, chỉ người tự nguyện (bạn); gán nhãn đầu bằng công cụ nhỏ → so sánh sensitivity giữa 2 thiết bị (n nhỏ, chỉ mang tính minh họa)
 
 ### 4.7 Bài nộp A6 (09/01)
-- [ ] `docs/robustness.md`: 5 điều kiện (4.1) · nhóm con / thiên lệch (4.2) · báo động giả & ổn định (4.3) · user test (4.5) · giới hạn
+- [x] `docs/robustness.md`: 5 điều kiện (4.1) · nhóm con / thiên lệch (4.2) · báo động giả & ổn định (4.3) · giới hạn
+  - [ ] Bổ sung user test (4.5) và kết quả kiểm tra 10% nhãn loại che đầu
 - [ ] **Danh sách issue cải tiến** đã tạo trên GitHub (mỗi phát hiện quan trọng → 1 issue có nhãn `robustness` / `bias` / `ux` / `stability`, gán bạn), liệt kê trong `docs/robustness.md`
+  - [x] 9 issue đã tạo trên GitHub: #46–#54 (nhãn mới `robustness`, `bias`, `false-alarm`, `stability`), liệt kê trong `docs/robustness.md` mục 7
 - [ ] PR có self-review + CI xanh; nộp link `docs/robustness.md`, link PR, link danh sách issue
 
 ### Lịch

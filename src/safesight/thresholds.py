@@ -124,10 +124,27 @@ def sweep(rec: dict, head: str = "pt") -> list[dict]:
     return rows
 
 
-def choose(rows: list[dict], target_sens: float = 0.95) -> dict:
-    """Tối đa specificity với sensitivity ≥ target; hòa → sensitivity cao hơn → cấu hình đơn giản hơn."""
+def add_sens_lower_bound(rows: list[dict], rec: dict, n_boot: int = 300, head: str = "pt") -> list[dict]:
+    """Thêm `sens_lo` = cận dưới CI 95% bootstrap theo ảnh của sensitivity cho mỗi cấu hình (dùng chung mẫu ảnh)."""
+    rng = np.random.default_rng(0)
+    imgs = np.unique(rec["img"])
+    draws = [rng.integers(0, len(imgs), len(imgs)) for _ in range(n_boot)]
+    for r in rows:
+        per = per_image_counts(rec, says_helmet(rec, r["mode"], r["t_det"] or 0.0, r["t_head"] or 0.0, head))
+        vals = [ratio(per[d, 0].sum(), per[d, 0].sum() + per[d, 1].sum()) for d in draws]
+        r["sens_lo"] = float(np.percentile(vals, 2.5))
+    return rows
+
+
+def choose(rows: list[dict], target_sens: float = 0.95, criterion: str = "point") -> dict:
+    """Tối đa specificity với sensitivity ≥ target; hòa → sensitivity cao hơn → cấu hình đơn giản hơn.
+
+    criterion="point": điều kiện trên giá trị điểm (tiêu chí A5). criterion="ci": trên CẬN DƯỚI CI 95% (`sens_lo`,
+    từ `add_sens_lower_bound`) – bài học A5: cấu hình được chọn đạt đúng 0,950, không còn biên an toàn.
+    """
     simple = {m: i for i, m in enumerate(MODES)}
-    ok = [r for r in rows if r["sensitivity"] >= target_sens]
+    key = "sens_lo" if criterion == "ci" else "sensitivity"
+    ok = [r for r in rows if r[key] >= target_sens]
     if not ok:  # không cấu hình nào đạt → lấy sensitivity cao nhất
         return max(rows, key=lambda r: (r["sensitivity"], r["specificity"]))
     return max(ok, key=lambda r: (round(r["specificity"], 6), round(r["sensitivity"], 6), -simple[r["mode"]]))
@@ -156,6 +173,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--sh17", default="data/raw/sh17-cppe")
     ap.add_argument("--head-crops", default="data/raw/head-crops")
     ap.add_argument("--target-sens", type=float, default=0.95)
+    ap.add_argument("--criterion", choices=("point", "ci"), default="point",
+                    help="point: sensitivity ≥ mục tiêu (A5); ci: cận dưới CI 95% ≥ mục tiêu (an toàn hơn)")
     ap.add_argument("--device", default=None)
     ap.add_argument("--out", required=True)
     ap.add_argument("--mlflow", action="store_true")
@@ -182,7 +201,9 @@ def main(argv: list[str] | None = None) -> None:
         print(f"  {name}: {len(r['img'])} đầu ({int(r['no_helmet'].sum())} không mũ) trong {len(np.unique(r['img']))} ảnh")
 
     rows = sweep(recs["val"])
-    chosen = choose(rows, args.target_sens)
+    if args.criterion == "ci":
+        rows = add_sens_lower_bound(rows, recs["val"])
+    chosen = choose(rows, args.target_sens, args.criterion)
     baselines = {"Mặc định A4 (and · t_det 0.35 · t_head 0.50)": {"mode": "and", "t_det": 0.35, "t_head": 0.5},
                  "Chỉ detector, ngưỡng 0.35": {"mode": "detector", "t_det": 0.35, "t_head": None}}
     best_det = choose([r for r in rows if r["mode"] == "detector"], args.target_sens)

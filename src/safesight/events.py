@@ -58,20 +58,23 @@ def find_person(v: Violation, detections: list[Detection]) -> Detection | None:
 
 
 def violation_confidence(v: Violation, detections: list[Detection]) -> float:
-    """Độ tin cậy của một vi phạm.
+    """Độ tin cậy (ĐÃ HIỆU CHỈNH, calibration.display_conf) của một vi phạm – hiển thị và ghi nhật ký.
 
     - Thiếu PPE và có hộp `no_<ppe>` trên người → độ tin cậy cao nhất của các hộp đó.
     - Thiếu PPE vì không thấy đồ bảo hộ, hoặc xâm nhập → độ tin cậy của hộp người.
     """
+    from .calibration import display_conf
+
     person = find_person(v, detections)
     if person is None:
         return 0.0
     if v.kind.startswith("missing:"):
         flag = "no_" + v.kind.split(":", 1)[1]
-        confs = [d.conf for d in detections if d.name == flag and overlap_ratio(d.box, person.box) >= 0.5]
+        confs = [display_conf(d.conf, d.source) for d in detections
+                 if d.name == flag and overlap_ratio(d.box, person.box) >= 0.5]
         if confs:
             return max(confs)
-    return person.conf
+    return display_conf(person.conf, person.source)
 
 
 def evidence_crop(frame: np.ndarray, person: Box, detections: list[Detection], pad: float = 0.25) -> np.ndarray:

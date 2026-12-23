@@ -13,6 +13,8 @@ Quyền riêng tư: mặc định làm mờ vùng đầu của mọi người tr
 from __future__ import annotations
 
 import argparse
+import sqlite3
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,12 +22,36 @@ from pathlib import Path
 import cv2
 
 from .config import load_class_map, load_zones
-from .draw import alert_lines, draw_overlay
+from .draw import alert_lines, draw_notice, draw_overlay
 from .events import violation_confidence
+from .quality import QualityMonitor
+from .sources import FrameSource, is_live
 from .privacy import pixelate_regions, privacy_boxes
 from .rules import AlarmDebouncer, Violation, check_frame
 
 WINDOW = "SafeSight Edge"
+
+
+class ResourceLogger:
+    """Ghi RAM / CPU của tiến trình mỗi `every` giây ra CSV – kiểm tra rò rỉ bộ nhớ khi chạy liên tục."""
+
+    def __init__(self, path: str | Path, every: float = 10.0):
+        import psutil
+
+        self.proc, self.every, self.path = psutil.Process(), every, Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text("seconds,rss_mb,cpu_percent,frames,alerts\n", encoding="utf-8")
+        self.t0 = self.next = time.perf_counter()
+        self.proc.cpu_percent(None)
+
+    def maybe_log(self, frames: int, alerts: int) -> None:
+        now = time.perf_counter()
+        if now < self.next:
+            return
+        self.next = now + self.every
+        with open(self.path, "a", encoding="utf-8") as f:
+            f.write(f"{now - self.t0:.0f},{self.proc.memory_info().rss / 1e6:.1f},{self.proc.cpu_percent(None):.1f},"
+                    f"{frames},{alerts}\n")
 
 
 @dataclass
@@ -35,13 +61,11 @@ class RunStats:
     fps: float = 0.0
     seconds: float = 0.0
     stopped_by_user: bool = False
-
-
-def open_source(source: str) -> cv2.VideoCapture:
-    cap = cv2.VideoCapture(int(source) if source.isdigit() else source)
-    if not cap.isOpened():
-        raise RuntimeError(f"Không mở được nguồn video: {source}")
-    return cap
+    lost_events: int = 0        # số lần mất tín hiệu camera
+    reconnects: int = 0
+    bad_frames: int = 0
+    quality_warnings: int = 0   # số lần bật cảnh báo chất lượng hình ảnh
+    event_errors: int = 0       # số sự kiện không ghi được (ổ đĩa đầy, CSDL bị khóa…)
 
 
 def check_display() -> None:
@@ -54,10 +78,6 @@ def check_display() -> None:
             "  pip uninstall -y opencv-python-headless opencv-python && pip install opencv-python\n"
             "hoặc chạy với --no-show --save <file.mp4>"
         ) from e
-
-
-def is_live(source: str) -> bool:
-    return source.isdigit() or source.lower().startswith(("rtsp://", "http://", "https://"))
 
 
 def log(message: str) -> None:
@@ -79,14 +99,24 @@ def run(
     head_check=None,
     release_seconds: float = 2.0,
     events=None,
+    quality: QualityMonitor | None = None,
+    opener=None,
+    loop: bool = False,
+    resource_log: str | Path | None = None,
+    max_seconds: float | None = None,
+    min_person_px: float = 0.0,
 ) -> RunStats:
-    """`events`: EventStore (hoặc None) – mỗi đợt vi phạm mới được ghi kèm ảnh bằng chứng đã làm mờ."""
+    """`min_person_px`: chiều cao tối thiểu của người (pixel ở thang ảnh đầu vào mô hình, cạnh dài 640) để kiểm tra
+    đồ bảo hộ – người nhỏ hơn ở quá xa, chỉ áp dụng luật vùng cấm.
+    `events`: EventStore (hoặc None) – mỗi đợt vi phạm mới được ghi kèm ảnh bằng chứng đã làm mờ.
+    `quality`: QualityMonitor (hoặc None) – báo "chất lượng hình ảnh thấp" thay vì im lặng thất bại.
+    Camera mất tín hiệu → hiện "MẤT TÍN HIỆU", tự kết nối lại (sources.FrameSource), không dừng chương trình."""
     cam = load_zones(zones_path)
     if show:
         check_display()
-    cap = open_source(source)
-    src_fps = cap.get(cv2.CAP_PROP_FPS) or 0
-    src_fps = src_fps if 1 <= src_fps <= 120 else 25.0
+    src = FrameSource(source, opener=opener, loop=loop) if opener else FrameSource(source, loop=loop)
+    src_fps = src.fps
+    res = ResourceLogger(resource_log) if resource_log else None
 
     zones, machine = None, {}
     debouncer = AlarmDebouncer(n=debounce[0], m=debounce[1], release=max(1, int(src_fps * release_seconds)))
@@ -95,14 +125,39 @@ def run(
     t0 = last = time.perf_counter()
     fps_ema = None
     try:
+        was_lost = False
         while max_frames is None or stats.frames < max_frames:
-            ok, frame = cap.read()
-            if not ok:
+            if max_seconds is not None and time.perf_counter() - t0 >= max_seconds:
                 break
+            if res is not None:
+                res.maybe_log(stats.frames, len(stats.alerts))
+            status, frame = src.read()
+            if status == "ended":
+                break
+            if status == "skip":
+                continue
+            if status == "lost":
+                if not was_lost:
+                    stats.lost_events += 1
+                    log("MẤT TÍN HIỆU CAMERA – đang thử kết nối lại")
+                    was_lost = True
+                if show:
+                    cv2.imshow(WINDOW, src.placeholder())
+                    key = cv2.waitKey(200) & 0xFF
+                    if key in (ord("q"), 27) or cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
+                        stats.stopped_by_user = True
+                        break
+                else:
+                    time.sleep(0.2)
+                continue
+            if was_lost:
+                log("Đã kết nối lại camera")
+                was_lost = False
             if zones is None:
                 h, w = frame.shape[:2]
                 zones = cam.scaled(w, h)
                 machine = {z.name: machine_running for z in zones}
+                min_h = min_person_px * max(w, h) / 640  # đổi từ thang 640 sang pixel của khung hình
                 if save:
                     Path(save).parent.mkdir(parents=True, exist_ok=True)
                     writer = cv2.VideoWriter(str(save), cv2.VideoWriter_fourcc(*"mp4v"), src_fps, (w, h))
@@ -116,7 +171,7 @@ def run(
             detections = detector.predict(frame, track=track)
             if head_check is not None:
                 detections = head_check(frame, detections)
-            new = debouncer.update(check_frame(detections, zones, machine))
+            new = debouncer.update(check_frame(detections, zones, machine, min_person_height=min_h))
             confidences = {v: violation_confidence(v, detections) for v in debouncer.active}
             if new:
                 stats.alerts += [(time.perf_counter() - t0, v) for v in new]
@@ -124,7 +179,17 @@ def run(
                     log(f"CẢNH BÁO  {line}")
                 if events is not None:
                     for v in new:
-                        events.add(v, cam.camera, detections, frame)  # tự làm mờ đầu trước khi ghi
+                        try:
+                            events.add(v, cam.camera, detections, frame)  # tự làm mờ đầu trước khi ghi
+                        except (OSError, sqlite3.Error) as err:  # ổ đĩa đầy, CSDL bị khóa… → không dừng giám sát
+                            stats.event_errors += 1
+                            log(f"LỖI: không ghi được sự kiện ({err}) – cảnh báo vẫn hiển thị")
+            if quality is not None and quality.update(frame):
+                if quality.active:
+                    stats.quality_warnings += 1
+                    log(f"CẢNH BÁO HỆ THỐNG  {quality.message}")
+                else:
+                    log("Chất lượng hình ảnh đã trở lại bình thường")
 
             if blur:
                 frame = pixelate_regions(frame, privacy_boxes(detections, frame.shape[0]))
@@ -133,6 +198,8 @@ def run(
             fps_ema = inst if fps_ema is None else 0.9 * fps_ema + 0.1 * inst
             last = now
             vis = draw_overlay(frame, detections, zones, machine, debouncer.active, fps_ema, confidences)
+            if quality is not None and quality.active:
+                vis = draw_notice(vis, quality.message)
 
             if writer is not None:
                 # File video: mỗi khung ghi một lần. Camera: xử lý chậm hơn FPS camera → lặp khung cho khớp thời gian thật
@@ -155,7 +222,8 @@ def run(
     except KeyboardInterrupt:
         stats.stopped_by_user = True
     finally:
-        cap.release()
+        stats.reconnects, stats.bad_frames = src.reconnects, src.bad_frames
+        src.release()
         if writer is not None:
             writer.release()
         if show:
@@ -192,20 +260,33 @@ def main(argv: list[str] | None = None) -> None:
                          "or = một bên nói có là đủ (ít báo nhầm), override = chỉ dùng head-check")
     ap.add_argument("--events", default="runs/events/events.db", help="Nhật ký vi phạm SQLite")
     ap.add_argument("--no-events", action="store_true", help="Không ghi nhật ký vi phạm")
+    ap.add_argument("--no-quality", action="store_true", help="Tắt giám sát chất lượng hình ảnh")
+    ap.add_argument("--loop", action="store_true", help="File video: phát lặp lại (test chạy liên tục)")
+    # 80 px ở thang 640 ≈ đầu 12 px: dưới mức này head-check / detector không tin cậy (A6 mục 4.2); bỏ 4,7% vi phạm
+    # SH17-test ở rất xa, giảm ~40% báo nhầm trên video tuân thủ (A6 mục 4.3). Luật vùng cấm vẫn áp dụng mọi khoảng cách.
+    ap.add_argument("--min-person", type=float, default=80.0,
+                    help="Chiều cao tối thiểu của người (pixel ở thang 640) để kiểm tra đồ bảo hộ; 0 = luôn kiểm tra")
+    ap.add_argument("--minutes", type=float, default=None, help="Dừng sau N phút")
+    ap.add_argument("--resource-log", default=None, help="Ghi RAM / CPU mỗi 10 giây ra file CSV")
     ap.add_argument("--save", default=None, help="Ghi video kết quả (.mp4)")
     ap.add_argument("--no-show", action="store_true", help="Không mở cửa sổ hiển thị")
     args = ap.parse_args(argv)
 
     from .detector import Detector
 
-    class_map = load_class_map(args.classes, args.dataset)
-    detector = Detector(args.weights, class_map, conf=args.conf, imgsz=args.imgsz, device=args.device)
-    head_check = None
-    if args.head_check:
-        from .head_check import HeadCheck, HeadClassifier
+    try:
+        class_map = load_class_map(args.classes, args.dataset)
+        detector = Detector(args.weights, class_map, conf=args.conf, imgsz=args.imgsz, device=args.device)
+        head_check = None
+        if args.head_check:
+            from .head_check import HeadCheck, HeadClassifier
 
-        head_check = HeadCheck(HeadClassifier(args.head_check, device=args.device), threshold=args.head_threshold,
-                               mode=args.head_mode)
+            head_check = HeadCheck(HeadClassifier(args.head_check, device=args.device), threshold=args.head_threshold,
+                                   mode=args.head_mode)
+    except (FileNotFoundError, ValueError) as err:  # thiếu / sai file mô hình hoặc cấu hình → báo rõ, không traceback
+        print(f"LỖI: {err}\nKiểm tra đường dẫn --weights / --head-check / --classes (mô hình nằm trong models/).",
+              file=sys.stderr)
+        sys.exit(2)
     events = None
     if not args.no_events:
         from .events import EventStore
@@ -225,10 +306,15 @@ def main(argv: list[str] | None = None) -> None:
 
     stats = run(args.source, detector, args.zones, track=not args.no_track, machine_running=args.machine_on,
                 machine_schedule=args.machine_schedule, head_check=head_check, events=events,
+                quality=None if args.no_quality else QualityMonitor(), loop=args.loop, min_person_px=args.min_person,
+                resource_log=args.resource_log, max_seconds=args.minutes * 60 if args.minutes else None,
                 blur=not args.no_blur, save=args.save, show=not args.no_show)
     print()
     log(f"{'Đã dừng' if stats.stopped_by_user else 'Hết video'}: {stats.frames} khung trong {stats.seconds:.0f} giây, "
         f"~{stats.fps:.1f} FPS, {len(stats.alerts)} cảnh báo")
+    if stats.lost_events or stats.bad_frames or stats.quality_warnings or stats.event_errors:
+        log(f"Sự cố: mất tín hiệu {stats.lost_events} lần (kết nối lại {stats.reconnects}), khung hỏng {stats.bad_frames}, "
+            f"cảnh báo chất lượng hình ảnh {stats.quality_warnings} lần, sự kiện không ghi được {stats.event_errors}")
     if args.save:
         log(f"Video đã lưu (đã làm mờ vùng đầu): {args.save}")
 

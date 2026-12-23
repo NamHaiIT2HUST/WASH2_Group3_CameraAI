@@ -36,6 +36,7 @@ class Detection:
     conf: float
     box: Box
     track_id: int | None = None
+    source: str = "detector"  # "detector" | "head_check" – để hiệu chỉnh độ tin cậy hiển thị (calibration.display_conf)
 
     @property
     def name(self) -> str:
@@ -121,11 +122,14 @@ def check_frame(
     machine_running: dict[str, bool] | None = None,
     min_conf: float = 0.4,
     edge_margin: float = 2.0,
+    min_person_height: float = 0.0,
 ) -> list[Violation]:
     """Trả về vi phạm trong một khung hình.
 
     Người có hộp chạm mép trên khung hình (y1 ≤ `edge_margin` pixel) bị cắt mất đầu → không kết luận về
     mũ / kính (tránh báo "thiếu mũ" khi camera chỉ thấy thân người).
+    Người thấp hơn `min_person_height` pixel (ở quá xa) → không kết luận về đồ bảo hộ (mô hình không nhìn rõ mũ / áo,
+    A6: nguồn báo nhầm lớn nhất); luật vùng cấm vẫn áp dụng ở mọi khoảng cách.
     """
     machine_running = machine_running or {}
     dets = [d for d in detections if d.conf >= min_conf]
@@ -138,12 +142,13 @@ def check_frame(
         worn = assign_ppe(person, items)
         flagged_missing = explicit_missing(person, items)
         head_visible = person.box[1] > edge_margin
+        close_enough = person.box[3] - person.box[1] >= min_person_height
         for zone in zones:
             if not point_in_polygon(foot, zone.polygon):
                 continue
             if zone.no_entry_when_running and machine_running.get(zone.name, False):
                 violations.append(Violation(person.track_id, "intrusion", zone.name))
-            for ppe in sorted(zone.required_ppe):
+            for ppe in sorted(zone.required_ppe) if close_enough else ():
                 if ppe in HEAD_PPE and not head_visible:
                     continue
                 if ppe not in worn or ppe in flagged_missing:
