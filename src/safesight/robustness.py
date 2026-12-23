@@ -320,6 +320,52 @@ def example_grid(image: Path, path: Path, severity: int = 2) -> None:
     cv2.imwrite(str(path), np.hstack(row))
 
 
+def paired_recall_diff(a, b, conf: float = 0.25, n_boot: int = 1000, seed: int = 0) -> tuple[float, float, float]:
+    """Δ tìm thấy người (b − a) giữa hai mô hình trên CÙNG bộ ảnh, CI bootstrap ghép cặp theo ảnh."""
+    def per_image(p):
+        pc = p.names.index("Person")
+        sel = (p.cls == pc) & (p.conf >= conf)
+        return np.bincount(p.img[sel], weights=p.tp[sel].astype(float), minlength=p.n_images), p.gt_counts[:, pc]
+
+    ta, ga = per_image(a)
+    tb, gb = per_image(b)
+    if not np.array_equal(ga, gb):
+        raise ValueError("Hai bộ dự đoán không cùng ảnh / nhãn")
+    keep = ga > 0
+    ta, tb, g = ta[keep], tb[keep], ga[keep]
+    rng = np.random.default_rng(seed)
+    point = tb.sum() / g.sum() - ta.sum() / g.sum()
+    diffs = []
+    for _ in range(n_boot):
+        i = rng.integers(0, len(g), len(g))
+        diffs.append(tb[i].sum() / g[i].sum() - ta[i].sum() / g[i].sum())
+    return float(point), float(np.percentile(diffs, 2.5)), float(np.percentile(diffs, 97.5))
+
+
+def compare(base_dir: Path, new_dir: Path, n_boot: int = 1000) -> str:
+    """Bảng Δ (mô hình mới − mô hình cũ) theo điều kiện: mAP50 và tìm thấy người, CI ghép cặp theo ảnh."""
+    from .metrics import Predictions, paired_difference
+
+    fd = lambda t: f"{t[0]:+.3f} [{t[1]:+.3f}; {t[2]:+.3f}]"
+    lines = [f"So sánh ghép cặp `{new_dir.name}` − `{base_dir.name}` (cùng ảnh, cùng biến đổi)", "",
+             "| Điều kiện | Mức | mAP50 cũ → mới | **Δ mAP50** [CI] | Tìm thấy người cũ → mới | **Δ tìm thấy người** [CI] |",
+             "|---|---|---|---|---|---|"]
+    for cond, sev in [("clean", 0)] + [(c, s) for c in CONDITIONS + EXTRA_CONDITIONS for s in SEVERITIES]:
+        fa, fb = base_dir / f"{cond}-{sev}-preds.npz", new_dir / f"{cond}-{sev}-preds.npz"
+        if not (fa.exists() and fb.exists()):
+            continue
+        a, b = Predictions.load(fa), Predictions.load(fb)
+        dm = paired_difference(a, b, n_boot)
+        dr = paired_recall_diff(a, b, n_boot=n_boot)
+        ra, rb = person_recall(a, n_boot=1)[0], person_recall(b, n_boot=1)[0]
+        from .metrics import ap50_per_class
+
+        ma = float(np.nanmean(ap50_per_class(a)))
+        lines.append(f"| {'Ảnh gốc' if cond == 'clean' else CONDITION_TEXT[cond]} | {sev or '–'} | "
+                     f"{ma:.3f} → {ma + dm['delta']:.3f} | {fd((dm['delta'], *dm['ci']))} | {ra:.3f} → {rb:.3f} | {fd(dr)} |")
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Bảng suy giảm theo điều kiện ảnh xấu (A6)")
     ap.add_argument("--detector", default="models/v0.2-s.pt")
@@ -333,7 +379,13 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--figures", default="docs/experiments/img")
     ap.add_argument("--mlflow", action="store_true")
     ap.add_argument("--experiment", default="safesight-a6")
+    ap.add_argument("--compare", default=None, help="Thư mục kết quả của mô hình cũ → bảng Δ ghép cặp (không chạy mô hình)")
     args = ap.parse_args(argv)
+    if args.compare:
+        md = compare(Path(args.compare), Path(args.out), args.n_boot)
+        (Path(args.out) / "compare.md").write_text(md, encoding="utf-8")
+        print(md)
+        return
 
     from .data.dataset_stats import list_images
     from .metrics import Predictions

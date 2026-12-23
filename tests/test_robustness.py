@@ -32,3 +32,15 @@ def test_paired_ratio_diff():
     assert d == pytest.approx(-0.5) and hi < 0
     d0, lo0, hi0 = paired_ratio_diff(a, a, 0, (0, 1), n_boot=50)
     assert d0 == 0 and lo0 == hi0 == 0
+
+
+def test_paired_recall_diff():
+    from src.safesight.metrics import Predictions
+    from src.safesight.robustness import paired_recall_diff
+
+    names = ["Person"]
+    gt = np.ones((20, 1), int)
+    a = Predictions(np.arange(20), np.zeros(20, int), np.full(20, 0.9), np.arange(20) < 10, gt, names)  # 50%
+    b = Predictions(np.arange(20), np.zeros(20, int), np.full(20, 0.9), np.arange(20) < 18, gt, names)  # 90%
+    d, lo, hi = paired_recall_diff(a, b, n_boot=200)
+    assert d == pytest.approx(0.4) and lo > 0
