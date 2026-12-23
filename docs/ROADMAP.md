@@ -618,11 +618,12 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [x] `thresholds.py --criterion ci`: cận dưới CI 95% của sensitivity ≥ 0,95 trên val → chọn head-check 0,70 (test: bỏ sót 47 → 25, báo nhầm 8 → 20). **Chưa đổi mặc định**: báo nhầm đang là vấn đề lớn nhất (4.3); quyết định ở A7 cùng v0.3
 
 ### 4.5 Thử nghiệm người dùng (3 – 5 người, vai cán bộ an toàn)
-- [ ] Bộ tài liệu (mình soạn, `docs/user-test/`): kịch bản điều phối, **phiếu đồng ý**, 5 nhiệm vụ, phiếu ghi chép, bảng **SUS** 10 câu, câu hỏi mức tin tưởng (1 – 5)
-- [ ] Dữ liệu demo: nhật ký sự kiện tạo từ video Pexels (không dùng ảnh người tham gia); người tham gia chỉ thao tác dashboard
+- [x] Bộ tài liệu `docs/user-test/`: kịch bản điều phối (README), **phiếu đồng ý** (consent), 5 nhiệm vụ + phiếu ghi chép (tasks), **SUS** 10 câu + mức tin tưởng (sus)
+- [x] Dữ liệu demo (`user_test seed`): 10 cảnh báo từ video Pexels đã kiểm tra – 7 vi phạm thật (thiếu áo, đầu trần, vùng cấm) + **3 báo nhầm thật** của hệ thống (người ở xa, mũ tối từ phía sau, áo bị che); đáp án `answer_key.csv`; `reset` trước mỗi buổi
+  - **Phát hiện khi chuẩn bị:** làm mờ cả đầu che luôn mũ → cán bộ không xác minh được cảnh báo "thiếu mũ" từ ảnh. Sửa `privacy_boxes`: chỉ che mặt, chừa vỏ mũ (25% trên vùng đầu ước lượng, 40% trên hộp đầu)
 - [ ] Nhiệm vụ: duyệt 10 cảnh báo (có 3 cảnh báo sai cài sẵn) · tìm vi phạm nghiêm trọng gần nhất · đọc tỷ lệ bác bỏ · đổi lọc trạng thái · giải thích "tin cậy 0,6" nghĩa là gì
 - [ ] Đo: thời gian duyệt / cảnh báo, số quyết định sai (xác nhận cảnh báo sai / bác bỏ cảnh báo đúng), SUS, mức tin tưởng; ghi nguyên văn góp ý
-- [ ] `src/safesight/user_test.py`: tổng hợp phiếu (CSV) → bảng + điểm SUS
+- [x] `src/safesight/user_test.py`: `collect` lưu quyết định + thời điểm duyệt, `report` → quyết định sai, thời gian duyệt trung vị, SUS, tin tưởng (đã chạy thử trọn một buổi)
 - [ ] Bạn tổ chức buổi test (15 – 20 phút / người, online qua chia sẻ màn hình hoặc trực tiếp)
 
 ### 4.6 (Tùy chọn) Đổi thiết bị thật

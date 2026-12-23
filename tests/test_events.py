@@ -36,8 +36,9 @@ def test_evidence_crop_blurs_heads():
     frame = rng.integers(0, 255, (480, 640, 3), dtype=np.uint8)
     crop = evidence_crop(frame, PERSON.box, [PERSON], pad=0)
     assert crop.shape[:2] == (400, 100)
-    head = crop[:100]
-    assert len(np.unique(head.reshape(-1, 3), axis=0)) <= 8 * 8 + 16  # đã pixelate
+    face = crop[40:115]  # vùng đầu = 120 px trên cùng, chừa 30 px trên cùng (vỏ mũ) – có nới 10% khi pixelate
+    assert len(np.unique(face.reshape(-1, 3), axis=0)) <= 8 * 8 + 16  # mặt đã pixelate
+    assert np.array_equal(crop[:20], frame[40:60, 100:200])           # đỉnh đầu / vỏ mũ còn thấy được
     assert np.array_equal(crop[300:], frame[340:440, 100:200])        # thân không đổi
 
 
