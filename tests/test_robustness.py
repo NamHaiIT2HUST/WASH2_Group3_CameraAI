@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from src.safesight.robustness import CONDITIONS, corrupt, paired_ratio_diff, seed_for
+from src.safesight.robustness import CONDITIONS, EXTRA_CONDITIONS, corrupt, paired_ratio_diff, seed_for
 
 
 @pytest.fixture
@@ -13,7 +13,7 @@ def img():
 
 
 def test_every_condition_keeps_shape_is_deterministic_and_gets_worse(img):
-    for c in CONDITIONS:
+    for c in CONDITIONS + EXTRA_CONDITIONS:
         outs = [corrupt(img, c, s, seed_for("a.jpg", c, s)) for s in (1, 2, 3)]
         assert all(o.shape == img.shape and o.dtype == np.uint8 for o in outs)
         assert np.array_equal(outs[1], corrupt(img, c, 2, seed_for("a.jpg", c, 2)))  # tái lập
@@ -22,7 +22,7 @@ def test_every_condition_keeps_shape_is_deterministic_and_gets_worse(img):
     assert np.array_equal(corrupt(img, "noise", 0), img)
     assert corrupt(img, "low_light", 3).mean() < img.mean() * 0.5
     with pytest.raises(ValueError):
-        corrupt(img, "fog", 1)
+        corrupt(img, "rain", 1)
 
 
 def test_paired_ratio_diff():
@@ -32,3 +32,15 @@ def test_paired_ratio_diff():
     assert d == pytest.approx(-0.5) and hi < 0
     d0, lo0, hi0 = paired_ratio_diff(a, a, 0, (0, 1), n_boot=50)
     assert d0 == 0 and lo0 == hi0 == 0
+
+
+def test_paired_recall_diff():
+    from src.safesight.metrics import Predictions
+    from src.safesight.robustness import paired_recall_diff
+
+    names = ["Person"]
+    gt = np.ones((20, 1), int)
+    a = Predictions(np.arange(20), np.zeros(20, int), np.full(20, 0.9), np.arange(20) < 10, gt, names)  # 50%
+    b = Predictions(np.arange(20), np.zeros(20, int), np.full(20, 0.9), np.arange(20) < 18, gt, names)  # 90%
+    d, lo, hi = paired_recall_diff(a, b, n_boot=200)
+    assert d == pytest.approx(0.4) and lo > 0

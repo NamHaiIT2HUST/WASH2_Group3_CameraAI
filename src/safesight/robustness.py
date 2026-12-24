@@ -29,8 +29,10 @@ import cv2
 import numpy as np
 
 CONDITIONS = ("low_light", "noise", "motion_blur", "low_res_jpeg")
+# "fog" KHÔNG có trong tăng cường huấn luyện v0.3 (data/make_aug.py) → kiểm tra tổng quát hóa sang biến đổi chưa thấy
+EXTRA_CONDITIONS = ("fog",)
 CONDITION_TEXT = {"low_light": "Thiếu sáng", "noise": "Nhiễu cảm biến", "motion_blur": "Mờ chuyển động",
-                  "low_res_jpeg": "Độ phân giải thấp + nén JPEG"}
+                  "low_res_jpeg": "Độ phân giải thấp + nén JPEG", "fog": "Sương mù / bụi (chưa thấy khi huấn luyện)"}
 SEVERITIES = (1, 2, 3)
 OPERATING = {"mode": "override", "t_det": None, "t_head": 0.30}   # cấu hình mặc định sau A5
 DETECTOR_ONLY = {"mode": "detector", "t_det": 0.25, "t_head": None}
@@ -71,7 +73,13 @@ def corrupt(img: np.ndarray, condition: str, severity: int, seed: int = 0) -> np
         small = cv2.resize(img, (max(1, round(w * f)), max(1, round(h * f))), interpolation=cv2.INTER_AREA)
         ok, buf = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, (30, 15, 8)[s]])
         return cv2.resize(cv2.imdecode(buf, cv2.IMREAD_COLOR), (w, h), interpolation=cv2.INTER_LINEAR)
-    raise ValueError(f"Điều kiện phải là một trong {CONDITIONS}, nhận: {condition}")
+    if condition == "fog":
+        # Sương mù / bụi xưởng: trộn với màu xám sáng, đậm dần từ dưới lên trên ảnh, giảm tương phản
+        h = img.shape[0]
+        alpha = (0.35, 0.55, 0.72)[s] * np.linspace(1.0, 0.6, h, dtype=np.float32)[:, None, None]
+        haze = np.full_like(img, 200, dtype=np.float32)
+        return np.clip(img.astype(np.float32) * (1 - alpha) + haze * alpha, 0, 255).astype(np.uint8)
+    raise ValueError(f"Điều kiện phải là một trong {CONDITIONS + EXTRA_CONDITIONS}, nhận: {condition}")
 
 
 def collect(images: list[Path], detector: str, head: str, condition: str | None, severity: int, device=None,
@@ -243,9 +251,10 @@ def plot_curves(rows: list[dict], path: Path) -> None:
     panels = (("mAP50", "mAP50 (SH17-test)"), ("person_recall", "Tìm thấy người (hộp Person ≥ 0,25)"),
               ("op_sens", "Sensitivity thiếu mũ (vị trí đầu từ nhãn)"),
               ("op_spec", "Specificity (vị trí đầu từ nhãn)"))
-    colors = {"low_light": "#2471a3", "noise": "#c0392b", "motion_blur": "#7d3c98", "low_res_jpeg": "#1e8449"}
+    colors = {"low_light": "#2471a3", "noise": "#c0392b", "motion_blur": "#7d3c98", "low_res_jpeg": "#1e8449",
+              "fog": "#7f8c8d"}
     for ax, (key, title) in zip(axes, panels):
-        for cond in CONDITIONS:
+        for cond in CONDITIONS + EXTRA_CONDITIONS:
             pts = sorted([(r["severity"], r[key]) for r in rows if r["condition"] == cond])
             if not pts:
                 continue
@@ -311,25 +320,80 @@ def example_grid(image: Path, path: Path, severity: int = 2) -> None:
     cv2.imwrite(str(path), np.hstack(row))
 
 
+def paired_recall_diff(a, b, conf: float = 0.25, n_boot: int = 1000, seed: int = 0) -> tuple[float, float, float]:
+    """Δ tìm thấy người (b − a) giữa hai mô hình trên CÙNG bộ ảnh, CI bootstrap ghép cặp theo ảnh."""
+    def per_image(p):
+        pc = p.names.index("Person")
+        sel = (p.cls == pc) & (p.conf >= conf)
+        return np.bincount(p.img[sel], weights=p.tp[sel].astype(float), minlength=p.n_images), p.gt_counts[:, pc]
+
+    ta, ga = per_image(a)
+    tb, gb = per_image(b)
+    if not np.array_equal(ga, gb):
+        raise ValueError("Hai bộ dự đoán không cùng ảnh / nhãn")
+    keep = ga > 0
+    ta, tb, g = ta[keep], tb[keep], ga[keep]
+    rng = np.random.default_rng(seed)
+    point = tb.sum() / g.sum() - ta.sum() / g.sum()
+    diffs = []
+    for _ in range(n_boot):
+        i = rng.integers(0, len(g), len(g))
+        diffs.append(tb[i].sum() / g[i].sum() - ta[i].sum() / g[i].sum())
+    return float(point), float(np.percentile(diffs, 2.5)), float(np.percentile(diffs, 97.5))
+
+
+def compare(base_dir: Path, new_dir: Path, n_boot: int = 1000) -> str:
+    """Bảng Δ (mô hình mới − mô hình cũ) theo điều kiện: mAP50 và tìm thấy người, CI ghép cặp theo ảnh."""
+    from .metrics import Predictions, paired_difference
+
+    fd = lambda t: f"{t[0]:+.3f} [{t[1]:+.3f}; {t[2]:+.3f}]"
+    lines = [f"So sánh ghép cặp `{new_dir.name}` − `{base_dir.name}` (cùng ảnh, cùng biến đổi)", "",
+             "| Điều kiện | Mức | mAP50 cũ → mới | **Δ mAP50** [CI] | Tìm thấy người cũ → mới | **Δ tìm thấy người** [CI] |",
+             "|---|---|---|---|---|---|"]
+    for cond, sev in [("clean", 0)] + [(c, s) for c in CONDITIONS + EXTRA_CONDITIONS for s in SEVERITIES]:
+        fa, fb = base_dir / f"{cond}-{sev}-preds.npz", new_dir / f"{cond}-{sev}-preds.npz"
+        if not (fa.exists() and fb.exists()):
+            continue
+        a, b = Predictions.load(fa), Predictions.load(fb)
+        dm = paired_difference(a, b, n_boot)
+        dr = paired_recall_diff(a, b, n_boot=n_boot)
+        ra, rb = person_recall(a, n_boot=1)[0], person_recall(b, n_boot=1)[0]
+        from .metrics import ap50_per_class
+
+        ma = float(np.nanmean(ap50_per_class(a)))
+        lines.append(f"| {'Ảnh gốc' if cond == 'clean' else CONDITION_TEXT[cond]} | {sev or '–'} | "
+                     f"{ma:.3f} → {ma + dm['delta']:.3f} | {fd((dm['delta'], *dm['ci']))} | {ra:.3f} → {rb:.3f} | {fd(dr)} |")
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Bảng suy giảm theo điều kiện ảnh xấu (A6)")
     ap.add_argument("--detector", default="models/v0.2-s.pt")
     ap.add_argument("--head", default="models/head-check.pt")
     ap.add_argument("--images", default="data/raw/sh17-cppe/images/test")
-    ap.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=CONDITIONS)
+    ap.add_argument("--conditions", nargs="*", default=list(CONDITIONS), choices=CONDITIONS + EXTRA_CONDITIONS,
+                    help="Bỏ trống (`--conditions`) = chỉ ảnh gốc")
     ap.add_argument("--device", default=None)
     ap.add_argument("--n-boot", type=int, default=1000)
     ap.add_argument("--limit", type=int, default=None, help="Chỉ dùng N ảnh đầu (chạy thử)")
     ap.add_argument("--out", default="runs/eval/a6-robustness")
-    ap.add_argument("--figures", default="docs/experiments/img")
+    ap.add_argument("--figures", default=None,
+                    help="Thư mục lưu hình (mặc định: --out). Báo cáo A6 dùng docs/experiments/img")
     ap.add_argument("--mlflow", action="store_true")
     ap.add_argument("--experiment", default="safesight-a6")
+    ap.add_argument("--compare", default=None, help="Thư mục kết quả của mô hình cũ → bảng Δ ghép cặp (không chạy mô hình)")
     args = ap.parse_args(argv)
+    if args.compare:
+        md = compare(Path(args.compare), Path(args.out), args.n_boot)
+        (Path(args.out) / "compare.md").write_text(md, encoding="utf-8")
+        print(md)
+        return
 
     from .data.dataset_stats import list_images
     from .metrics import Predictions
 
-    out, figs = Path(args.out), Path(args.figures)
+    out = Path(args.out)
+    figs = Path(args.figures) if args.figures else out  # không ghi đè hình của báo cáo khi đo mô hình khác
     out.mkdir(parents=True, exist_ok=True)
     images = sorted(list_images(Path(args.images)))[: args.limit]
     sets = {}

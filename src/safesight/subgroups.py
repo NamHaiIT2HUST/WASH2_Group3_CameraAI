@@ -177,14 +177,18 @@ def cmd_sheets(args) -> None:
 def cmd_analyse(args) -> None:
     from .data.dataset_stats import list_images
 
+    global OPERATING
+    if args.t_head is not None:  # đánh giá cấu hình khác cấu hình chính (ví dụ v0.3 + head-check v2, ngưỡng 0,70)
+        OPERATING = {"mode": "override", "t_det": None, "t_head": args.t_head}
     out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
     images = sorted(list_images(Path(args.images)))
     test = dict(np.load(args.test_heads))
     report, lines = {}, []
 
     # 1. Kích thước đầu (test)
     lines += ["### Theo kích thước đầu (SH17-test)", "",
-              "| Nhóm | Đầu không mũ / có mũ | Sensitivity – cấu hình A5 [CI] | Specificity – cấu hình A5 [CI] | "
+              "| Nhóm | Đầu không mũ / có mũ | Sensitivity – cấu hình chính [CI] | Specificity – cấu hình chính [CI] | "
               "Sensitivity – chỉ detector [CI] |", "|---|---|---|---|---|"]
     h_op, h_det = decisions(test, OPERATING), decisions(test, DETECTOR_ONLY)
     for name, lo, hi in SIZE_BINS:
@@ -221,7 +225,7 @@ def cmd_analyse(args) -> None:
                                if "head_px" in rec else float("nan")))
     if rows_color:
         lines += ["", f"### Theo màu mũ (đầu có mũ, val + test, {len(rows_color)} đầu; tối = độ sáng V < {DARK_V})", "",
-                  "| Nhóm | Số đầu | Nhận đúng \"có mũ\" – cấu hình A5 [CI] |", "|---|---|---|"]
+                  "| Nhóm | Số đầu | Nhận đúng \"có mũ\" – cấu hình chính [CI] |", "|---|---|---|"]
         imgs_id = np.array([r[0] for r in rows_color])
         v = np.array([r[1] for r in rows_color])
         ok = np.array([r[2] for r in rows_color], float)
@@ -236,15 +240,22 @@ def cmd_analyse(args) -> None:
             lines.append(f"| {name} | {int(m.sum())} | {fmt_ci(*r) if r else '–'} |")
 
     # 3. Loại che đầu (đầu không mũ, test – nhãn tay)
-    lab_file = out / "labels.csv"
+    lab_file = Path(args.labels) if args.labels else out / "labels.csv"
     if lab_file.exists():
         rows = [r for r in csv.DictReader(open(lab_file, encoding="utf-8")) if r["label"].strip()]
+        # Tính lại "bỏ sót" theo mô hình / cấu hình đang đánh giá. Trọng số giữ theo thiết kế lấy mẫu A6 (mọi ca bỏ sót
+        # của A6 + mẫu ngẫu nhiên phần còn lại) – thiết kế phủ mọi đầu nên ước lượng Horvitz–Thompson vẫn không chệch.
+        pos = test["no_helmet"].astype(bool)
+        m_op, m_det = pos & h_op, pos & h_det
+        for r in rows:
+            hid = int(r["head_id"])
+            r["missed_op"], r["missed_det"] = str(int(m_op[hid])), str(int(m_det[hid]))
         for r in rows:
             r["label"] = r["label"].strip().lower()
         hw = headwear_miss_rates(rows, args.n_boot)
         report["headwear"] = hw
         lines += ["", f"### Theo loại che đầu (đầu không mũ, SH17-test; {len(rows)} đầu gán nhãn tay)", "",
-                  "| Loại | Đã gán | Ước lượng số đầu | **Tỷ lệ bỏ sót – cấu hình A5** [CI] | Tỷ lệ bỏ sót – chỉ detector [CI] |",
+                  "| Loại | Đã gán | Ước lượng số đầu | **Tỷ lệ bỏ sót – cấu hình chính** [CI] | Tỷ lệ bỏ sót – chỉ detector [CI] |",
                   "|---|---|---|---|---|"]
         for lab, text in HEADWEAR.items():
             if lab in hw:
@@ -268,6 +279,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--sh17", default="data/raw/sh17-cppe")
     ap.add_argument("--head-crops", default="data/raw/head-crops")
     ap.add_argument("--sample", type=int, default=200, help="Số đầu được cảnh báo đúng lấy mẫu để gán nhãn")
+    ap.add_argument("--t-head", type=float, default=None, help="Ngưỡng head-check (override) khác cấu hình chính")
+    ap.add_argument("--labels", default=None, help="labels.csv dùng lại (mặc định: <out>/labels.csv)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n-boot", type=int, default=1000)
     args = ap.parse_args(argv)
