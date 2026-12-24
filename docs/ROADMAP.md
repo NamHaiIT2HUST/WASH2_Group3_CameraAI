@@ -698,14 +698,14 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [ ] (Nếu có Pi) systemd service tự chạy khi khởi động, tự khởi động lại khi lỗi
 
 ### 5.3 Tài liệu A7
-- [ ] `docs/model_card.md` (theo Mitchell et al., 2019):
+- [x] `docs/model_card.md` (theo Mitchell et al., 2019) + mẫu thông báo cho người lao động `docs/notice-template.md`:
   - mục đích, người dùng,
   - **out-of-scope:** không chấm công, không xử phạt, không nhận diện danh tính,
   - dữ liệu và licence (SH17 NC-SA → chỉ phi thương mại),
   - chỉ số theo lớp, nhóm con và điều kiện, kèm CI,
   - giới hạn đã biết: báo nhầm, ảnh độ phân giải thấp, người ở xa, mũ thường, mũ tối,
   - rủi ro, cách dùng đúng / sai
-- [ ] **Technical write-up PDF 4–6 trang** theo TRIPOD+AI rút gọn:
+- [ ] **Technical write-up PDF 4–6 trang** theo TRIPOD+AI rút gọn – bản nháp 4 trang xong (`docs/writeup/writeup.md`, dựng bằng `python docs/writeup/build.py`); còn bổ sung kết quả user test:
   - bối cảnh; dữ liệu và cách tách tập (theo nhiếp ảnh gia, không rò rỉ); mô hình và head-check;
   - phương pháp đánh giá (CI bootstrap, hiệu ghép cặp, chọn trên val); kết quả;
   - độ bền và công bằng; triển khai edge;
