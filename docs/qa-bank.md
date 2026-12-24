@@ -110,9 +110,20 @@ Bản INT8 đã đủ nhanh trên CPU: **21,6 FPS**.
 **16. Chạy trên phần cứng gì? Chi phí bao nhiêu?**
 - v1.0 chạy trên **CPU laptop thường**, không cần GPU: OpenVINO INT8, 21,6 FPS, mô hình 10,5 MB.
 - Khi giới hạn còn 4 nhân để mô phỏng Raspberry Pi 5: 16,3 FPS. Đây là **proxy, chưa đo trên Pi thật**.
-- Chi phí phần cứng dự kiến: `[điền giá Pi 5 + camera + nguồn khi đã kiểm tra]`.
+- **Không cần mua thêm gì** để chạy v1.0 nếu xưởng đã có một máy tính và webcam / camera IP.
+- Bộ thiết bị biên dự kiến, theo giá bán lẻ có VAT tại HShop ngày 24/12/2026:
 
-*(benchmark.md mục 9)*
+| Thiết bị | Giá |
+|---|---|
+| Raspberry Pi 5, 4 GB (đủ dùng: mô hình chiếm khoảng 330 MB RAM) | 3.780.000 ₫ |
+| AI HAT+ 13 TOPS (Hailo-8L) | 2.592.000 ₫ |
+| Camera Module 3 (12 MP, 75°) | 864.000 ₫ |
+| **Tổng** | **khoảng 7,2 triệu ₫ / camera** |
+
+- Tổng trên chưa gồm nguồn 27 W, thẻ nhớ và vỏ. Bản Pi 5 8 GB có giá 5.508.000 ₫.
+- Hailo-8L **chưa được thử**: mô hình chưa được chuyển sang định dạng HEF của Hailo.
+
+*(benchmark.md mục 9; giá: [Pi 5](https://hshop.vn/may-tinh-raspberry-pi-5-made-in-uk), [AI HAT+](https://hshop.vn/raspberry-pi-ai-kit-m-2-hat-with-13-tops-hailo-8l-ai-acceleration-module), [Camera Module 3](https://hshop.vn/raspberry-pi-camera-module-3-imx708-12mp-sensor-and-autofocus) – camera đang hết hàng lúc tra)*
 
 **17. INT8 có làm giảm độ chính xác không?**
 Không có ý nghĩa thống kê. Hiệu ghép cặp INT8 − PyTorch là −0,004 [−0,013; +0,008] trên SH17. Head-check INT8 giữ sensitivity 0,993. *(benchmark.md mục 9)*
@@ -125,7 +136,7 @@ Không có ý nghĩa thống kê. Hiệu ghép cặp INT8 − PyTorch là −0,0
 **19. Người khác có tái lập được không?**
 - `bash scripts/setup.sh` cài môi trường, tải trọng số (kiểm tra SHA-256) và chạy tự kiểm tra.
 - Mọi số liệu có lệnh tái lập trong báo cáo; mọi lần chạy được ghi trong MLflow.
-- Peer review: `[điền thời gian cài thực tế của người ngoài]` phút (mục tiêu ≤ 15).
+- Peer review cài đặt có người ngoài bấm giờ dự kiến làm ngày 15–20/01, với mục tiêu ≤ 15 phút. **Trước buổi đó, trả lời là "chưa đo"**. Trên máy phát triển, bước tự kiểm tra chạy hết khoảng 1 phút.
 
 **20. Nếu có thêm 3 tháng, em làm gì?**
 1. Thu video camera cố định ở một xưởng thật, có xin đồng ý, rồi đo lại báo động giả.
