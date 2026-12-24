@@ -711,10 +711,10 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   - độ bền và công bằng; triển khai edge;
   - pháp lý – đạo đức (Luật 84/2015, Thông tư 25/2022, Luật 91/2025, NĐ 356/2025, Luật AI 134/2025); hạn chế
   - Viết trong `docs/writeup/` (Markdown → PDF), hình lấy từ `docs/experiments/img/`
-- [ ] README cho người ngoài: cài 1 lệnh, chạy demo, đọc kết quả, giới hạn; changelog v0.1 → v1.0
+- [x] README cho người ngoài: cài 1 lệnh, chạy demo, đọc kết quả, giới hạn; changelog v0.1 → v1.0 (`CHANGELOG.md`)
 
 ### 5.4 Video 2 phút & phát hành (15 – 22/01)
-- [ ] Kịch bản video 2 phút: vấn đề (10 giây) → demo webcam (40 giây) → dashboard và human-in-the-loop (20 giây) → số liệu có CI (30 giây) → quyền riêng tư và giới hạn (20 giây)
+- [x] Kịch bản video 2 phút (`docs/demo/video-script.md`): vấn đề (10 giây) → demo webcam (40 giây) → dashboard và human-in-the-loop (20 giây) → số liệu có CI (30 giây) → quyền riêng tư và giới hạn (20 giây)
 - [ ] **Peer review:** 1 người ngoài cài và chạy theo README, bấm giờ (mục tiêu ≤ 15 phút), ghi chỗ vướng → sửa README
 - [ ] Tag `v1.0.0`, GitHub Release (changelog, trọng số, SHA-256, link video)
 
@@ -722,10 +722,10 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 - [ ] Link Release v1.0 · `docs/model_card.md` · write-up PDF · video 2 phút · biên bản peer review (thời gian cài, chỗ vướng)
 
 ### 5.6 Dry-run trước pre-jury (24/01)
-- [ ] Slide PDF 10 phút: **vấn đề → giải pháp → demo → kết quả → kế hoạch**, cộng 5 phút Q&A
+- [ ] Slide PDF 10 phút (dàn ý + checklist: `docs/demo/dry-run.md`): **vấn đề → giải pháp → demo → kết quả → kế hoạch**, cộng 5 phút Q&A
 - [ ] Demo live bằng webcam + **video dự phòng** quay sẵn
 - [ ] Checklist dry-run: thiết bị, mạng, trọng số offline, kịch bản, video dự phòng
-- [ ] `docs/qa-bank.md` ≥ 15 câu hỏi, câu trả lời có số liệu (riêng tư, báo nhầm, khăn trùm đầu, khoảng cách miền, chi phí, vì sao không dùng cloud, vì sao head-check…)
+- [x] `docs/qa-bank.md` ≥ 15 câu hỏi (20 câu), câu trả lời có số liệu (riêng tư, báo nhầm, khăn trùm đầu, khoảng cách miền, chi phí, vì sao không dùng cloud, vì sao head-check…)
 - [ ] **≥ 3 issue cải thiện đã đóng** (mục 5.0) · quay video buổi dry-run
 
 ### Lịch
