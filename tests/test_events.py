@@ -26,9 +26,26 @@ def test_violation_confidence():
 def test_display_conf_direction():
     from src.safesight.calibration import display_conf
 
-    assert display_conf(0.6) > 0.6                      # detector thiếu tự tin (T = 0,40) → hiển thị cao hơn
-    assert display_conf(0.9, "head_check") < 0.9        # head-check hơi quá tự tin (T = 1,21)
-    assert display_conf(0.5) == pytest.approx(0.5) and display_conf(0.0) < 0.01
+    # configs/calibration.json (v1.0): detector isotonic, head-check temperature – fit trên val
+    assert display_conf(0.6) > 0.6 and display_conf(0.9) > 0.9   # detector thiếu tự tin ở vùng vừa – cao
+    assert 0.3 < display_conf(0.35) < 0.6                        # #51: vùng thấp không còn bị kéo về ~0,18
+    assert display_conf(0.9, "head_check") < 0.9                 # head-check hơi quá tự tin
+    grid = [display_conf(c / 100) for c in range(25, 100)]
+    assert all(a <= b for a, b in zip(grid, grid[1:]))           # đơn điệu: điểm thô cao hơn không hiển thị thấp hơn
+
+
+def test_fit_isotonic_monotone_and_min_block():
+    import numpy as np
+
+    from src.safesight.calibration import fit_isotonic
+
+    rng = np.random.default_rng(0)
+    p = rng.uniform(0.25, 1, 2000)
+    y = (rng.uniform(size=2000) < np.clip(p + 0.1, 0, 1)).astype(float)
+    y[np.argsort(p)[:2]] = 0                                     # 2 mẫu sai ở đầu thấp không được tạo khối riêng
+    xs, ys = fit_isotonic(p, y, min_count=50)
+    assert np.all(np.diff(xs) > 0) and np.all(np.diff(ys) >= 0)
+    assert ys[0] > 0.2 and abs(np.interp(0.6, xs, ys) - 0.7) < 0.08
 
 
 def test_evidence_crop_blurs_heads():

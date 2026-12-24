@@ -156,17 +156,23 @@ def collect(weights: str, data_yaml: str, device=None, imgsz: int = 640, conf: f
     data = check_det_dataset(data_yaml)
     names = [data["names"][i] for i in sorted(data["names"])]
     split = "test" if data.get("test") else "val"
-    img_dir = Path(data[split])
-    lbl_dir = img_dir.parent.parent / "labels" / img_dir.name
+    sources = data[split] if isinstance(data[split], list) else [data[split]]
+    paths = []  # thư mục ảnh, hoặc file .txt liệt kê ảnh (ví dụ val SH17 tách theo nhiếp ảnh gia)
+    for src in map(Path, sources):
+        if src.suffix == ".txt":
+            paths += [Path(line) if Path(line).is_absolute() else src.parent / line
+                      for line in src.read_text(encoding="utf-8").split()]
+        else:
+            paths += list_images(src)
     model = YOLO(weights, task="detect")
     to_data = {}  # chỉ số lớp của mô hình → chỉ số lớp của tập dữ liệu (ghép theo tên)
     imgs, clss, confs, tps, gt_counts = [], [], [], [], []
-    for i, path in enumerate(list_images(img_dir)):
+    for path in paths:
         img = cv2.imread(str(path))
         if img is None:
             continue
         h, w = img.shape[:2]
-        label = lbl_dir / f"{path.stem}.txt"
+        label = path.parent.parent.parent / "labels" / path.parent.name / f"{path.stem}.txt"
         rows = parse_label_file(label, len(names))[0] if label.exists() else []
         g_cls = np.array([r[0] for r in rows], dtype=int)
         g_box = np.array([[(x - bw / 2) * w, (y - bh / 2) * h, (x + bw / 2) * w, (y + bh / 2) * h]
