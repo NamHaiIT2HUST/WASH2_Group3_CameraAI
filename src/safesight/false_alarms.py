@@ -57,6 +57,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--device", default=None)
     ap.add_argument("--min-person", type=float, default=0.0, help="Như detect --min-person")
     ap.add_argument("--head-threshold", type=float, default=0.30, help="Ngưỡng head-check (override)")
+    ap.add_argument("--debounce", nargs=2, type=int, default=[5, 8], metavar=("N", "M"),
+                    help="Lọc theo đợt: cảnh báo khi vi phạm ở N trong M khung liên tiếp (issue #46: thử 8 12)")
     ap.add_argument("--out", default="runs/eval/a6-false-alarms")
     args = ap.parse_args(argv)
 
@@ -79,7 +81,7 @@ def main(argv: list[str] | None = None) -> None:
                        mode="override")
         q = QualityMonitor()
         stats = run(str(v), det, args.zones, machine_running=False, show=False, head_check=hc, quality=q,
-                    min_person_px=args.min_person)
+                    min_person_px=args.min_person, debounce=tuple(args.debounce))
         secs = video_seconds(v)
         n_helmet = sum(a.kind == "missing:helmet" for _, a in stats.alerts)
         n_vest = sum(a.kind == "missing:vest" for _, a in stats.alerts)
@@ -89,7 +91,8 @@ def main(argv: list[str] | None = None) -> None:
                      "vest_ok": vest_ok, "helmet_alarms": n_helmet, "vest_alarms": n_vest,
                      "tracks": sorted({a.track_id for _, a in stats.alerts if a.track_id is not None}),
                      "alerts": [(round(t, 1), a.kind, a.track_id) for t, a in stats.alerts],
-                     "quality_warnings": stats.quality_warnings})
+                     "quality_warnings": stats.quality_warnings,
+                     "fps": round(stats.frames / secs, 1) if secs else None})
         if role == "compliant":
             tot["helmet"][0] += n_helmet
             tot["helmet"][1] += secs
@@ -101,12 +104,20 @@ def main(argv: list[str] | None = None) -> None:
 
     n_comp = sum(x["role"] == "compliant" for x in rows)
     lines = [f"{n_comp} clip người đội mũ bảo hộ · detector `{Path(args.weights).name}` + head-check "
-             f"`{Path(args.head_check).name}` (ngưỡng {args.head_threshold:.2f}), lọc theo đợt 5/8 khung, máy dừng · "
+             f"`{Path(args.head_check).name}` (ngưỡng {args.head_threshold:.2f}), lọc theo đợt "
+             f"{args.debounce[0]}/{args.debounce[1]} khung, máy dừng · "
              f"chiều cao người tối thiểu {args.min_person:.0f} px (thang 640)", ""]
     for kind, text in (("helmet", "Báo nhầm \"thiếu mũ\""), ("vest", "Báo nhầm \"thiếu áo phản quang\"")):
         k, secs = tot[kind]
         r, lo, hi = rate_per_hour(k, secs)
         lines.append(f"- **{text}: {k} đợt trong {secs:.0f} giây → {r:.0f} / giờ [CI 95% Poisson: {lo:.0f}; {hi:.0f}]**")
+    checks = [x for x in rows if x["role"] == "check"]
+    if checks:  # bộ lọc chặt hơn vẫn phải bắt được vi phạm thật
+        lines.append("- Video kiểm tra (bỏ mũ → đội mũ): " + ", ".join(
+            f"{x['video']}: {'có báo thiếu mũ' if x['helmet_alarms'] else 'KHÔNG báo'}" for x in checks))
+    n, fps = args.debounce[0], 25.0
+    lines.append(f"- Độ trễ do bộ lọc: cảnh báo bật sớm nhất sau {n} khung ≈ {n / fps:.2f} giây ở {fps:.0f} FPS "
+                 f"(5/8: {5 / fps:.2f} giây; KPI ≤ 1 giây)")
     lines += ["", "| Video | Vai trò | Giây | Mọi người mặc áo PQ | Báo thiếu mũ | Báo thiếu áo | Số track bị báo | Cảnh báo chất lượng |",
               "|---|---|---|---|---|---|---|---|"]
     for x in rows:
