@@ -2,7 +2,9 @@
 
 > **WASH 2 · Nhóm 3 – Camera AI** · Đề tài tham chiếu: MFG-20 *PPE & Zone Safety Agent*
 
-SafeSight Edge là **hộp camera AI nhỏ (Raspberry Pi 5 + Hailo-8L)** lắp tại khu vực nguy hiểm trong xưởng (máy dập, xe nâng, kho hóa chất). Hệ thống **phát hiện công nhân thiếu đồ bảo hộ** (mũ, áo phản quang, kính, găng) và **người đi vào vùng cấm khi máy đang chạy**, rồi cảnh báo ngay tại chỗ và báo cho cán bộ an toàn. Toàn bộ xử lý diễn ra **trên thiết bị**: video không rời khỏi xưởng, khuôn mặt được làm mờ trước khi lưu bằng chứng.
+SafeSight Edge là **camera AI chạy offline trên thiết bị** (v1.0: CPU laptop, OpenVINO INT8; mục tiêu tiếp theo: Raspberry Pi 5 + Hailo-8L) lắp tại khu vực nguy hiểm trong xưởng (máy dập, xe nâng, kho hóa chất). Hệ thống **phát hiện công nhân thiếu đồ bảo hộ** (v1.0: mũ bảo hộ và áo phản quang; kính, găng chưa đánh giá đủ) và **người đi vào vùng cấm khi máy đang chạy**, rồi cảnh báo ngay tại chỗ và báo cho cán bộ an toàn. Toàn bộ xử lý diễn ra **trên thiết bị**: video không rời khỏi xưởng, khuôn mặt được làm mờ trước khi lưu bằng chứng.
+
+> **v1.0** · [Model card](docs/model_card.md) (phạm vi, kết quả có CI, giới hạn) · [Changelog](CHANGELOG.md) · [Báo cáo kỹ thuật](docs/writeup/writeup.md) · Cài đặt: `bash scripts/setup.sh`
 
 > ⚠️ **Mục đích sử dụng:** hỗ trợ cán bộ an toàn phát hiện nguy cơ sớm. Hệ thống **không thay thế** quy trình an toàn lao động và **không dùng để chấm công, xếp hạng hay xử phạt cá nhân**. Mọi cảnh báo nghiêm trọng đều được người phụ trách xác nhận (human-in-the-loop).
 
@@ -17,7 +19,8 @@ SafeSight Edge là **hộp camera AI nhỏ (Raspberry Pi 5 + Hailo-8L)** lắp t
 ## Cách hoạt động
 
 ```
-Camera → YOLO phát hiện người + đồ bảo hộ (trên Hailo-8L)
+Camera → YOLO26s phát hiện người + đồ bảo hộ (OpenVINO INT8 trên CPU)
+       → Head-check: bộ phân loại vùng đầu kiểm tra lại "có mũ bảo hộ"
        → Theo dõi từng người (tracking) → Gán đồ bảo hộ đúng vị trí cơ thể
        → Đối chiếu luật vùng: vùng nào bắt buộc PPE gì, máy có đang chạy không
        → Lọc báo động giả (N/M khung) → Cảnh báo đèn/còi + thông báo cán bộ an toàn
@@ -32,22 +35,23 @@ Camera → YOLO phát hiện người + đồ bảo hộ (trên Hailo-8L)
 | 2 | **Luật theo vùng & trạng thái máy**: chỉ báo xâm nhập khi máy đang chạy | Giảm báo động giả khi máy dừng để bảo trì |
 | 3 | **Cảnh báo theo đợt vi phạm**: bắt đầu khi vi phạm lặp lại N trong M khung, kết thúc khi vắng mặt liên tục ~2 giây | Một khung hình nhiễu không gây còi giả; mỗi đợt chỉ báo một lần, không báo lặp |
 | 4 | **Riêng tư từ thiết kế**: xử lý trên thiết bị, làm mờ mặt, chỉ lưu sự kiện vi phạm | Tuân thủ Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP |
-| 5 | **Tối ưu edge**: INT8 trên Hailo-8L, đo FPS/độ trễ/kích thước mô hình | Chạy thời gian thực, không cần GPU hay Internet |
+| 5 | **Tối ưu edge**: OpenVINO INT8 (10,5 MB), đo FPS/độ trễ/kích thước mô hình | 21,6 FPS trên CPU laptop, không cần GPU hay Internet |
 | 6 | **Biết nói "không chắc chắn"**: ca mơ hồ chuyển người xem thay vì tự quyết | Không bỏ sót nguy hiểm, không báo bừa |
 
-## KPI nghiệm thu
+## KPI nghiệm thu và kết quả v1.0
 
-| Chỉ số | Mục tiêu |
-|---|---|
-| mAP@0.5 phát hiện người & PPE (tập test) | ≥ 0,70 |
-| Độ nhạy phát hiện vi phạm (thiếu PPE, xâm nhập) | ≥ 0,90 |
-| Độ chính xác cảnh báo (precision) | ≥ 0,85 |
-| Báo động giả | ≤ 2 lần / giờ / camera |
-| Độ trễ từ khi vi phạm đến khi cảnh báo | ≤ 1 giây |
-| Tốc độ | ≥ 15 FPS trên Pi 5 + Hailo-8L; ≥ 5 FPS trên CPU |
-| Độ bền khi thiếu sáng / nhiễu | Suy giảm mAP ≤ 15% |
-| Ổn định | Chạy liên tục 30 phút; tự phục hồi khi mất camera |
-| Riêng tư | 100% ảnh bằng chứng đã làm mờ mặt; 0 video thô rời thiết bị |
+Số liệu trên tập test (CI 95%), chi tiết trong [model card](docs/model_card.md).
+
+| Chỉ số | Mục tiêu | v1.0 | |
+|---|---|---|---|
+| mAP@0.5 người & PPE | ≥ 0,70 | Công trường 0,789 [0,756; 0,825] · nhà máy 0,617 [0,550; 0,712] | ✅ / ❌ |
+| Độ nhạy phát hiện thiếu mũ | ≥ 0,90 | 0,992 [0,988; 0,996] (specificity 0,888) | ✅ |
+| Báo động giả | ≤ 2 lần / giờ / camera | 289 / giờ [144; 517] (video ngắn) | ❌ (#46) |
+| Tốc độ | ≥ 5 FPS trên CPU; ≥ 15 FPS trên Pi 5 | 21,6 FPS CPU · 16,3 FPS khi giới hạn 4 nhân (proxy, chưa đo trên Pi) | ✅ |
+| Độ bền khi thiếu sáng / nhiễu / mờ | Suy giảm mAP ≤ 15% | Đạt ở mức nhẹ – vừa; ảnh nén nặng vẫn kém; có cảnh báo chất lượng ảnh | ⚠️ |
+| Ổn định | Chạy 30 phút; tự phục hồi khi mất camera | 30 phút không sập; tự kết nối lại | ✅ |
+| Riêng tư | 100% ảnh bằng chứng đã làm mờ mặt; 0 video thô rời thiết bị | Test tự động; không lưu video; tự xóa sau 30 ngày | ✅ |
+| Tái lập | Người ngoài chạy demo trong ≤ 15 phút | Chờ peer review | ⏳ |
 
 ## Dữ liệu
 
@@ -151,6 +155,7 @@ Kết quả prototype v0.1 và phân tích lỗi: [docs/experiments/a3-prototype
 Thí nghiệm A4 (v0.2, head-check, MLflow): [docs/experiments/a4-integration.md](docs/experiments/a4-integration.md).
 Benchmark A5 (INT8, độ trễ, ngưỡng, calibration): [docs/benchmark.md](docs/benchmark.md).
 Độ bền, thiên lệch, ổn định A6: [docs/robustness.md](docs/robustness.md) · issue cải tiến: [docs/a6-issues.md](docs/a6-issues.md).
+Mô hình v1.0 (v0.3 + head-check v2): [docs/experiments/p5-v03.md](docs/experiments/p5-v03.md) · [model card](docs/model_card.md) · [Q&A](docs/qa-bank.md).
 
 ## Ví dụ dùng luật an toàn
 
