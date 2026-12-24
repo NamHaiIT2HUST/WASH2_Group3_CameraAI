@@ -113,7 +113,8 @@ def run_one(run: dict, frames: list[np.ndarray], n_warmup: int, zones_path: str,
     detector = Detector(run["weights"], class_map, imgsz=run.get("imgsz", 640), device=device)
     hc = None
     if run.get("head_check"):
-        hc = HeadCheck(HeadClassifier(run["head_check"], device=device), mode=run.get("head_mode", "and"))
+        hc = HeadCheck(HeadClassifier(run["head_check"], device=device), mode=run.get("head_mode", "and"),
+                     threshold=run.get("head_threshold", 0.5))
     h, w = frames[0].shape[:2]
     zones = load_zones(zones_path).scaled(w, h)
     machine = {z.name: True for z in zones}

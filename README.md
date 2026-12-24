@@ -90,9 +90,19 @@ Lệnh tải dữ liệu: xem [docs/ROADMAP.md](docs/ROADMAP.md#9-dữ-liệu--l
 
 Yêu cầu: Python 3.11–3.13, Git, VS Code (khuyên dùng).
 
+**Cài nhanh (1 lệnh, Git Bash / Linux):** tạo `.venv`, cài thư viện, tải trọng số v1.0 từ GitHub Release (kiểm tra SHA-256 với `configs/models.lock.json`), rồi tự kiểm tra.
+
 ```bash
 git clone https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI.git
 cd WASH2_Group3_CameraAI
+bash scripts/setup.sh
+```
+
+Kiểm tra lại bất cứ lúc nào (in OK / lỗi / cách sửa): `python -m src.safesight.selfcheck` (thêm `--no-camera` nếu máy không có webcam).
+
+**Cài thủ công:**
+
+```bash
 python -m venv .venv
 ```
 
@@ -117,12 +127,15 @@ pytest -v
 
 ## Chạy demo & đánh giá
 
-Cần `pip install -r requirements-ml.txt` và trọng số mô hình trong `models/` (không có trong repo).
+Cần `pip install -r requirements-ml.txt` và trọng số mô hình trong `models/` (không có trong repo; tải bằng `python -m src.safesight.release fetch`).
 
 ```bash
-# Demo trên webcam (mặc định models/v0.2-s.pt): [m] bật/tắt máy, [q] thoát.
+# Demo trên webcam, cấu hình v1.0 (v0.3-s + head-check v2, ngưỡng 0,70): [m] bật/tắt máy, [q] thoát.
 # Mỗi đợt vi phạm được ghi vào runs/events/events.db kèm ảnh đã làm mờ đầu.
-python -m src.safesight.detect --source 0 --head-check models/head-check-v2.pt
+python -m src.safesight.detect --source 0
+
+# Máy chỉ có CPU / thiết bị biên: dùng bản OpenVINO INT8
+python -m src.safesight.detect --source 0 --weights models/v0.3-s_int8_openvino_model --head-check models/head-check-v2_int8_openvino_model
 
 # Dashboard (terminal thứ hai): http://127.0.0.1:7860 – cán bộ an toàn xác nhận/bác bỏ, quản lý xem thống kê
 python -m src.safesight.dashboard

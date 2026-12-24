@@ -1,0 +1,16 @@
+{
+  "version": "v1.0.0",
+  "asset": "safesight-models-v1.0.0.zip",
+  "url": "https://github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI/releases/download/v1.0.0/safesight-models-v1.0.0.zip",
+  "sha256": "36c4b82b3a200450c13d4a7f003e314e533f498901f090d737108472e9e90ac2",
+  "files": {
+    "v0.3-s.pt": "32110494b454c0d81c2f2e4f2f1209769693bb7135dd790704a3e37f9d69ea87",
+    "head-check-v2.pt": "c3fe469c46ad35e2072ed9aa629d03749a6074128eef42d0df1682932b56e028",
+    "v0.3-s_int8_openvino_model/metadata.yaml": "63003cda579e1e71a0b7275a6631da0005952c9e3c2fc86b4f144ba684a135ff",
+    "v0.3-s_int8_openvino_model/v0.3-s.bin": "a475dc87ca7c34ac6b68fca891af2cd8565fe264a24aad1c24573de1cd39066a",
+    "v0.3-s_int8_openvino_model/v0.3-s.xml": "aadfa7629c98aa0acc26240ccae316d9e3632fab9d08c899ed6ce0d6414f614a",
+    "head-check-v2_int8_openvino_model/head-check-v2.bin": "eb4c29a7f2dfe5ec134deafa0c66a16354e8fca253183a5b52657f6c090c95a0",
+    "head-check-v2_int8_openvino_model/head-check-v2.xml": "555e94c1c4133c284ccf514988ae112d10c288e69d94880f995684c0311d2aaa",
+    "head-check-v2_int8_openvino_model/metadata.yaml": "74cbc3666ec959d88d19a0cf5e5dcb4cdeea3a8f72401b7ce90def3f5e14d599"
+  }
+}

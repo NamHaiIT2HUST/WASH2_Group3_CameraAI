@@ -1,0 +1,16 @@
+# Benchmark độ trễ v1.0 (ROADMAP 5.2): python -m src.safesight.benchmark --config configs/benchmark-v1.yaml --mlflow
+# Cùng phương pháp A5 (configs/benchmark.yaml), cấu hình v1.0: v0.3-s + head-check v2, override, ngưỡng 0,70.
+# Kiến trúc v0.3-s giống v0.2-s nên độ trễ phải tương đương – lần đo này để xác nhận và lấy số cho model card.
+
+source: data/raw/demo-videos/pexels-5434219.mp4
+n_warmup: 20
+n_measure: 200
+zones: configs/zones.example.yaml
+out: runs/benchmark-v1
+experiment: safesight-v1
+
+runs:
+  - {name: v1-pt-gpu,   format: PyTorch FP32,  device: 0,   head_mode: override, head_threshold: 0.70, weights: models/v0.3-s.pt,                  head_check: models/head-check-v2.pt}
+  - {name: v1-pt-cpu,   format: PyTorch FP32,  device: cpu, head_mode: override, head_threshold: 0.70, weights: models/v0.3-s.pt,                  head_check: models/head-check-v2.pt}
+  - {name: v1-int8-cpu, format: OpenVINO INT8, device: cpu, head_mode: override, head_threshold: 0.70, weights: models/v0.3-s_int8_openvino_model, head_check: models/head-check-v2_int8_openvino_model}
+  - {name: v1-int8-4c,  format: OpenVINO INT8, device: cpu, cores: 4, head_mode: override, head_threshold: 0.70, weights: models/v0.3-s_int8_openvino_model, head_check: models/head-check-v2_int8_openvino_model}

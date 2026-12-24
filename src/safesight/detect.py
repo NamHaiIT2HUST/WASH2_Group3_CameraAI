@@ -1,6 +1,7 @@
 """Demo thời gian thực: camera / video → phát hiện PPE → luật an toàn → cảnh báo trên màn hình.
 
-    python -m src.safesight.detect --source 0 --head-check models/head-check-v2.pt
+    python -m src.safesight.detect --source 0            # cấu hình v1.0: v0.3-s + head-check v2, ngưỡng 0,70
+    python -m src.safesight.detect --source 0 --weights models/v0.3-s_int8_openvino_model --head-check models/head-check-v2_int8_openvino_model
     python -m src.safesight.detect --source video.mp4 --save runs/demo/out.mp4
 
 Mỗi đợt vi phạm được ghi vào nhật ký `runs/events/events.db` kèm ảnh bằng chứng đã làm mờ đầu
@@ -252,7 +253,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--machine-schedule", type=float, default=None, metavar="GIÂY",
                     help="Tự đổi trạng thái máy mỗi GIÂY giây theo thời gian video (dừng → chạy → dừng ...), dùng cho demo")
     ap.add_argument("--no-blur", action="store_true", help="Không làm mờ vùng đầu (chỉ dùng khi gỡ lỗi)")
-    ap.add_argument("--head-check", default=None, metavar="WEIGHTS", help="Bật kiểm tra lại vùng đầu bằng bộ phân loại (.pt)")
+    ap.add_argument("--head-check", default="models/head-check-v2.pt", metavar="WEIGHTS",
+                    help="Bộ phân loại kiểm tra lại vùng đầu (.pt / OpenVINO); 'none' = tắt, chỉ dùng detector")
     # Mặc định = cấu hình v1.0 chọn trên val theo tiêu chí định trước ở A5 (tối đa specificity với sensitivity ≥ 0,95):
     # v0.3-s + head-check v2, ngưỡng 0,70 (docs/experiments/p5-v03.md mục 4). Cấu hình A5 cũ: v0.2-s + head-check v1, 0,30.
     ap.add_argument("--head-threshold", type=float, default=0.70, help="Xác suất có mũ tối thiểu để coi là đội mũ bảo hộ")
@@ -279,6 +281,8 @@ def main(argv: list[str] | None = None) -> None:
         class_map = load_class_map(args.classes, args.dataset)
         detector = Detector(args.weights, class_map, conf=args.conf, imgsz=args.imgsz, device=args.device)
         head_check = None
+        if args.head_check.lower() == "none":
+            args.head_check = None
         if args.head_check:
             from .head_check import HeadCheck, HeadClassifier
 
