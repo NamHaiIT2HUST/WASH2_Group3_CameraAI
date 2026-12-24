@@ -679,7 +679,7 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
   - so **ghép cặp** v0.3 với v0.2 trên cùng ảnh.
   - Bộ test biến đổi dùng **cùng họ** biến đổi với dữ liệu huấn luyện, nên thêm 1 điều kiện **chưa thấy khi huấn luyện** (sương mù / giảm tương phản) để kiểm tra tổng quát hóa.
 - [x] **#53 – chọn ngưỡng cuối:** 0,70 (duy nhất đạt sensitivity ≥ 0,95 trên val); chạy `thresholds.py` cho v0.3 với cả hai tiêu chí, chọn theo báo nhầm đo trên video, ghi lý do.
-- [ ] **#52 – sửa nhãn SH17-test:** sửa các đầu "không mũ" mà thật ra có mũ (đã xem ở A6), báo cáo cả số cũ và số mới.
+- [x] **#52 – sửa nhãn SH17-test** (`docs/experiments/p5-issues.md`; cùng đợt: #51 isotonic, #49, #54 timeout camera IP, #50 dữ liệu head-check v3): sửa các đầu "không mũ" mà thật ra có mũ (đã xem ở A6), báo cáo cả số cũ và số mới.
 - [ ] **Đóng ≥ 3 issue** trước Demo Day bằng PR ghi `Closes #…` (yêu cầu dry-run). Dự kiến: #47, #48, #53, có thể thêm #52.
 - [x] Quyết định mô hình mặc định của v1.0: **v0.3-s + head-check v2, ngưỡng 0,70** (bỏ sót 47 → 18, mũ thường 15,6% → 2,1%; giá: mAP SH17 −0,02, mũ tối kém hơn, báo nhầm vẫn cao)
 

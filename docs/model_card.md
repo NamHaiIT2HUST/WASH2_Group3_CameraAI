@@ -29,7 +29,7 @@
 | Kết hợp | Chế độ `override`: kết luận "có mũ" do head-check quyết định, với **ngưỡng 0,70** trên xác suất có mũ (đã bỏ phiếu theo track qua 8 khung). Người cao < 80 px (thang 640) không được kiểm tra đồ bảo hộ, nhưng luật vùng cấm vẫn áp dụng |
 | Theo dõi và luật | ByteTrack gán ID theo khung hình; đồ bảo hộ được gán theo vùng cơ thể. Một đợt vi phạm chỉ báo khi xuất hiện ở 5 / 8 khung liên tiếp và kết thúc sau 2 giây không còn vi phạm |
 | Định dạng phát hành | PyTorch (`v0.3-s.pt` 20,3 MB, `head-check-v2.pt` 3,2 MB) và OpenVINO INT8 (10,5 MB + head-check), SHA-256 trong `configs/models.lock.json` |
-| Độ tin cậy hiển thị | Temperature scaling: detector T = 0,40, head-check T = 1,21. **T của head-check được fit trên bản v1, chưa fit lại cho v2** |
+| Độ tin cậy hiển thị | Detector: hiệu chỉnh **isotonic** fit trên val (ECE 0,085 → 0,020). Head-check v2: temperature T = 2,03 fit trên val. Bảng trong `configs/calibration.json`; chỉ ảnh hưởng con số hiển thị, không đổi quyết định ([p5-issues.md](experiments/p5-issues.md) mục 2) |
 | Phiên bản | v1.0.0 (01/2027). Lịch sử: v0.1 (A3, chỉ công trường) → v0.2 (A4, thêm nhà máy) → v0.3 (Phase 5, tăng cường biến đổi) |
 | Người phát triển | Nguyễn Đào Nam Hải – WASH 2 · Nhóm 3 – Camera AI (dự án học tập) |
 
@@ -95,6 +95,8 @@ Nhóm che đầu nhạy cảm (khăn trùm đầu) chỉ được báo cáo **t�
 | **Thiếu mũ** theo đầu, SH17-test (2.346 đầu) | sensitivity **0,992** [0,988; 0,996] · specificity **0,888** [0,832; 0,941] · bỏ sót 18 · báo nhầm 12 | Độ nhạy ≥ 0,90 ✅ |
 | INT8 so với PyTorch | Δ mAP50 −0,004 [−0,013; +0,008] (SH17), −0,005 [−0,011; +0,002] (Construction-PPE) | Không khác biệt có ý nghĩa |
 
+**Nhãn đã sửa (#52):** 11 đầu "không mũ" thật ra đang đội mũ bảo hộ đã được sửa ([danh sách](../configs/data/sh17-test-label-fixes.csv)). Với nhãn đã sửa, sensitivity là 0,995 [0,991; 0,997] và specificity **0,856** [0,796; 0,914] (bỏ sót 12, báo nhầm 17). Nhãn nhiễu đã làm số báo nhầm trông thấp hơn thực tế.
+
 Chỉ số thiếu mũ được đo với vị trí đầu lấy từ nhãn (oracle). Nó đo khả năng phân loại mũ, **không** gồm việc phát hiện người: tỷ lệ tìm thấy người trên ảnh gốc là 0,869.
 
 ### 5.2 Theo nhóm con và điều kiện
@@ -154,11 +156,11 @@ Báo động giả được đo trên video ngắn, cầm tay, chất lượng t
 1. **Báo động giả vượt KPI khoảng 100 lần.** Đây là lý do chính khiến v1.0 chỉ phù hợp cho thử nghiệm có người theo dõi.
 2. **Chưa có dữ liệu camera nhà máy thật.** Mọi ảnh test là ảnh Pexels; SH17-test chỉ khác nhiếp ảnh gia, không khác thiết bị.
 3. **Mũ tối màu** hay bị coi là không đội mũ: nhận đúng 0,769, chỉ có 26 mẫu (#50).
-4. **Người cao < 80 px không được kiểm tra đồ bảo hộ** (khoảng 4,7% vi phạm trong SH17-test ở rất xa).
+4. **Người cao < 80 px không được kiểm tra đồ bảo hộ** (khoảng 4,7% vi phạm trong SH17-test ở rất xa). Với đầu < 24 px, sensitivity trên val chỉ là 0,891 (46 mẫu).
 5. **Độ phân giải thấp + nén nặng** (240 px, JPEG 8) vẫn làm mất 26% số người phát hiện được. Tăng cường chỉ giúp với kiểu biến đổi đã học; ở sương mù, mô hình kém hơn v0.2 một chút (−0,03 mAP).
 6. **Áo phản quang trên ảnh nhà máy** gần như chưa được đánh giá: AP 0,29 với rất ít mẫu.
 7. Mỗi cấu hình chỉ huấn luyện một lần, chưa đo dao động giữa các lần huấn luyện. Độ trễ "Pi 5" là proxy trên laptop.
-8. T hiển thị của head-check v2 chưa được hiệu chỉnh lại.
+8. Độ tin cậy hiển thị đã được hiệu chỉnh trên val, nhưng chỉ bằng ảnh Pexels; với camera thật cần fit lại.
 9. Thử nghiệm người dùng: *đang chờ (03–06/01), xem robustness.md mục 6*.
 
 **Khuyến nghị khi triển khai thử:**

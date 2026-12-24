@@ -57,7 +57,7 @@ Giám sát đồ bảo hộ bằng mắt người tốn công và không liên t
 - Val được tách theo nhiếp ảnh gia từ phần train.
 - **SH17-test không được dùng để chọn bất cứ thứ gì**, kể cả ngưỡng và cấu hình.
 
-**Chất lượng nhãn.** Kiểm tra tay ở A6 cho thấy khoảng 5% đầu "không mũ" trong SH17-test thật ra đang đội mũ bảo hộ. Các ca này được giữ nguyên và báo cáo riêng, không sửa tập test theo ý mình.
+**Chất lượng nhãn.** Mình xem toàn bộ 69 đầu "không mũ" mà ít nhất một cấu hình nói "có mũ", và sửa 11 ca nhìn rõ vỏ mũ bảo hộ (ca không chắc giữ nguyên). Kết quả được báo cáo với cả nhãn gốc lẫn nhãn đã sửa. Với nhãn đã sửa, specificity của v1.0 giảm từ 0,888 xuống 0,856: nhãn nhiễu đã che bớt báo nhầm.
 
 ## 3. Mô hình
 
@@ -76,7 +76,7 @@ Giám sát đồ bảo hộ bằng mắt người tốn công và không liên t
 - Với v0.3 + head-check v2, **chỉ ngưỡng 0,70 đạt tiêu chí** (val sensitivity 0,954).
 - Người cao dưới 80 px (thang 640) không được kiểm tra đồ bảo hộ, vì head-check không tin cậy ở kích thước này. Luật vùng cấm vẫn áp dụng với họ.
 
-**Độ tin cậy hiển thị.** Temperature scaling fit trên val: detector T = 0,40, vì detector thiếu tự tin (ECE 0,088 → 0,049); head-check T = 1,21.
+**Độ tin cậy hiển thị.** Fit trên val. Detector thiếu tự tin ở vùng cao nhưng gần đúng ở vùng thấp, nên temperature scaling một tham số kéo vùng thấp xuống quá mức (0,35 → 0,18). v1.0 dùng **isotonic**: ECE trên test 0,085 → 0,020, so với temperature 0,031. Head-check dùng temperature, T = 2,03.
 
 ## 4. Phương pháp đánh giá
 
