@@ -371,12 +371,14 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--detector", default="models/v0.2-s.pt")
     ap.add_argument("--head", default="models/head-check.pt")
     ap.add_argument("--images", default="data/raw/sh17-cppe/images/test")
-    ap.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=CONDITIONS + EXTRA_CONDITIONS)
+    ap.add_argument("--conditions", nargs="*", default=list(CONDITIONS), choices=CONDITIONS + EXTRA_CONDITIONS,
+                    help="Bỏ trống (`--conditions`) = chỉ ảnh gốc")
     ap.add_argument("--device", default=None)
     ap.add_argument("--n-boot", type=int, default=1000)
     ap.add_argument("--limit", type=int, default=None, help="Chỉ dùng N ảnh đầu (chạy thử)")
     ap.add_argument("--out", default="runs/eval/a6-robustness")
-    ap.add_argument("--figures", default="docs/experiments/img")
+    ap.add_argument("--figures", default=None,
+                    help="Thư mục lưu hình (mặc định: --out). Báo cáo A6 dùng docs/experiments/img")
     ap.add_argument("--mlflow", action="store_true")
     ap.add_argument("--experiment", default="safesight-a6")
     ap.add_argument("--compare", default=None, help="Thư mục kết quả của mô hình cũ → bảng Δ ghép cặp (không chạy mô hình)")
@@ -390,7 +392,8 @@ def main(argv: list[str] | None = None) -> None:
     from .data.dataset_stats import list_images
     from .metrics import Predictions
 
-    out, figs = Path(args.out), Path(args.figures)
+    out = Path(args.out)
+    figs = Path(args.figures) if args.figures else out  # không ghi đè hình của báo cáo khi đo mô hình khác
     out.mkdir(parents=True, exist_ok=True)
     images = sorted(list_images(Path(args.images)))[: args.limit]
     sets = {}

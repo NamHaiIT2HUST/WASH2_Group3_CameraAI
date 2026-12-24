@@ -264,7 +264,7 @@ Chi tiết từng clip (ngưỡng 80 px):
 ## 9. Tái lập
 
 ```bash
-python -m src.safesight.robustness --device 0 --out runs/eval/a6-robustness --mlflow
+python -m src.safesight.robustness --device 0 --out runs/eval/a6-robustness --figures docs/experiments/img --mlflow
 python -m src.safesight.quality calibrate --limit 400
 python -m src.safesight.subgroups sheets      # ảnh lưới để gán nhãn (chỉ dùng nội bộ)
 python -m src.safesight.subgroups analyse
