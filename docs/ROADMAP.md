@@ -689,12 +689,12 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 
 ### 5.2 Feature freeze (10/01) & đóng gói
 - [ ] Từ 10/01 chỉ sửa lỗi, không thêm tính năng
-- [ ] `scripts/setup.sh` (Git Bash / Linux): tạo venv, cài `requirements-ml.txt`, tải trọng số từ GitHub Release, chạy kiểm tra nhanh
-- [ ] Lệnh `python -m src.safesight.selfcheck`:
+- [x] `scripts/setup.sh` (Git Bash / Linux): tạo venv, cài `requirements-ml.txt`, tải trọng số từ GitHub Release, chạy kiểm tra nhanh
+- [x] Lệnh `python -m src.safesight.selfcheck`:
   - kiểm tra môi trường (Python, OpenCV có GUI, webcam, trọng số, OpenVINO),
   - chạy pipeline trên 1 video mẫu,
   - in "OK / lỗi gì / sửa thế nào"
-- [ ] Trọng số v1.0 (OpenVINO INT8 + PyTorch) đính kèm GitHub Release, kèm SHA-256, không commit
+- [ ] Trọng số v1.0 (OpenVINO INT8 + PyTorch) đính kèm GitHub Release, kèm SHA-256, không commit – công cụ `release.py pack / fetch / verify` xong, mã băm trong `configs/models.lock.json`
 - [ ] (Nếu có Pi) systemd service tự chạy khi khởi động, tự khởi động lại khi lỗi
 
 ### 5.3 Tài liệu A7

@@ -192,3 +192,52 @@ python -m src.safesight.calibration
 ```
 
 Hiệu ghép cặp ở mục 2: `src.safesight.metrics.paired_difference` trên các file `runs/eval/a5-accuracy/*.npz`.
+
+## 9. Cập nhật v1.0 (Phase 5): v0.3-s + head-check v2
+
+Cấu hình v1.0 chọn ở [p5-v03.md](experiments/p5-v03.md): **v0.3-s + head-check v2, override, ngưỡng 0,70**. Đo lại bằng đúng phương pháp mục 2–4. INT8 được hiệu chuẩn trên val: detector dùng `cppe-sh17.yaml`, head-check dùng `head-crops-v2`.
+
+**Độ chính xác INT8 so với PyTorch** (hiệu ghép cặp, CI 95% bootstrap theo ảnh):
+
+| Tập | mAP50 PyTorch | mAP50 INT8 | **Δ INT8 − PyTorch** [CI] |
+|---|---|---|---|
+| SH17 (1.644 ảnh) | 0,617 [0,550; 0,712] | 0,614 [0,548; 0,709] | −0,004 [−0,013; +0,008] |
+| Construction-PPE val (200 ảnh) | 0,789 [0,756; 0,825] | 0,784 [0,751; 0,821] | −0,005 [−0,011; +0,002] |
+
+Head-check v2 INT8, cùng cấu hình đã chọn trên SH17-test (2.346 đầu):
+
+| Head-check v2 | Sensitivity [CI] | Specificity [CI] | Bỏ sót | Báo nhầm |
+|---|---|---|---|---|
+| PyTorch | 0,992 [0,988; 0,996] | 0,888 [0,832; 0,941] | 18 | 12 |
+| OpenVINO INT8 | 0,993 [0,990; 0,996] | 0,888 [0,831; 0,946] | 15 | 12 |
+
+→ Lượng tử hóa INT8 **không làm giảm độ chính xác có ý nghĩa**, giống kết luận ở A5.
+
+**Độ trễ end-to-end** (`configs/benchmark-v1.yaml`, cùng video và cùng máy như mục 3, gồm cả head-check):
+
+| Cấu hình v1.0 | Thiết bị | MB | **p50 (ms)** | **p95 (ms)** | **FPS** | Detector p50 | Head-check p50 | Vẽ p50 | v0.2-s cùng cấu hình (A5), FPS |
+|---|---|---|---|---|---|---|---|---|---|
+| PyTorch | GPU | 20,3 | 31,0 | 34,6 | 32,5 | 16,1 | 6,9 | 7,1 | 31,5 |
+| PyTorch | CPU 12 luồng | 20,3 | 78,0 | 85,1 | 12,8 | 62,3 | 7,0 | 8,6 | 11,9 |
+| **OpenVINO INT8** | CPU 12 luồng | 10,5 | **40,2** | 66,3 | **21,6** | 30,4 | 2,5 | 6,0 | 22,1 |
+| **OpenVINO INT8** | **CPU 4 nhân** (proxy Pi 5) | 10,5 | **60,3** | 69,8 | **16,3** | 50,8 | 2,6 | 5,7 | 14,9 |
+
+→ v0.3-s có cùng kiến trúc với v0.2-s nên độ trễ không đổi (chênh lệch nằm trong dao động giữa các lần đo).
+
+**Cấu hình phát hành v1.0:**
+- **PyTorch** (`v0.3-s.pt`, `head-check-v2.pt`): dùng cho laptop có GPU.
+- **OpenVINO INT8** (`*_int8_openvino_model`): dùng cho CPU và thiết bị biên, khoảng 16 FPS trên proxy 4 nhân.
+- Cả hai được đóng trong `safesight-models-v1.0.0.zip`. SHA-256 nằm trong `configs/models.lock.json`; người dùng tải và kiểm tra bằng `python -m src.safesight.release fetch`.
+
+**Ghi chú:**
+- Muốn đạt ≥ 25 FPS trên 4 nhân thì phải dùng v0.2-n (32 FPS, mục 3). Đổi lại là mAP thấp hơn và không có cải thiện độ bền của v0.3. Bản v0.3-n chưa được huấn luyện; đây là hướng sau v1.0.
+- Tái lập:
+
+```bash
+python -m src.safesight.export --weights models/v0.3-s.pt --formats openvino-int8
+python -m src.safesight.export --weights models/head-check-v2.pt --formats openvino-int8 --data data/raw/head-crops-v2 --imgsz 128
+python -m src.safesight.metrics --weights models/v0.3-s_int8_openvino_model --data configs/data/sh17-cppe.yaml configs/data/construction-ppe.yaml --device cpu --out runs/eval/a5-accuracy --mlflow
+python -m src.safesight.thresholds --detector models/v0.3-s.pt --head models/head-check-v2.pt --head-int8 models/head-check-v2_int8_openvino_model --device 0 --out runs/eval/p5-thresholds-int8
+python -m src.safesight.benchmark --config configs/benchmark-v1.yaml --mlflow
+python -m src.safesight.release pack
+```
