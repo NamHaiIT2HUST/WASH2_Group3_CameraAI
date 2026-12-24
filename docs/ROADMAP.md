@@ -666,22 +666,22 @@ yolo detect train data=configs/data/construction-ppe.yaml model=yolo26s.pt epoch
 **Chiến lược:** làm v0.3 **trước**, trong lúc chờ user test (03–06/01). A7 chấm "model card trung thực" và "write-up đủ kết quả + CI", nên các số đo của v0.3 phải xong trước khoảng 12/01.
 
 ### 5.0 Mô hình v0.3 – đóng các issue P1 (24/12 – 08/01)
-- [ ] **#47 – độ bền:** `data/make_aug.py` tạo bản sao đã biến đổi của khoảng 50% ảnh train.
+- [x] **#47 – độ bền:** `data/make_aug.py` tạo bản sao đã biến đổi của khoảng 50% ảnh train.
   - Mỗi ảnh nhận **một** biến đổi ngẫu nhiên, mức **liên tục** rộng hơn bộ test: độ phân giải thấp + JPEG, nhiễu, mờ, thiếu sáng.
   - Seed khác với bộ test A6.
   - Huấn luyện v0.3-s từ v0.2-s; chọn mô hình trên val **sạch** để không đánh đổi ảnh tốt.
-- [ ] **#48 – mũ thường:** khai thác **mẫu âm khó**.
+- [x] **#48 – mũ thường:** khai thác **mẫu âm khó**.
   - Lấy các đầu `no_helmet` của SH17-train mà head-check hiện tại cho xác suất có mũ cao.
   - Mình xem ảnh lưới để loại các ca là mũ bảo hộ thật (lỗi nhãn), rồi đưa phần còn lại vào lớp `no_helmet`.
   - Huấn luyện head-check v2.
-- [ ] **Đo lại bằng đúng công cụ A6:**
+- [x] **Đo lại bằng đúng công cụ A6:** (`docs/experiments/p5-v03.md`)
   - `robustness.py`, `subgroups.py analyse`, `false_alarms.py`, `metrics.py`;
   - so **ghép cặp** v0.3 với v0.2 trên cùng ảnh.
   - Bộ test biến đổi dùng **cùng họ** biến đổi với dữ liệu huấn luyện, nên thêm 1 điều kiện **chưa thấy khi huấn luyện** (sương mù / giảm tương phản) để kiểm tra tổng quát hóa.
-- [ ] **#53 – chọn ngưỡng cuối:** chạy `thresholds.py` cho v0.3 với cả hai tiêu chí, chọn theo báo nhầm đo trên video, ghi lý do.
+- [x] **#53 – chọn ngưỡng cuối:** 0,70 (duy nhất đạt sensitivity ≥ 0,95 trên val); chạy `thresholds.py` cho v0.3 với cả hai tiêu chí, chọn theo báo nhầm đo trên video, ghi lý do.
 - [ ] **#52 – sửa nhãn SH17-test:** sửa các đầu "không mũ" mà thật ra có mũ (đã xem ở A6), báo cáo cả số cũ và số mới.
 - [ ] **Đóng ≥ 3 issue** trước Demo Day bằng PR ghi `Closes #…` (yêu cầu dry-run). Dự kiến: #47, #48, #53, có thể thêm #52.
-- [ ] Quyết định mô hình mặc định của v1.0: v0.3 nếu thắng có ý nghĩa, ngược lại giữ v0.2 và ghi rõ lý do.
+- [x] Quyết định mô hình mặc định của v1.0: **v0.3-s + head-check v2, ngưỡng 0,70** (bỏ sót 47 → 18, mũ thường 15,6% → 2,1%; giá: mAP SH17 −0,02, mũ tối kém hơn, báo nhầm vẫn cao)
 
 ### 5.1 Hoàn thiện A6 (song song, hạn 09/01)
 - [ ] Kiểm tra 26 nhãn loại che đầu (`spotcheck.csv`) → mức đồng thuận giữa 2 người gán nhãn

@@ -122,7 +122,7 @@ Cần `pip install -r requirements-ml.txt` và trọng số mô hình trong `mod
 ```bash
 # Demo trên webcam (mặc định models/v0.2-s.pt): [m] bật/tắt máy, [q] thoát.
 # Mỗi đợt vi phạm được ghi vào runs/events/events.db kèm ảnh đã làm mờ đầu.
-python -m src.safesight.detect --source 0 --head-check models/head-check.pt
+python -m src.safesight.detect --source 0 --head-check models/head-check-v2.pt
 
 # Dashboard (terminal thứ hai): http://127.0.0.1:7860 – cán bộ an toàn xác nhận/bác bỏ, quản lý xem thống kê
 python -m src.safesight.dashboard

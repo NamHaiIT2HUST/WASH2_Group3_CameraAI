@@ -56,6 +56,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--zones", default="configs/zones.example.yaml")
     ap.add_argument("--device", default=None)
     ap.add_argument("--min-person", type=float, default=0.0, help="Như detect --min-person")
+    ap.add_argument("--head-threshold", type=float, default=0.30, help="Ngưỡng head-check (override)")
     ap.add_argument("--out", default="runs/eval/a6-false-alarms")
     args = ap.parse_args(argv)
 
@@ -74,7 +75,8 @@ def main(argv: list[str] | None = None) -> None:
     for v in videos:
         # Mỗi video một detector / tracker / head-check mới: track_id và bỏ phiếu không lan sang video khác
         det = Detector(args.weights, class_map, device=args.device)
-        hc = HeadCheck(HeadClassifier(args.head_check, device=args.device), threshold=0.30, mode="override")
+        hc = HeadCheck(HeadClassifier(args.head_check, device=args.device), threshold=args.head_threshold,
+                       mode="override")
         q = QualityMonitor()
         stats = run(str(v), det, args.zones, machine_running=False, show=False, head_check=hc, quality=q,
                     min_person_px=args.min_person)
@@ -98,8 +100,9 @@ def main(argv: list[str] | None = None) -> None:
               f"{'' if vest_ok else ' (có người không mặc áo – thiếu áo là cảnh báo đúng)'}", flush=True)
 
     n_comp = sum(x["role"] == "compliant" for x in rows)
-    lines = [f"{n_comp} clip người đội mũ bảo hộ · cấu hình mặc định sau A5 (v0.2-s + head-check 0,30), "
-             f"lọc theo đợt 5/8 khung, máy dừng · chiều cao người tối thiểu {args.min_person:.0f} px (thang 640)", ""]
+    lines = [f"{n_comp} clip người đội mũ bảo hộ · detector `{Path(args.weights).name}` + head-check "
+             f"`{Path(args.head_check).name}` (ngưỡng {args.head_threshold:.2f}), lọc theo đợt 5/8 khung, máy dừng · "
+             f"chiều cao người tối thiểu {args.min_person:.0f} px (thang 640)", ""]
     for kind, text in (("helmet", "Báo nhầm \"thiếu mũ\""), ("vest", "Báo nhầm \"thiếu áo phản quang\"")):
         k, secs = tot[kind]
         r, lo, hi = rate_per_hour(k, secs)
