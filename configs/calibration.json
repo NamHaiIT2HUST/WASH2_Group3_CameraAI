@@ -53,7 +53,7 @@
   },
   "head_check": {
     "method": "temperature",
-    "T": 2.028,
-    "fit_on": "runs/eval/p5-thresholds-int8"
+    "T": 1.354,
+    "fit_on": "runs/eval/p5-thresholds-v3"
   }
 }

@@ -1,7 +1,7 @@
 """Demo thời gian thực: camera / video → phát hiện PPE → luật an toàn → cảnh báo trên màn hình.
 
-    python -m src.safesight.detect --source 0            # cấu hình v1.0: v0.3-s + head-check v2, ngưỡng 0,70
-    python -m src.safesight.detect --source 0 --weights models/v0.3-s_int8_openvino_model --head-check models/head-check-v2_int8_openvino_model
+    python -m src.safesight.detect --source 0            # cấu hình v1.0: v0.3-s + head-check v3, ngưỡng 0,50
+    python -m src.safesight.detect --source 0 --weights models/v0.3-s_int8_openvino_model --head-check models/head-check-v3_int8_openvino_model
     python -m src.safesight.detect --source video.mp4 --save runs/demo/out.mp4
 
 Mỗi đợt vi phạm được ghi vào nhật ký `runs/events/events.db` kèm ảnh bằng chứng đã làm mờ đầu
@@ -253,11 +253,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--machine-schedule", type=float, default=None, metavar="GIÂY",
                     help="Tự đổi trạng thái máy mỗi GIÂY giây theo thời gian video (dừng → chạy → dừng ...), dùng cho demo")
     ap.add_argument("--no-blur", action="store_true", help="Không làm mờ vùng đầu (chỉ dùng khi gỡ lỗi)")
-    ap.add_argument("--head-check", default="models/head-check-v2.pt", metavar="WEIGHTS",
+    ap.add_argument("--head-check", default="models/head-check-v3.pt", metavar="WEIGHTS",
                     help="Bộ phân loại kiểm tra lại vùng đầu (.pt / OpenVINO); 'none' = tắt, chỉ dùng detector")
     # Mặc định = cấu hình v1.0 chọn trên val theo tiêu chí định trước ở A5 (tối đa specificity với sensitivity ≥ 0,95):
-    # v0.3-s + head-check v2, ngưỡng 0,70 (docs/experiments/p5-v03.md mục 4). Cấu hình A5 cũ: v0.2-s + head-check v1, 0,30.
-    ap.add_argument("--head-threshold", type=float, default=0.70, help="Xác suất có mũ tối thiểu để coi là đội mũ bảo hộ")
+    # v0.3-s + head-check v3, ngưỡng 0,50 (docs/experiments/p5-issues.md mục 5; v2 + 0,70 ở p5-v03.md). A5: v0.2-s + v1, 0,30.
+    ap.add_argument("--head-threshold", type=float, default=0.50, help="Xác suất có mũ tối thiểu để coi là đội mũ bảo hộ")
     ap.add_argument("--head-mode", choices=["and", "or", "override"], default="override",
                     help="Kết hợp với detector: and = cả hai đồng ý mới là có mũ (ưu tiên an toàn), "
                          "or = một bên nói có là đủ (ít báo nhầm), override = chỉ dùng head-check")
