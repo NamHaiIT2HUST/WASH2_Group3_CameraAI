@@ -25,7 +25,7 @@ Cán bộ an toàn lao động. Mọi cảnh báo ở trạng thái "mới"; ng�
 **4. Mô hình chính xác đến đâu?**
 - Trên ảnh công trường: mAP50 **0,789** [0,756; 0,825].
 - Trên ảnh nhà máy, với nhiếp ảnh gia chưa thấy khi huấn luyện: **0,617** [0,550; 0,712], chưa đạt KPI 0,70.
-- Riêng việc nhận ra người thiếu mũ: sensitivity **0,992** [0,988; 0,996], specificity **0,888**.
+- Riêng việc nhận ra người thiếu mũ: sensitivity **0,987** [0,980; 0,992], specificity **0,897**.
 
 *(model card 5.1)*
 
@@ -37,12 +37,12 @@ Cán bộ an toàn lao động. Mọi cảnh báo ở trạng thái "mới"; ng�
 
 *(a3-prototype 2.2)*
 
-**6. Tại sao chọn ngưỡng 0,70 mà không phải 0,5 như mặc định?**
-Tiêu chí được **đặt trước** từ A5: lấy specificity cao nhất trong các cấu hình đạt sensitivity ≥ 0,95 trên val. Với mô hình v1.0, chỉ ngưỡng 0,70 đạt (0,954). Trên test, số ca bỏ sót giảm **47 → 18** so với cấu hình cũ, còn số ca báo nhầm tăng 8 → 12. *(p5-v03 mục 4)*
+**6. Ngưỡng 0,50 được chọn thế nào?**
+Tiêu chí được **đặt trước** từ A5: lấy specificity cao nhất trong các cấu hình đạt sensitivity ≥ 0,95 trên val. Với head-check v3, tiêu chí này chọn ra ngưỡng 0,50 (val sensitivity 0,954). Trên test, số ca bỏ sót giảm **47 → 30** so với cấu hình A5, số ca báo nhầm 8 → 11. Ngưỡng không được chỉnh theo kết quả test. *(p5-issues mục 5)*
 
 **7. Vì sao cần head-check? Detector không đủ sao?**
 - Ở A3, 50% số lỗi lớp `helmet` là do detector coi mũ thường và khăn trùm là mũ bảo hộ.
-- Head-check v2 hạ tỷ lệ bỏ sót người đội mũ thường từ **15,6% xuống 2,1%**. Riêng detector v0.3 vẫn để sót 15,5%.
+- Head-check hạ tỷ lệ bỏ sót người đội mũ thường từ **15,6% xuống 5,0%** (bản v2 đạt 2,1%). Nếu chỉ dùng detector v0.3 thì vẫn để sót 15,5%.
 - Em cũng thừa nhận: ở A4, phần lớn cải thiện ban đầu đến từ **dữ liệu đúng miền**, không phải từ kiến trúc hai tầng.
 
 *(a4 tóm tắt; p5-v03 mục 3)*
@@ -50,7 +50,7 @@ Tiêu chí được **đặt trước** từ A5: lấy specificity cao nhất tr
 ## C. Báo động giả và độ bền
 
 **8. Báo động giả bao nhiêu? Có dùng được thật không?**
-**Đây là điểm yếu lớn nhất.** Thiếu mũ khoảng **289 lần / giờ** [144; 517] trên 137 giây video người tuân thủ, trong khi KPI là ≤ 2. Vì vậy v1.0 chỉ phù hợp để **thử nghiệm có người theo dõi**. Việc cần làm tiếp:
+**Đây là điểm yếu lớn nhất.** Thiếu mũ khoảng **368 lần / giờ** [201; 617] trên 137 giây video người tuân thủ, trong khi KPI là ≤ 2. Vì vậy v1.0 chỉ phù hợp để **thử nghiệm có người theo dõi**. Việc cần làm tiếp:
 - Đo trên video camera cố định dài.
 - Thêm bước xác minh các ca mơ hồ (issue #46).
 
@@ -78,10 +78,10 @@ Hệ thống đã chạy liên tục 30 phút không sập, ở 33 FPS. Bài tes
 
 **12. Có nhóm nào bị bảo vệ kém hơn không?**
 Có:
-- **Mũ tối màu**: tỷ lệ nhận đúng 0,769, so với 0,961 ở mũ sáng. Nhóm này **xấu đi** khi đổi sang ngưỡng 0,70.
-- **Người ở rất xa** (cao < 80 px): không được kiểm tra đồ bảo hộ.
+- **Mũ tối màu**: với head-check v2, tỷ lệ nhận đúng chỉ 0,769. Head-check v3 nâng lên **0,923** (mũ sáng 0,953), nhưng đổi lại bỏ sót tổng nhiều hơn (18 → 30) và mũ thường bị bỏ sót 5,0% (v2: 2,1%). Em chọn v3 theo tiêu chí đặt trước.
+- **Người ở rất xa** (cao < 80 px): không được kiểm tra đồ bảo hộ. Đầu < 24 px: sensitivity 0,925.
 
-Cả hai được ghi trong model card và có issue theo dõi (#50, #49).
+Cả hai được ghi trong model card (#50, #49).
 
 **13. Quyền riêng tư của công nhân được bảo vệ thế nào?**
 - Xử lý ngay trên thiết bị, **không gửi lên cloud**, không lưu video.
