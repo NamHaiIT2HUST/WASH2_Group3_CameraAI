@@ -1,6 +1,6 @@
 # Phase 5 – Xử lý các issue còn mở (#46, #49, #50, #51, #52, #54)
 
-> Cấu hình v1.0: v0.3-s + head-check v2, ngưỡng 0,70 ([p5-v03.md](p5-v03.md)).
+> **Cấu hình v1.0 (sau mục 5): v0.3-s + head-check v3, ngưỡng 0,50.** Các mục 1–4 đo với cấu hình trước đó (head-check v2, 0,70, [p5-v03.md](p5-v03.md)); mục 5 so sánh hai cấu hình trên cùng thước đo.
 > **Quy ước:**
 > - Mọi CI là 95%, bootstrap theo ảnh.
 > - Không chọn hay chỉnh gì dựa trên SH17-test; tập này chỉ dùng để báo cáo.
@@ -10,10 +10,10 @@
 | Issue | Kết quả | Trạng thái |
 |---|---|---|
 | **#52** Nhãn SH17-test nhiễu | Đã xem toàn bộ 69 đầu "không mũ" mà ít nhất một cấu hình nói "có mũ". Sửa **11** nhãn; báo cáo cả số cũ lẫn số mới | **Đóng** |
-| **#51** Độ tin cậy hiển thị sai ở vùng thấp | Detector chuyển sang **isotonic** fit trên val: ECE **0,085 → 0,020**, so với temperature 0,031. Điểm thô 0,35 hiển thị 0,42 thay vì 0,18. Head-check: fit lại T cho v2 | **Đóng** |
-| **#49** Người ở xa | Đầu < 24 px: sensitivity test 0,858 → 0,953, val 0,891. Kích thước tối thiểu đã ghi trong model card. Chưa đủ mẫu val để chọn ngưỡng theo nhóm | **Đóng**, phần còn lại chuyển vào hướng phát triển |
+| **#51** Độ tin cậy hiển thị sai ở vùng thấp | Detector chuyển sang **isotonic** fit trên val: ECE **0,085 → 0,020**, so với temperature 0,031. Điểm thô 0,35 hiển thị 0,42 thay vì 0,18. Head-check: fit lại T cho từng bản (v3: T = 1,35) | **Đóng** |
+| **#49** Người ở xa | Đầu < 24 px: sensitivity test 0,858 → 0,925 với v1.0 (v2: 0,953), val 0,891. Kích thước tối thiểu đã ghi trong model card. Chưa đủ mẫu val để chọn ngưỡng theo nhóm | **Đóng**, phần còn lại chuyển vào hướng phát triển |
 | **#54** Camera IP thật | Thêm timeout mở / đọc 5 giây cho luồng mạng: giả lập rớt mạng thì phát hiện sau 5 giây thay vì đứng hình. Script `camera_check.py` sẵn sàng | Chờ đo bằng điện thoại |
-| **#50** Mũ tối | Dữ liệu head-check v3: 219 mũ tối thật × 2, cộng làm tối toàn ảnh cân bằng hai lớp | Chờ huấn luyện v3 |
+| **#50** Mũ tối | Head-check v3 đạt đủ 3 tiêu chí đặt trước: mũ tối nhận đúng **0,769 → 0,923**. Đổi lại bỏ sót tổng 18 → 30. **Dùng v3 cho v1.0** | **Đóng** |
 | **#46** Báo nhầm | Thêm `--debounce` để đo đánh đổi. Điều kiện đóng cần video camera cố định ≥ 1 giờ, hiện chưa có | **Mở** (ghi trong model card) |
 
 ## 1. #52 – Sửa nhãn SH17-test
@@ -54,6 +54,7 @@
 | Detector v0.3-s PyTorch | 0,085 [0,076; 0,093] | 0,031 [0,023; 0,040] (T = 0,67) | **0,020** [0,015; 0,028] |
 | Detector v0.3-s INT8 | 0,077 [0,068; 0,085] | 0,032 [0,023; 0,040] (T = 0,71) | **0,020** [0,014; 0,029] |
 | Head-check v2 PyTorch | 0,008 [0,005; 0,013] | 0,008 [0,005; 0,013] (T = 2,03) | – |
+| **Head-check v3 PyTorch (v1.0)** | 0,005 [0,002; 0,010] | 0,006 [0,003; 0,011] (T = 1,35) | – |
 
 **Ở vùng thấp** (conf < 0,6), độ lệch giữa tỷ lệ đúng và độ tin cậy hiển thị:
 
@@ -64,7 +65,7 @@
 | **Isotonic** | **0,08** |
 
 **Áp dụng:**
-- Bảng hiển thị nằm trong [`configs/calibration.json`](../../configs/calibration.json): detector dùng isotonic, head-check dùng T = 2,03 fit lại trên val v2.
+- Bảng hiển thị nằm trong [`configs/calibration.json`](../../configs/calibration.json): detector dùng isotonic, head-check dùng T fit lại trên val của bản đang dùng (v3: 1,35).
 - Chỉ việc **hiển thị** thay đổi. Mọi ngưỡng quyết định vẫn dùng điểm thô, nên độ chính xác không đổi.
 
 **Một chỗ issue #51 mô tả chưa đúng:**
@@ -83,7 +84,7 @@ Sensitivity theo kích thước đầu ở ngưỡng 0,70:
 | 24–63 px | 0,914 [0,826; 0,981] (58) | 0,979 [0,960; 0,995] |
 | ≥ 64 px | 0,993 [0,976; 1,000] (137) | 0,996 [0,993; 0,998] |
 
-- So với khi mở issue, nhóm đầu nhỏ trên test tăng từ 0,858 lên 0,953.
+- So với khi mở issue, nhóm đầu nhỏ trên test tăng từ 0,858 lên 0,953 (v2), và **0,925** [0,850; 0,977] với head-check v3 của v1.0. Trên val, v3 cho kết quả giống hệt v2: 0,891 / 0,914 / 0,993.
 - **Chọn ngưỡng có ràng buộc riêng cho từng nhóm** sẽ cần tăng ngưỡng lên 0,80. Nhưng val chỉ có 46 đầu nhỏ (CI rộng 0,78–0,97) và issue không đặt trước mức sensitivity cho từng nhóm, nên mình không đổi ngưỡng.
 - Kích thước tối thiểu để kiểm tra đồ bảo hộ (người cao ≥ 80 px ở thang 640, tức đầu khoảng 12 px) đã ghi trong model card.
 - Việc mở rộng val có nhiều người ở xa được chuyển vào hướng phát triển.
@@ -123,8 +124,29 @@ Kết quả sẽ được thêm vào đây.
 
 Nếu không đạt, giữ v2 và ghi kết quả vào model card.
 
+**Kết quả:** huấn luyện 40 epoch, dừng sớm ở epoch 22; top-1 trên val 0,968. Ngưỡng chọn trên val theo cùng tiêu chí là **0,50**.
+
+| SH17-test | **v3, 0,50** | v2, 0,70 | Tiêu chí |
+|---|---|---|---|
+| Val sensitivity ở ngưỡng chọn | 0,954 | 0,954 | ≥ 0,95 ✅ |
+| **Mũ tối nhận đúng** (val + test, 26 đầu) | **0,923** [0,815; 1,000] | 0,769 [0,593; 0,926] | > 0,769 ✅ |
+| **Mũ thường bị bỏ sót** | 4,96% [1,6; 11,6] | 2,1% [0,0; 5,6] | ≤ 5% ✅ (sát ngưỡng) |
+| Sensitivity / specificity (nhãn gốc) | 0,987 [0,980; 0,992] / 0,897 [0,849; 0,943] | 0,992 / 0,888 | – |
+| Bỏ sót / báo nhầm (nhãn gốc) | 30 / 11 | 18 / 12 | – |
+| Sensitivity / specificity (nhãn đã sửa, #52) | 0,989 / 0,856 [0,800; 0,908] | 0,995 / 0,856 | – |
+| Đầu < 24 px / 24–63 / ≥ 64 px | 0,925 / 0,954 / 0,994 | 0,953 / 0,979 / 0,996 | – |
+| Mũ sáng nhận đúng | 0,953 | 0,961 | – |
+| Báo nhầm "thiếu mũ" trên video (137 giây) | 368 / giờ [201; 617] (14 đợt) | 289 / giờ [144; 517] (11 đợt) | – |
+
+**Quyết định:** v3 đạt đủ 3 tiêu chí nên được dùng cho v1.0. Bạn Hải đã xem bảng trên và đồng ý.
+- **Được:** trên ảnh, người đội mũ tối bị báo nhầm "không mũ" giảm từ khoảng 23% xuống 8%. Đây là thiên lệch giữa các nhóm.
+- **Không được như kỳ vọng:** trên 13 clip video, báo nhầm "thiếu mũ" **không giảm**: 14 đợt so với 11 đợt của v2, chênh lệch rải rác ở nhiều video, CI chồng lấn gần hết. Con số này được đo *sau* khi đã quyết định; bạn Hải được hỏi lại và vẫn giữ v3, vì đổi về v2 dựa trên chính tập video dùng để báo cáo thì thành chọn cấu hình trên tập kiểm tra.
+- **Mất:** bỏ sót thêm 12 trên 2.239 người không đội mũ (sensitivity 0,992 → 0,987, CI chồng lấn). Mũ thường bị bỏ sót tăng từ 2,1% lên 5,0%, sát ngưỡng của tiêu chí. Đầu nhỏ giảm từ 0,953 xuống 0,925.
+- Bộ tiêu chí đặt trước **không có** điều kiện "tổng số bỏ sót không tăng". Đây là thiếu sót của chính bộ tiêu chí, được ghi lại thay vì đổi tiêu chí sau khi đã xem kết quả.
+- Độ tin cậy hiển thị của head-check được fit lại cho v3: T = 1,35, ECE test 0,005. Bản INT8: xem `benchmark.md` mục 9.
+
 ## 6. #46 – Báo nhầm
 
-- Đã thêm `false_alarms.py --debounce N M` để đo đánh đổi. Bộ lọc 8/12 khung làm cảnh báo bật sau khoảng 0,32 giây ở 25 FPS (5/8 là 0,20 giây), vẫn trong KPI ≤ 1 giây.
+- Đã thêm `false_alarms.py --debounce N M` để đo đánh đổi. Với head-check v2, bộ lọc 8/12 cho báo nhầm "thiếu mũ" **263 / giờ [126; 483]**, so với 289 / giờ ở 5/8; "thiếu áo" 152 so với 190 / giờ. CI chồng lấn gần hết, nên không có khác biệt có ý nghĩa. Cả hai video kiểm tra vẫn có cảnh báo. v1.0 giữ bộ lọc 5/8. Bộ lọc 8/12 khung làm cảnh báo bật sau khoảng 0,32 giây ở 25 FPS (5/8 là 0,20 giây), vẫn trong KPI ≤ 1 giây.
 - 13 clip (137 giây) là chính bộ dữ liệu đang dùng để báo cáo báo nhầm. Vì vậy kết quả debounce **chỉ để tham khảo, không dùng để chọn cấu hình**; nếu không sẽ là chọn trên test.
 - **Điều kiện đóng issue** là video camera cố định ≥ 1 giờ. Đến Demo Day nhóm không có video loại này, nên #46 vẫn **mở** và là giới hạn số 1 trong model card.
