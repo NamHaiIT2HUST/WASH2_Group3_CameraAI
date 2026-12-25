@@ -11,8 +11,8 @@
 | 3 | Giải pháp | 1:00 | Sơ đồ: camera → detector → head-check → luật vùng + trạng thái máy → lọc 5 / 8 khung → cảnh báo + ảnh mờ mặt → dashboard. Ba điểm khác biệt: gán đồ bảo hộ theo vùng cơ thể, head-check, offline |
 | 4 | **Demo live** | 2:30 | Webcam: thiếu mũ → cảnh báo; bấm `m` bật máy → vào vùng cấm. Sau đó mở dashboard, xác nhận một cảnh báo và bác bỏ một cảnh báo. *Hỏng thì chuyển sang video dự phòng ngay, không sửa lỗi trên sân khấu* |
 | 5 | Đánh giá trung thực | 1:00 | Chia lại SH17 theo nhiếp ảnh gia (91,8% rò rỉ ở cách chia gốc). Chọn trên val, báo cáo trên test. CI bootstrap, hiệu ghép cặp |
-| 6 | Kết quả | 1:20 | Bảng KPI có ✅ / ❌: mAP công trường 0,789 ✅, nhà máy 0,617 ❌; sensitivity 0,992 ✅; 21,6 FPS ✅; báo nhầm 289 / giờ ❌ |
-| 7 | Từ lỗi đến cải tiến | 1:00 | Ba vòng: mũ thường bị bỏ sót 15,6% → 2,1%; ảnh nén nặng 0,17 → 0,77 tìm thấy người (kèm hình v0.2 / v0.3); 3 issue đã đóng (#47, #48, #53) |
+| 6 | Kết quả | 1:20 | Bảng KPI có ✅ / ❌: mAP công trường 0,789 ✅, nhà máy 0,617 ❌; sensitivity 0,987 ✅; 21,6 FPS ✅; báo nhầm 368 / giờ ❌ |
+| 7 | Từ lỗi đến cải tiến | 1:00 | Ba vòng: mũ thường bị bỏ sót 15,6% → 5,0%, mũ tối nhận đúng 0,769 → 0,923; ảnh nén nặng 0,17 → 0,77 tìm thấy người (kèm hình v0.2 / v0.3); các issue đã đóng (#47 #48 #49 #50 #51 #52 #53) |
 | 8 | Riêng tư và đạo đức | 0:40 | Offline, mờ mặt, tự xóa sau 30 ngày, người duyệt quyết định, không dùng để xử phạt. Căn cứ Luật 91/2025, NĐ 356/2025, Luật AI 134/2025 |
 | 9 | Giới hạn và kế hoạch | 0:50 | Báo nhầm cao; chưa có camera nhà máy thật; mũ tối kém hơn. Ba tháng tới: video xưởng thật, xác minh ca mơ hồ, Pi 5 + Hailo |
 | 10 | Kết | 0:10 | Link repo, model card, video · "Cảm ơn, em xin nhận câu hỏi" |
@@ -41,7 +41,7 @@
 
 **Kịch bản**
 - [ ] Tập nói 2 lần, bấm giờ, mỗi lần ≤ 10:00
-- [ ] Học thuộc 5 con số: 0,992 · 15,6% → 2,1% · 0,617 · 21,6 FPS · 289 / giờ
+- [ ] Học thuộc 5 con số: 0,987 · 15,6% → 5,0% · 0,617 · 21,6 FPS · báo nhầm 368 / giờ
 - [ ] Có người quay video buổi dry-run (nộp kèm)
 
 ## Sau buổi dry-run

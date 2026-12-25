@@ -21,8 +21,8 @@ from pathlib import Path
 
 OK, WARN, FAIL = "OK", "CẢNH BÁO", "LỖI"
 DETECTOR = "models/v0.3-s.pt"
-HEAD = "models/head-check-v2.pt"
-EDGE = ("models/v0.3-s_int8_openvino_model", "models/head-check-v2_int8_openvino_model")
+HEAD = "models/head-check-v3.pt"
+EDGE = ("models/v0.3-s_int8_openvino_model", "models/head-check-v3_int8_openvino_model")
 FETCH = "chạy: python -m src.safesight.release fetch (hoặc bash scripts/setup.sh)"
 
 
@@ -71,7 +71,7 @@ def check_gui() -> Check:
 
 def check_files(root: Path = Path(".")) -> list[Check]:
     out = []
-    for p, what in ((DETECTOR, "Trọng số detector v0.3-s"), (HEAD, "Trọng số head-check v2")):
+    for p, what in ((DETECTOR, "Trọng số detector v0.3-s"), (HEAD, "Trọng số head-check v3")):
         f = root / p
         out.append(Check(what, OK, f"{p} ({f.stat().st_size / 1e6:.1f} MB)") if f.exists()
                    else Check(what, FAIL, f"không thấy {p}", FETCH))
@@ -132,7 +132,7 @@ def check_pipeline(video: str | None, device=None, frames: int = 30) -> Check:
         src = video or str(synthetic_video(Path(tmp) / "selfcheck.mp4", frames))
         try:
             det = Detector(DETECTOR, load_class_map("configs/classes.yaml", "construction-ppe"), device=device)
-            head = HeadCheck(HeadClassifier(HEAD, device=device), threshold=0.70, mode="override")
+            head = HeadCheck(HeadClassifier(HEAD, device=device), threshold=0.50, mode="override")
             t = time.perf_counter()
             stats = run(src, det, "configs/zones.example.yaml", show=False, head_check=head, max_frames=frames,
                         events=EventStore(Path(tmp) / "events.db"), quality=QualityMonitor(), min_person_px=80)

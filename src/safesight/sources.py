@@ -49,6 +49,7 @@ class FrameSource:
     max_backoff: float = 30.0
     max_bad_in_row: int = 30                          # khung hỏng liên tiếp quá số này → coi như mất tín hiệu
     loop: bool = False                                # file video: hết thì phát lại (test chạy liên tục)
+    timeout_ms: int | None = 5000                     # camera IP: giới hạn thời gian mở / đọc một khung
     loops: int = 0
     live: bool = field(init=False)
     bad_frames: int = 0
@@ -71,7 +72,13 @@ class FrameSource:
     def _open(self):
         if self.opener is not None:
             return self.opener(self.source)
-        return cv2.VideoCapture(int(self.source) if self.source.isdigit() else self.source)
+        if self.source.isdigit():
+            return cv2.VideoCapture(int(self.source))
+        if self.live and self.timeout_ms:
+            # Luồng mạng: mặc định FFmpeg có thể treo hàng chục giây khi rớt mạng → đặt giới hạn mở / đọc (#54)
+            return cv2.VideoCapture(self.source, cv2.CAP_FFMPEG, [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, self.timeout_ms,
+                                                                  cv2.CAP_PROP_READ_TIMEOUT_MSEC, self.timeout_ms])
+        return cv2.VideoCapture(self.source)
 
     @staticmethod
     def _is_open(cap) -> bool:

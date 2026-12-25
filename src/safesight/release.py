@@ -28,9 +28,9 @@ LOCK = Path("configs/models.lock.json")
 # Cấu hình v1.0 (docs/experiments/p5-v03.md): PyTorch cho GPU / máy phát triển, OpenVINO INT8 cho CPU / thiết bị biên
 FILES = (
     "v0.3-s.pt",
-    "head-check-v2.pt",
+    "head-check-v3.pt",
     "v0.3-s_int8_openvino_model",
-    "head-check-v2_int8_openvino_model",
+    "head-check-v3_int8_openvino_model",
 )
 
 
