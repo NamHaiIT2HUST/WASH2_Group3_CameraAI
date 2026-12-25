@@ -45,8 +45,8 @@ Số liệu trên tập test (CI 95%), chi tiết trong [model card](docs/model_
 | Chỉ số | Mục tiêu | v1.0 | |
 |---|---|---|---|
 | mAP@0.5 người & PPE | ≥ 0,70 | Công trường 0,789 [0,756; 0,825] · nhà máy 0,617 [0,550; 0,712] | ✅ / ❌ |
-| Độ nhạy phát hiện thiếu mũ | ≥ 0,90 | 0,992 [0,988; 0,996] (specificity 0,888) | ✅ |
-| Báo động giả | ≤ 2 lần / giờ / camera | 289 / giờ [144; 517] (video ngắn) | ❌ (#46) |
+| Độ nhạy phát hiện thiếu mũ | ≥ 0,90 | 0,987 [0,980; 0,992] (specificity 0,897) | ✅ |
+| Báo động giả | ≤ 2 lần / giờ / camera | 368 / giờ [201; 617] (video ngắn) | ❌ (#46) |
 | Tốc độ | ≥ 5 FPS trên CPU; ≥ 15 FPS trên Pi 5 | 21,6 FPS CPU · 16,3 FPS khi giới hạn 4 nhân (proxy, chưa đo trên Pi) | ✅ |
 | Độ bền khi thiếu sáng / nhiễu / mờ | Suy giảm mAP ≤ 15% | Đạt ở mức nhẹ – vừa; ảnh nén nặng vẫn kém; có cảnh báo chất lượng ảnh | ⚠️ |
 | Ổn định | Chạy 30 phút; tự phục hồi khi mất camera | 30 phút không sập; tự kết nối lại | ✅ |
@@ -134,12 +134,12 @@ pytest -v
 Cần `pip install -r requirements-ml.txt` và trọng số mô hình trong `models/` (không có trong repo; tải bằng `python -m src.safesight.release fetch`).
 
 ```bash
-# Demo trên webcam, cấu hình v1.0 (v0.3-s + head-check v2, ngưỡng 0,70): [m] bật/tắt máy, [q] thoát.
+# Demo trên webcam, cấu hình v1.0 (v0.3-s + head-check v3, ngưỡng 0,50): [m] bật/tắt máy, [q] thoát.
 # Mỗi đợt vi phạm được ghi vào runs/events/events.db kèm ảnh đã làm mờ đầu.
 python -m src.safesight.detect --source 0
 
 # Máy chỉ có CPU / thiết bị biên: dùng bản OpenVINO INT8
-python -m src.safesight.detect --source 0 --weights models/v0.3-s_int8_openvino_model --head-check models/head-check-v2_int8_openvino_model
+python -m src.safesight.detect --source 0 --weights models/v0.3-s_int8_openvino_model --head-check models/head-check-v3_int8_openvino_model
 
 # Dashboard (terminal thứ hai): http://127.0.0.1:7860 – cán bộ an toàn xác nhận/bác bỏ, quản lý xem thống kê
 python -m src.safesight.dashboard
@@ -155,7 +155,7 @@ Kết quả prototype v0.1 và phân tích lỗi: [docs/experiments/a3-prototype
 Thí nghiệm A4 (v0.2, head-check, MLflow): [docs/experiments/a4-integration.md](docs/experiments/a4-integration.md).
 Benchmark A5 (INT8, độ trễ, ngưỡng, calibration): [docs/benchmark.md](docs/benchmark.md).
 Độ bền, thiên lệch, ổn định A6: [docs/robustness.md](docs/robustness.md) · issue cải tiến: [docs/a6-issues.md](docs/a6-issues.md).
-Mô hình v1.0 (v0.3 + head-check v2): [docs/experiments/p5-v03.md](docs/experiments/p5-v03.md) · [model card](docs/model_card.md) · [Q&A](docs/qa-bank.md).
+Mô hình v1.0 (v0.3 + head-check v3): [docs/experiments/p5-v03.md](docs/experiments/p5-v03.md) · [p5-issues.md](docs/experiments/p5-issues.md) · [model card](docs/model_card.md) · [Q&A](docs/qa-bank.md).
 
 ## Ví dụ dùng luật an toàn
 

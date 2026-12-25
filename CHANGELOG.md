@@ -4,23 +4,27 @@ Theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Trước v1.0 kh�
 
 ## [1.0.0] – dự kiến 22/01/2027
 
-Cấu hình phát hành: **v0.3-s + head-check v2, ngưỡng 0,70** ([p5-v03.md](docs/experiments/p5-v03.md), [model card](docs/model_card.md)).
+Cấu hình phát hành: **v0.3-s + head-check v3, ngưỡng 0,50** ([p5-v03.md](docs/experiments/p5-v03.md), [p5-issues.md](docs/experiments/p5-issues.md), [model card](docs/model_card.md)).
 
 ### Thêm
 - Detector **v0.3-s** huấn luyện thêm với 3.275 ảnh tăng cường (độ phân giải thấp + JPEG, nhiễu, mờ, thiếu sáng). Ở ảnh 320 px + JPEG 15, tỷ lệ tìm thấy người tăng từ 0,17 lên 0,77 (#47).
-- **Head-check v2**: thêm 68 mẫu âm khó đã duyệt bằng mắt (nón lá, mũ cối…). Tỷ lệ bỏ sót người đội mũ thường giảm từ 15,6% xuống 2,1% (#48).
+- **Mẫu âm khó cho head-check** (từ bản v2): 68 ca đã duyệt bằng mắt (nón lá, mũ cối…). Tỷ lệ bỏ sót người đội mũ thường giảm từ 15,6% xuống 5,0% với v1.0 (v2: 2,1%) (#48).
 - Cài đặt bằng một lệnh: `scripts/setup.sh`.
 - Lệnh tự kiểm tra `python -m src.safesight.selfcheck`.
 - Trọng số phát hành qua GitHub Release, kiểm tra SHA-256 với `configs/models.lock.json` (`release.py pack | fetch | verify`).
-- Bản OpenVINO INT8 của v0.3-s và head-check v2: 21,6 FPS trên CPU laptop, độ chính xác không giảm có ý nghĩa.
+- **Head-check v3**: thêm mũ tối thật và ảnh làm tối cân bằng hai lớp. Mũ tối được nhận đúng 0,769 → 0,923 (#50).
+- Sửa 11 nhãn SH17-test, báo cáo cả nhãn gốc và nhãn đã sửa (#52).
+- Độ tin cậy hiển thị của detector dùng isotonic: ECE 0,085 → 0,020 (#51).
+- Camera IP: timeout mở / đọc 5 giây, hết cảnh đứng hình khi rớt mạng; script `camera_check.py` (#54).
+- Bản OpenVINO INT8 của v0.3-s và head-check: 21,6 FPS trên CPU laptop, độ chính xác không giảm có ý nghĩa.
 - Tài liệu: [model card](docs/model_card.md), [write-up PDF](docs/writeup/), [mẫu thông báo cho người lao động](docs/notice-template.md), [bộ câu hỏi Q&A](docs/qa-bank.md).
 
 ### Thay đổi
-- `detect.py` mặc định dùng cấu hình v1.0: v0.3-s, head-check v2, override, ngưỡng 0,70. Ngưỡng được chọn trên val theo tiêu chí đặt trước (#53). Tắt head-check bằng `--head-check none`.
+- `detect.py` mặc định dùng cấu hình v1.0: v0.3-s, head-check v3, override, ngưỡng 0,50. Ngưỡng được chọn trên val theo tiêu chí đặt trước (#53). Tắt head-check bằng `--head-check none`.
 
 ### Đã biết
-- Báo động giả vẫn vượt KPI: 289 lần / giờ, so với mục tiêu ≤ 2 (#46).
-- Mũ tối màu bị báo nhầm nhiều hơn: tỷ lệ nhận đúng giảm từ 0,885 xuống 0,769 (#50).
+- Báo động giả vẫn vượt KPI: 368 lần / giờ, so với mục tiêu ≤ 2 (#46).
+- Đổi sang head-check v3 thì bỏ sót nhiều hơn v2 (30 so với 18 trên 2.239 đầu không mũ); mũ thường bị bỏ sót 5,0% (v2: 2,1%).
 - mAP trên ảnh gốc SH17 giảm 0,02 so với v0.2.
 
 ## A6 – độ bền, thiên lệch, ổn định (09/01/2027) · [robustness.md](docs/robustness.md)

@@ -16,10 +16,10 @@ Mã nguồn: github.com/NamHaiIT2HUST/WASH2_Group3_CameraAI (AGPL-3.0) · Trình
 
 **Kết quả.**
 - mAP50 trên công trường: 0,789 [0,756; 0,825]. Trên nhà máy: 0,617 [0,550; 0,712].
-- Phát hiện đầu thiếu mũ: sensitivity 0,992 [0,988; 0,996], specificity 0,888 [0,832; 0,941].
-- Người đội mũ thường bị bỏ sót giảm từ 15,6% xuống 2,1%.
+- Phát hiện đầu thiếu mũ: sensitivity 0,987 [0,980; 0,992], specificity 0,897 [0,849; 0,943].
+- Người đội mũ thường bị bỏ sót giảm từ 15,6% xuống 5,0%; mũ tối được nhận đúng tăng từ 0,769 lên 0,923.
 - Bản OpenVINO INT8 không giảm độ chính xác có ý nghĩa và chạy 21,6 FPS trên CPU laptop.
-- **Báo động giả vẫn rất cao:** 289 lần / giờ [144; 517] trên video người tuân thủ, so với mục tiêu ≤ 2.
+- **Báo động giả vẫn rất cao:** 368 lần / giờ [201; 617] trên video người tuân thủ, so với mục tiêu ≤ 2.
 
 **Kết luận.** v1.0 phù hợp làm công cụ thử nghiệm có người theo dõi, chưa thể chạy tự động.
 
@@ -68,15 +68,16 @@ Giám sát đồ bảo hộ bằng mắt người tốn công và không liên t
 **Head-check.**
 - Phân tích lỗi ở A3 cho thấy 50% số ca lỗi lớp `helmet` là do detector coi mũ lưỡi trai, mũ vải hoặc khăn hijab là mũ bảo hộ.
 - Head-check giải quyết việc này bằng một bộ phân loại YOLO26n-cls, nhận vùng đầu vuông 128 px nới rộng 30%.
-- Bản v2 được thêm **68 mẫu âm khó**. Đó là các đầu `no_helmet` mà bản v1 cho xác suất có mũ ≥ 0,30, sau khi duyệt bằng mắt. Phần lớn là nón lá và mũ cối. Trong quá trình duyệt, 12 ca bị loại vì thật ra là lỗi nhãn.
+- Bản v2 thêm **68 mẫu âm khó**. Đó là các đầu `no_helmet` mà bản v1 cho xác suất có mũ ≥ 0,30, sau khi duyệt bằng mắt. Phần lớn là nón lá và mũ cối. Trong quá trình duyệt, 12 ca bị loại vì thật ra là lỗi nhãn.
+- Bản v3 (dùng cho v1.0) thêm mũ tối: 219 mũ tối thật được nhân bản, và 300 + 300 ảnh làm tối toàn ảnh, cân bằng hai lớp, để mô hình không học kiểu "ảnh tối = có mũ".
 - Xác suất được bỏ phiếu theo track qua 8 khung. Ở chế độ `override`, head-check là bên quyết định "có mũ".
 
 **Ngưỡng.**
 - Tiêu chí đặt trước ở A5: chọn cấu hình có specificity lớn nhất trong các cấu hình đạt sensitivity ≥ 0,95 trên val.
-- Với v0.3 + head-check v2, **chỉ ngưỡng 0,70 đạt tiêu chí** (val sensitivity 0,954).
+- Với v0.3 + head-check v3, ngưỡng được chọn là **0,50** (val sensitivity 0,954).
 - Người cao dưới 80 px (thang 640) không được kiểm tra đồ bảo hộ, vì head-check không tin cậy ở kích thước này. Luật vùng cấm vẫn áp dụng với họ.
 
-**Độ tin cậy hiển thị.** Fit trên val. Detector thiếu tự tin ở vùng cao nhưng gần đúng ở vùng thấp, nên temperature scaling một tham số kéo vùng thấp xuống quá mức (0,35 → 0,18). v1.0 dùng **isotonic**: ECE trên test 0,085 → 0,020, so với temperature 0,031. Head-check dùng temperature, T = 2,03.
+**Độ tin cậy hiển thị.** Fit trên val. Detector thiếu tự tin ở vùng cao nhưng gần đúng ở vùng thấp, nên temperature scaling một tham số kéo vùng thấp xuống quá mức (0,35 → 0,18). v1.0 dùng **isotonic**: ECE trên test 0,085 → 0,020, so với temperature 0,031. Head-check dùng temperature, T = 1,35.
 
 ## 4. Phương pháp đánh giá
 
@@ -94,8 +95,8 @@ Giám sát đồ bảo hộ bằng mắt người tốn công và không liên t
 |---|---|---|
 | mAP50 Construction-PPE val | 0,789 [0,756; 0,825] | ≥ 0,70 ✅ |
 | mAP50 SH17-test | 0,617 [0,550; 0,712] | ≥ 0,70 ❌ |
-| Thiếu mũ: sensitivity / specificity | 0,992 [0,988; 0,996] / 0,888 [0,832; 0,941] | ≥ 0,90 ✅ |
-| Bỏ sót / báo nhầm trên 2.346 đầu | 18 / 12 (cấu hình A5 cũ: 47 / 8) | |
+| Thiếu mũ: sensitivity / specificity | 0,987 [0,980; 0,992] / 0,897 [0,849; 0,943] | ≥ 0,90 ✅ |
+| Bỏ sót / báo nhầm trên 2.346 đầu | 30 / 11 (cấu hình A5 cũ: 47 / 8) | |
 | INT8 − PyTorch, Δ mAP50 trên SH17 | −0,004 [−0,013; +0,008] | không khác biệt |
 
 Khoảng cách miền là phát hiện lớn nhất của A3. Mô hình chỉ học ảnh công trường (v0.1) đạt mAP50 0,46 trên nhà máy. Thêm dữ liệu nhà máy (v0.2) đưa con số lên 0,63. Như vậy phần lớn cải thiện đến từ **dữ liệu đúng miền**, không phải từ kiến trúc.
@@ -118,14 +119,15 @@ Như vậy tăng cường chỉ giúp với **đúng kiểu biến đổi đã h
 
 ### 5.3 Công bằng giữa các nhóm
 
-| Nhóm | v0.2 + head-check v1 | **v1.0** |
-|---|---|---|
-| Đội mũ thường, tỷ lệ bỏ sót | 15,6% | **2,1%** [0,0; 5,6] |
-| Khăn trùm đầu, tỷ lệ bỏ sót | 0% | 0% (mẫu nhỏ) |
-| Đầu < 24 px, sensitivity | 0,858 | **0,953** [0,899; 0,991] |
-| Mũ tối màu, nhận đúng "có mũ" | 0,885 | **0,769** [0,593; 0,926] ↓ |
+| Nhóm | v0.2 + head-check v1 (A6) | v0.3 + head-check v2, 0,70 | **v1.0: v0.3 + v3, 0,50** |
+|---|---|---|---|
+| Đội mũ thường, tỷ lệ bỏ sót | 15,6% | 2,1% [0,0; 5,6] | **5,0%** [1,6; 11,6] |
+| Khăn trùm đầu, tỷ lệ bỏ sót | 0% | 0% | 0% (mẫu nhỏ) |
+| Đầu < 24 px, sensitivity | 0,858 | 0,953 [0,899; 0,991] | **0,925** [0,850; 0,977] |
+| Mũ tối màu, nhận đúng "có mũ" | 0,885 | 0,769 [0,593; 0,926] | **0,923** [0,815; 1,000] |
+| Tổng số bỏ sót / 2.239 đầu không mũ | 47 | 18 | **30** |
 
-Ngưỡng 0,70 khắt khe hơn khi kết luận "có mũ". Nhờ vậy người đội mũ thường được bảo vệ tốt hơn, nhưng người đội mũ tối dễ bị cảnh báo nhầm hơn. Đây là một đánh đổi giữa hai nhóm, và được ghi rõ trong model card (issue #50).
+Bản v2 bảo vệ người đội mũ thường tốt nhất, nhưng hay báo nhầm người đội mũ tối. Head-check v3 được chọn vì đạt đủ ba tiêu chí đặt trước khi xem kết quả: val sensitivity ≥ 0,95, mũ tối tốt hơn v2, mũ thường bị bỏ sót ≤ 5%. Đổi lại, v3 bỏ sót thêm 12 trên 2.239 người không đội mũ. Đây là đánh đổi giữa hai nhóm và được ghi rõ trong model card.
 
 ### 5.4 Triển khai trên thiết bị biên
 
@@ -140,7 +142,7 @@ Ngưỡng 0,70 khắt khe hơn khi kết luận "có mũ". Nhờ vậy người 
 
 **Chạy liên tục 30 phút.** Không sập. Bài test này đã bắt được một lỗi rò RAM 5,2 MB / phút; sau khi sửa còn 0,6 MB / phút.
 
-**Báo động giả.** Thiếu mũ 289 lần / giờ [144; 517], thiếu áo 190 lần / giờ [62; 444], **vượt KPI rất xa**. Dữ liệu chỉ có 137 giây video cầm tay nên CI rộng.
+**Báo động giả.** Thiếu mũ 368 lần / giờ [201; 617], thiếu áo 190 lần / giờ [62; 444], **vượt KPI rất xa**. Dữ liệu chỉ có 137 giây video cầm tay nên CI rộng.
 
 ## 6. Pháp lý, đạo đức và quyền riêng tư
 

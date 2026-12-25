@@ -16,8 +16,8 @@
 | **Hệ thống làm gì** | Camera trước khu vực nguy hiểm. Cảnh báo **người thiếu mũ bảo hộ / áo phản quang** và **người vào vùng cấm khi máy đang chạy**. Chạy offline trên thiết bị, mặt người được làm mờ |
 | **Người dùng** | Cán bộ an toàn lao động; người có thẩm quyền xác nhận hoặc bác bỏ mọi cảnh báo trên dashboard |
 | **Không được dùng để** | Chấm công, xử phạt / kỷ luật cá nhân, nhận diện danh tính, giám sát năng suất, hay thay thế người giám sát an toàn |
-| **Điểm mạnh** | Ít bỏ sót người thiếu mũ trên ảnh nhà máy: sensitivity **0,992** [0,988; 0,996]. Người đội khăn trùm đầu: 0 ca bỏ sót. Chạy **22 FPS trên CPU** (INT8), khoảng 16 FPS khi giới hạn 4 nhân |
-| **Điểm yếu chính** | **Báo động giả rất cao:** thiếu mũ khoảng 289 lần / giờ [144; 517] trên video người tuân thủ (mục tiêu ≤ 2). Mũ tối màu hay bị báo nhầm. Người ở rất xa không được kiểm tra đồ bảo hộ |
+| **Điểm mạnh** | Ít bỏ sót người thiếu mũ trên ảnh nhà máy: sensitivity **0,987** [0,980; 0,992]. Người đội khăn trùm đầu: 0 ca bỏ sót. Mũ tối được nhận đúng 0,923. Chạy **22 FPS trên CPU** (INT8), khoảng 16 FPS khi giới hạn 4 nhân |
+| **Điểm yếu chính** | **Báo động giả rất cao:** thiếu mũ khoảng 368 lần / giờ [201; 617] trên video người tuân thủ (mục tiêu ≤ 2). Head-check v3 nhận đúng mũ tối tốt hơn trên ảnh, nhưng bỏ sót nhiều hơn v2 (30 so với 18 ca) và trên video không giảm được báo nhầm. Người ở rất xa không được kiểm tra đồ bảo hộ |
 | **Giấy phép** | Mã nguồn AGPL-3.0. **Trọng số chỉ dùng phi thương mại**, vì huấn luyện trên SH17 (CC BY-NC-SA 4.0) |
 
 ## 1. Chi tiết mô hình
@@ -25,12 +25,12 @@
 | Thành phần | Mô tả |
 |---|---|
 | Detector | **YOLO26s v0.3** (Ultralytics 8.4). Tinh chỉnh từ v0.2-s (train từ YOLO26s COCO, 12 lớp) bằng dữ liệu Construction-PPE + SH17, cộng 3.275 ảnh tăng cường biến đổi (độ phân giải thấp + JPEG, nhiễu, mờ, thiếu sáng). Đầu vào 640 px |
-| Head-check | **YOLO26n-cls v2**, 2 lớp `helmet` / `no_helmet`, đầu vào là vùng đầu 128×128. Huấn luyện trên vùng đầu cắt từ cùng dữ liệu, cộng **68 mẫu âm khó đã duyệt bằng mắt** (nón lá, mũ cối, mũ lưỡi trai…) × 3 |
-| Kết hợp | Chế độ `override`: kết luận "có mũ" do head-check quyết định, với **ngưỡng 0,70** trên xác suất có mũ (đã bỏ phiếu theo track qua 8 khung). Người cao < 80 px (thang 640) không được kiểm tra đồ bảo hộ, nhưng luật vùng cấm vẫn áp dụng |
+| Head-check | **YOLO26n-cls v3**, 2 lớp `helmet` / `no_helmet`, đầu vào là vùng đầu 128×128. Huấn luyện trên vùng đầu cắt từ cùng dữ liệu, cộng **68 mẫu âm khó đã duyệt bằng mắt** (nón lá, mũ cối, mũ lưỡi trai…) × 3, cộng 219 mũ tối thật × 2 và 300 + 300 ảnh làm tối toàn ảnh, cân bằng hai lớp (#50) |
+| Kết hợp | Chế độ `override`: kết luận "có mũ" do head-check quyết định, với **ngưỡng 0,50** trên xác suất có mũ (đã bỏ phiếu theo track qua 8 khung). Người cao < 80 px (thang 640) không được kiểm tra đồ bảo hộ, nhưng luật vùng cấm vẫn áp dụng |
 | Theo dõi và luật | ByteTrack gán ID theo khung hình; đồ bảo hộ được gán theo vùng cơ thể. Một đợt vi phạm chỉ báo khi xuất hiện ở 5 / 8 khung liên tiếp và kết thúc sau 2 giây không còn vi phạm |
-| Định dạng phát hành | PyTorch (`v0.3-s.pt` 20,3 MB, `head-check-v2.pt` 3,2 MB) và OpenVINO INT8 (10,5 MB + head-check), SHA-256 trong `configs/models.lock.json` |
-| Độ tin cậy hiển thị | Detector: hiệu chỉnh **isotonic** fit trên val (ECE 0,085 → 0,020). Head-check v2: temperature T = 2,03 fit trên val. Bảng trong `configs/calibration.json`; chỉ ảnh hưởng con số hiển thị, không đổi quyết định ([p5-issues.md](experiments/p5-issues.md) mục 2) |
-| Phiên bản | v1.0.0 (01/2027). Lịch sử: v0.1 (A3, chỉ công trường) → v0.2 (A4, thêm nhà máy) → v0.3 (Phase 5, tăng cường biến đổi) |
+| Định dạng phát hành | PyTorch (`v0.3-s.pt` 20,3 MB, `head-check-v3.pt` 3,2 MB) và OpenVINO INT8 (10,5 MB + head-check), SHA-256 trong `configs/models.lock.json` |
+| Độ tin cậy hiển thị | Detector: hiệu chỉnh **isotonic** fit trên val (ECE 0,085 → 0,020). Head-check v3: temperature T = 1,35 fit trên val. Bảng trong `configs/calibration.json`; chỉ ảnh hưởng con số hiển thị, không đổi quyết định ([p5-issues.md](experiments/p5-issues.md) mục 2) |
+| Phiên bản | v1.0.0 (01/2027). Lịch sử: v0.1 (A3, chỉ công trường) → v0.2 (A4, thêm nhà máy) → v0.3 (Phase 5, tăng cường biến đổi). Head-check v1 → v2 (mẫu âm khó) → v3 (mũ tối) |
 | Người phát triển | Nguyễn Đào Nam Hải – WASH 2 · Nhóm 3 – Camera AI (dự án học tập) |
 
 ## 2. Mục đích sử dụng
@@ -92,10 +92,10 @@ Nhóm che đầu nhạy cảm (khăn trùm đầu) chỉ được báo cáo **t�
 | mAP50 Construction-PPE val (12 lớp) | **0,789** [0,756; 0,825] | ≥ 0,70 ✅ |
 | mAP50 SH17-test (5 lớp, nhà máy) | **0,617** [0,550; 0,712] | ≥ 0,70 ❌ |
 | AP50 theo lớp, SH17-test (INT8) | người 0,887 · không mũ 0,901 · mũ 0,552 · găng 0,436 · áo 0,293 (rất ít mẫu) | |
-| **Thiếu mũ** theo đầu, SH17-test (2.346 đầu) | sensitivity **0,992** [0,988; 0,996] · specificity **0,888** [0,832; 0,941] · bỏ sót 18 · báo nhầm 12 | Độ nhạy ≥ 0,90 ✅ |
+| **Thiếu mũ** theo đầu, SH17-test (2.346 đầu) | sensitivity **0,987** [0,980; 0,992] · specificity **0,897** [0,849; 0,943] · bỏ sót 30 · báo nhầm 11 | Độ nhạy ≥ 0,90 ✅ |
 | INT8 so với PyTorch | Δ mAP50 −0,004 [−0,013; +0,008] (SH17), −0,005 [−0,011; +0,002] (Construction-PPE) | Không khác biệt có ý nghĩa |
 
-**Nhãn đã sửa (#52):** 11 đầu "không mũ" thật ra đang đội mũ bảo hộ đã được sửa ([danh sách](../configs/data/sh17-test-label-fixes.csv)). Với nhãn đã sửa, sensitivity là 0,995 [0,991; 0,997] và specificity **0,856** [0,796; 0,914] (bỏ sót 12, báo nhầm 17). Nhãn nhiễu đã làm số báo nhầm trông thấp hơn thực tế.
+**Nhãn đã sửa (#52):** 11 đầu "không mũ" thật ra đang đội mũ bảo hộ đã được sửa ([danh sách](../configs/data/sh17-test-label-fixes.csv)). Với nhãn đã sửa, sensitivity là 0,989 [0,982; 0,994] và specificity **0,856** [0,800; 0,908] (bỏ sót 25, báo nhầm 17). Nhãn nhiễu đã làm số báo nhầm trông thấp hơn thực tế.
 
 Chỉ số thiếu mũ được đo với vị trí đầu lấy từ nhãn (oracle). Nó đo khả năng phân loại mũ, **không** gồm việc phát hiện người: tỷ lệ tìm thấy người trên ảnh gốc là 0,869.
 
@@ -103,11 +103,11 @@ Chỉ số thiếu mũ được đo với vị trí đầu lấy từ nhãn (ora
 
 | Nhóm | Kết quả [CI] | Ghi chú |
 |---|---|---|
-| Đầu nhỏ (< 24 px, người ở xa) | sensitivity 0,953 [0,899; 0,991] | v0.2: 0,858 |
-| Đầu vừa / lớn | 0,979 / 0,996 | |
-| Đội mũ thường (lưỡi trai, len, nón lá…), tỷ lệ bỏ sót | **2,1%** [0,0; 5,6] | v0.2: 15,6% |
+| Đầu nhỏ (< 24 px, người ở xa) | sensitivity 0,925 [0,850; 0,977] | v0.2: 0,858; head-check v2: 0,953 |
+| Đầu vừa / lớn | 0,954 / 0,994 | |
+| Đội mũ thường (lưỡi trai, len, nón lá…), tỷ lệ bỏ sót | **5,0%** [1,6; 11,6] | v0.2: 15,6%; head-check v2: 2,1% |
 | Khăn trùm đầu, tỷ lệ bỏ sót | 0% (n = 5 đã gán, ước lượng khoảng 54 đầu) | Lỗi A3 đã sửa; mẫu nhỏ |
-| Mũ **tối màu**, nhận đúng "có mũ" | **0,769** [0,593; 0,926] (n = 26) | **Xấu đi** so với v0.2 (0,885); mũ sáng 0,961 |
+| Mũ **tối màu**, nhận đúng "có mũ" | **0,923** [0,815; 1,000] (n = 26) | Head-check v2: 0,769; mũ sáng 0,953 |
 | Đổi miền: công trường → nhà máy | mAP50 0,789 → 0,617 | Khoảng cách miền lớn |
 
 **Ảnh xấu** (SH17-test, so ghép cặp với ảnh gốc). v0.3 được huấn luyện tăng cường đúng 4 họ biến đổi đầu tiên:
@@ -129,7 +129,7 @@ Chỉ số thiếu mũ được đo với vị trí đầu lấy từ nhãn (ora
 
 | Chỉ số | Kết quả | KPI |
 |---|---|---|
-| Báo động giả "thiếu mũ" (137 giây video người tuân thủ) | **289 / giờ** [144; 517] | ≤ 2 / giờ ❌ |
+| Báo động giả "thiếu mũ" (137 giây video người tuân thủ) | **368 / giờ** [201; 617] | ≤ 2 / giờ ❌ |
 | Báo động giả "thiếu áo" | 190 / giờ [62; 444] | ≤ 2 / giờ ❌ |
 | Tốc độ, CPU laptop 12 luồng, INT8 | p50 40,2 ms · **21,6 FPS** | ≥ 5 FPS ✅ |
 | Tốc độ, CPU giới hạn 4 nhân (proxy Pi 5, **không phải số đo trên Pi**) | p50 60,3 ms · 16,3 FPS | ≥ 15 FPS ✅ (proxy) |
@@ -146,7 +146,7 @@ Báo động giả được đo trên video ngắn, cầm tay, chất lượng t
 | Hình ảnh nhận diện được người là dữ liệu cá nhân | Làm mờ mặt trước khi hiển thị, ghi hình và lưu. Chỉ lưu ảnh khi có vi phạm. Tự xóa sau 30 ngày. Không gửi lên cloud | Luật BVDLCN 91/2025/QH15, NĐ 356/2025/NĐ-CP |
 | Công nhân không biết bị giám sát bởi AI | Bắt buộc thông báo, đặt biển báo tại khu vực camera ([mẫu](notice-template.md)) | Luật AI 134/2025/QH15 (minh bạch) |
 | Dùng để kỷ luật dựa trên cảnh báo sai | Mọi cảnh báo cần người xác nhận. Model card và README ghi rõ phạm vi ngoài sử dụng. Không lưu danh tính | Luật AI 134/2025 (người giám sát quyết định) |
-| Bị bảo vệ không đều giữa các nhóm | Báo cáo nhóm con công khai (mục 5.2). Mũ thường và khăn trùm đầu đã được sửa; mũ tối còn yếu (#50) | |
+| Bị bảo vệ không đều giữa các nhóm | Báo cáo nhóm con công khai (mục 5.2). Mũ thường, khăn trùm đầu và mũ tối đã được cải thiện; mẫu mũ tối còn ít (26) | |
 | Tin quá mức vào hệ thống, bỏ biện pháp vật lý | Ghi rõ "lớp nhắc nhở bổ sung". Có cảnh báo chất lượng ảnh thay vì im lặng | Luật ATVSLĐ 84/2015/QH13; Thông tư 25/2022/TT-BLĐTBXH (trang cấp PPE vẫn là trách nhiệm của doanh nghiệp) |
 | "Mệt mỏi vì báo động" do báo nhầm cao | Lọc theo đợt (5 / 8 khung). Ngưỡng chiều cao người 80 px. Dashboard có nút bác bỏ để thống kê báo nhầm | Issue #46 còn mở |
 
@@ -155,7 +155,7 @@ Báo động giả được đo trên video ngắn, cầm tay, chất lượng t
 **Giới hạn:**
 1. **Báo động giả vượt KPI khoảng 100 lần.** Đây là lý do chính khiến v1.0 chỉ phù hợp cho thử nghiệm có người theo dõi.
 2. **Chưa có dữ liệu camera nhà máy thật.** Mọi ảnh test là ảnh Pexels; SH17-test chỉ khác nhiếp ảnh gia, không khác thiết bị.
-3. **Mũ tối màu** hay bị coi là không đội mũ: nhận đúng 0,769, chỉ có 26 mẫu (#50).
+3. **Đánh đổi khi chọn head-check v3:** mũ tối được nhận đúng hơn (0,769 → 0,923, chỉ 26 mẫu), nhưng bỏ sót tổng nhiều hơn (18 → 30 trên 2.239 đầu không mũ) và mũ thường bị bỏ sót 5,0% (v2: 2,1%). Trên video, báo nhầm "thiếu mũ" của v3 là 368 / giờ, so với v2 là 289 / giờ (khác biệt không có ý nghĩa thống kê). v3 được chọn vì đạt đủ tiêu chí đặt trước ([p5-issues.md](experiments/p5-issues.md) mục 5).
 4. **Người cao < 80 px không được kiểm tra đồ bảo hộ** (khoảng 4,7% vi phạm trong SH17-test ở rất xa). Với đầu < 24 px, sensitivity trên val chỉ là 0,891 (46 mẫu).
 5. **Độ phân giải thấp + nén nặng** (240 px, JPEG 8) vẫn làm mất 26% số người phát hiện được. Tăng cường chỉ giúp với kiểu biến đổi đã học; ở sương mù, mô hình kém hơn v0.2 một chút (−0,03 mAP).
 6. **Áo phản quang trên ảnh nhà máy** gần như chưa được đánh giá: AP 0,29 với rất ít mẫu.
